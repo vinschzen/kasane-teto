@@ -185,3 +185,34 @@ console.log('ok — guardrails');
   assert.strictEqual(again.fired.length, 0, 'no repeat while the condition stays true');
 }
 console.log('ok — live book check + alerts');
+
+// 13. analytics: performance, exposure, goals, tax, treemap, social
+{
+  const fills = [
+    { id: 'f1', ts: '2027-01-05T02:00:00Z', strat: 'a', key: 'idx:BBCA', cls: 'idx', side: 'BUY', qty: 100, price: 6000, grossIDR: 600000, feeIDR: 900 },
+    { id: 'f2', ts: '2027-02-05T02:00:00Z', strat: 'a', key: 'idx:BBCA', cls: 'idx', side: 'SELL', qty: 100, price: 6600, grossIDR: 660000, feeIDR: 1650 },
+    { id: 'f3', ts: '2027-02-06T02:00:00Z', strat: 'a', key: 'us:SPY', cls: 'us', side: 'BUY', qty: 1, price: 700, grossIDR: 700 * fx, feeIDR: 100 },
+    { id: 'f4', ts: '2027-03-06T02:00:00Z', strat: 'a', key: 'us:SPY', cls: 'us', side: 'SELL', qty: 0.5, price: 800, grossIDR: 400 * fx, feeIDR: 50 },
+    { id: 'f5', ts: '2027-04-06T02:00:00Z', strat: 'a', key: 'idx:BBRI', cls: 'idx', side: 'DIV', qty: 100, price: 140, grossIDR: 14000, feeIDR: 1400, valueIDR: 12600 },
+  ];
+  const pf = E.perfBreakdown(fills, { positions: { 'a|us:SPY': { key: 'us:SPY', cls: 'us', strat: 'a', qty: 0.5, avg: 700 } } }, { 'us:SPY': { price: 750 } }, fx);
+  assert.ok(Math.abs(pf.perFill.f2.realized - (660000 - 1650 - 600900)) < 1e-6, 'avg-cost realized incl. fees');
+  assert.strictEqual(pf.byStrat.a.dividends, 12600); assert.strictEqual(pf.byStrat.a.closes, 2);
+  const tx = E.taxSummary(fills, null, {}, fx, 2027);
+  assert.strictEqual(tx.idxSaleTax, 660); assert.strictEqual(tx.divTax.idx, 1400); assert.ok(tx.usRealized > 0);
+  const ex = E.exposure({ sleeves: { a: { cash: 1e6 } }, positions: { 'a|us:SPY': { key: 'us:SPY', cls: 'us', strat: 'a', qty: 1, avg: 700 }, 'b|us:SPY': { key: 'us:SPY', cls: 'us', strat: 'b', qty: 1, avg: 700 } } }, { 'us:SPY': { price: 700 } }, fx);
+  assert.strictEqual(ex.overlap.length, 1); assert.ok(ex.byCcy.find((r) => r.k === 'USD').w > 0.9);
+  const g1 = E.goalSim({ start: 1e7, monthly: 1e6, years: 5, annRet: 0.08, annVol: 0.15, target: 9e7 }), g2 = E.goalSim({ start: 1e7, monthly: 1e6, years: 5, annRet: 0.08, annVol: 0.15, target: 9e7 });
+  assert.strictEqual(g1.median, g2.median, 'seeded'); assert.ok(g1.bands[5].p10 < g1.bands[5].p50 && g1.bands[5].p50 < g1.bands[5].p90);
+  const need = E.monthlyNeeded({ start: 0, target: 1.2e8, years: 10, annRet: 0, annVol: 0 }); assert.ok(Math.abs(need - 1e6) < 1, 'no growth: target / months');
+  const rects = E.treemap([{ id: 'a', w: 3 }, { id: 'b', w: 2 }, { id: 'c', w: 1 }], 600, 300);
+  assert.ok(Math.abs(rects.reduce((a, r) => a + r.w * r.h, 0) - 180000) < 1, 'treemap fills the box');
+  const now = Date.parse('2027-01-10T00:00:00Z');
+  const posts = [E.normPost('x', { text: 'BBCA to the moon', createdAt: 'Sat Jan 09 2027 20:00:00 GMT+0000', likeCount: 10, replyCount: 2, url: 'u1', author: { userName: 'a' } }),
+    E.normPost('reddit', { title: 'BBCA dividend?', body: 'thoughts', createdAt: '2027-01-08T00:00:00Z', upVotes: 5, numberOfComments: 3 })];
+  const ss = E.socialStats(posts, now); assert.strictEqual(ss.n24, 1); assert.strictEqual(ss.n7, 2); assert.strictEqual(ss.top[0].eng, 12);
+  assert.ok(/saham BBCA/.test(E.socialQueries('idx:BBCA').x));
+  const fi = E.fundFromIdx({ data: { fundamentals: { ratios: [{ key: 'valuation', fields: [{ key: 'pe', value: '8.05x' }] }, { key: 'profitability', fields: [{ key: 'roe', value: '17.48%' }] }, { key: 'dividend', fields: [{ key: 'ttm', value: '11.38%' }] }] }, companyProfile: { sector: 'Finance', name: 'BRI' } } });
+  assert.deepStrictEqual([fi.pe, +fi.roe.toFixed(4), +fi.divYield.toFixed(4), fi.sector], [8.05, 0.1748, 0.1138, 'Finance']);
+}
+console.log('ok — analytics');

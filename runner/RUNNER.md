@@ -19,6 +19,7 @@ Work alone and quietly; nobody is watching. Finish in one pass.
 
 Dashboard artifact slug: `{{SLUG}}` (use it with the `db_get`, `db_list`, `db_write` artifact tools).
 Work in `/tmp/kt` (create it).
+- `secrets/apify` is read-only for you: read its token only to pass it to `runner/social.js` in step 3b. Never write, print, log, commit or repeat it, and never send it anywhere but api.apify.com.
 
 ## 1. Code
 `git clone --depth 1 https://github.com/vinschzen/kasane-teto /tmp/kt/repo` — the engine is
@@ -81,15 +82,32 @@ then run `node /tmp/kt/repo/engine/run.js needs /tmp/kt/state.json`. It prints `
        descriptions (Bahasa Indonesia) and give `{"score": -1..1, "note": "<one line, English, ≤140 chars>"}`: how good the
        week's news is for the share price. Earnings beats, big contracts, buybacks, upgrades → positive; losses, defaults,
        suspensions, fraud, dilution → negative; corporate PR, CSR and awards → 0.
+     - **Social posts** (only if `db_get secrets/apify` returns a `token` and `cfg/main.social.enabled` is true): pick the
+       `cfg/main.social.names` (default 6) highest-heat names across all themes in `scan0.json`, plus any whose `delta` is
+       at least 0.5, up to twice that number. Write `/tmp/kt/s/social-config.json` = `{"names": [{"key", "name"}],
+       "sources": cfg.social.sources, "timeoutSec": 150}` (name = the company name from `/tmp/kt/corp.json` `fund.name`
+       when present). Run `APIFY_TOKEN='<token>' node /tmp/kt/repo/runner/social.js /tmp/kt/s/social-config.json /tmp/kt/s`.
+       Never print, log, save or repeat the token anywhere else. If a source fails with an invalid-input error, WebFetch
+       `https://apify.com/<actor>.md`, find that actor's search and limit fields, add an `"input"` template for that
+       source to the config (use `"{q}"` for the query and `"{n}"` for the item cap) and run once more. Keep the script's
+       printed summary (no token in it) for step 6 as SOCIAL_RUN. If `api.apify.com` is unreachable, skip this and note it.
      - `web` (best effort): pick the top 5 names of each theme in `scan0.json` plus any whose `delta` is at least 0.5, at
-       most 24 names. For each, one WebSearch for recent news about the company, and one for social chatter (for example
-       "<ticker> stock reddit" or, for IDX names, "<ticker> saham stockbit"). Give `{"sent": -1..1, "buzz":
+       most 24 names. For names with a `social-<cls>-<SYM>.json` file, read those posts first and weigh them in `sent`
+       and `buzz`; then do the web searches below to fill gaps. For each, one WebSearch for recent news about the company, and one for social chatter when
+       there is no social file for it: `site:reddit.com OR site:x.com OR site:threads.net <ticker> stock` (for IDX names,
+       `saham <ticker> site:x.com OR site:threads.net OR site:reddit.com`). Give `{"sent": -1..1, "buzz":
        "quiet|normal|elevated|viral", "note": "<one line, English, ≤140 chars>", "sources": [≤3 URLs you actually read]}`.
        Viral = mainstream coverage or a flood of posts in the last 48 hours; elevated = clearly busier than usual; quiet =
        nothing recent. Never invent a source. Skip login or paywalled pages. If the run is getting long, skip `web`
        entirely and keep `idx`.
-  6. `node /tmp/kt/repo/engine/run.js scan /tmp/kt/s /tmp/kt/scan.json`, then copy it to `/tmp/kt/m/scan.json`, and
+  6. If SOCIAL_RUN exists, add it to `nlp.json` as `"socialRun"`. `node /tmp/kt/repo/engine/run.js scan /tmp/kt/s /tmp/kt/scan.json`, then copy it to `/tmp/kt/m/scan.json`, and
      `node /tmp/kt/repo/engine/run.js scanlog /tmp/kt/scan.json /tmp/kt/scanlog.json`.
+
+## 3c. Bank Indonesia dates (only while `cfg/main.macro.bi` is missing or has no date in the coming year)
+WebSearch for Bank Indonesia's monthly Board of Governors meeting (RDG) schedule for the coming year, on bi.go.id or a
+major Indonesian outlet quoting it. Only if you find the official list: merge `cfg/main` `{macro: {bi: [{"date":
+"<YYYY-MM-DD of the decision day, the second meeting day>", "time": "14:00 WIB"}], biSource: "<url>"}}` with its
+ifVersion. This is the one cfg field besides fx and lastCloudRun you may write. Never guess dates.
 
 ## 4. Evaluate
 Write `/tmp/kt/input.json`:

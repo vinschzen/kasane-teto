@@ -16,7 +16,8 @@
  *                                                         halted.json, recon.json, corp.json, book-paper.json, book-live.json
  *        <dir>: ohlc-<cls>-<SYM>.json (daily, ~400 days), news-<cls>-<SYM>.json (raw Pluang news),
  *               themes.json (optional, else engine THEMES), nlp.json (optional: {at, idx:{key:{score,note}},
- *               web:{key:{sent,buzz,note,sources}}}), prev-scan.json (optional, for the change since last scan)
+ *               web:{key:{sent,buzz,note,sources}}}), prev-scan.json (optional, for the change since last scan),
+ *               social-<cls>-<SYM>.json (optional: posts from runner/social.js)
  *        bt.json: { ohlcDir, strategies, start, end, fx, fees, ml (path to predictor output, optional) }
  *
  * state.json : { strategies:[...], books:[paperBook, liveBook] }
@@ -106,8 +107,10 @@ function scan(dir) {
     const m = /^news-(us|idx|cx)-(.+)\.json$/.exec(f); if (!m) continue;
     const p = read(path.join(dir, f)); news[`${m[1]}:${m[2]}`] = Array.isArray(p) ? p : p.data || [];
   }
+  const social = {};
+  for (const f of fs.readdirSync(dir)) { const m = /^social-(us|idx|cx)-(.+)\.json$/.exec(f); if (m) social[`${m[1]}:${m[2]}`] = read(path.join(dir, f)); }
   const themes = opt('themes.json') || E.THEMES;
-  return E.scanThemes({ themes: Array.isArray(themes) ? themes : themes.themes, series: loadSeries(dir), news, nlp: opt('nlp.json'), prev: opt('prev-scan.json') });
+  return E.scanThemes({ themes: Array.isArray(themes) ? themes : themes.themes, series: loadSeries(dir), news, social, nlp: opt('nlp.json'), prev: opt('prev-scan.json') });
 }
 
 try {

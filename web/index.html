@@ -310,12 +310,39 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
  .mk .c-sig{grid-area:sig;text-align:left;font-size:14px}.mk .c-d30,.mk .c-ma,.mk .c-rsi{display:none}.mk .c-sig .rsi{display:inline}
  .models{grid-template-columns:1fr}
 }
+/* analysis features */
+.clocks{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}.clk{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:4px 11px;border-radius:999px;background:var(--grp);box-shadow:inset 0 0 0 1px var(--sep)}
+.clk b{font-family:var(--disp);font-weight:600}.clk i{width:8px;height:8px;border-radius:50%;background:var(--dim);display:inline-block}.clk.open i{background:var(--up)}.clk.brk i{background:var(--warn)}
+.hm{position:relative;height:380px;border-radius:10px;overflow:hidden}@media(max-width:640px){.hm{height:300px}}
+.hm .t{position:absolute;box-sizing:border-box;border:2px solid var(--grp);border-radius:6px;padding:4px 6px;overflow:hidden;cursor:pointer;color:var(--ink);line-height:1.15;background:var(--grp2)}
+.hm .t b{display:block;font-family:var(--disp);font-size:15px}.hm .t span{font-size:12px}.hm .t:hover,.hm .t:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;z-index:2}
+.vtip{position:fixed;z-index:70;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 10px;border-radius:8px;max-width:260px;display:none;white-space:pre-line}
+svg.candle{width:100%;height:340px;display:block;touch-action:pan-y}@media(max-width:640px){svg.candle{height:260px}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--dim);margin:6px 2px 0}.legend span{display:inline-flex;align-items:center;gap:5px}
+.toolbar2{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:10px}.toolbar2 label{font-size:13px;color:var(--dim);display:block}.toolbar2 input,.toolbar2 select{min-height:38px;width:auto;max-width:11em}
+.brs{display:grid;gap:6px}.br{display:grid;grid-template-columns:minmax(6em,9em) minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:14px}.br .tr{height:10px;border-radius:5px;background:var(--grp2);position:relative;overflow:hidden}
+.br .tr i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--acc)}.br .tr i.dn{background:var(--dn)}.br .tr i.up{background:var(--up)}.br .v{text-align:right;font-variant-numeric:tabular-nums}.br .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.corr td{text-align:center;font-size:13px;padding:5px 3px;font-variant-numeric:tabular-nums}.corr th{font-size:12px;padding:3px}
+.jl{list-style:none;margin:0;padding:0}.jl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-bottom:.5px solid var(--sep)}.jl li:last-child{border:0}
+.jl .nt{grid-column:1/-1;font-size:14px;font-style:italic;color:var(--ink);white-space:pre-wrap}.tagc{display:inline-block;font-size:12px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc);margin:2px 4px 0 0}
+.qtags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.qtags button{min-height:32px;padding:2px 10px;font-size:14px}.qtags button[aria-pressed=true]{background:var(--acc2);color:#f8efe0;box-shadow:none}
+.goals{display:grid;gap:8px}.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border-radius:10px;background:var(--grp2);cursor:pointer;text-align:left;color:var(--ink);font-weight:400;min-height:0}.goal[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--acc)}
+.goal b{font-family:var(--disp);font-size:18px}.big{font-family:var(--disp);font-size:30px;font-weight:600}
+#symDlg{max-width:min(940px,96vw);width:940px}#symDlg .shd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 14px;margin-top:10px;font-size:14px}.fgrid div{display:flex;justify-content:space-between;border-bottom:.5px solid var(--sep);padding:3px 0}.fgrid span{color:var(--dim)}
+.posts{list-style:none;padding:0;margin:6px 0 0}.posts li{font-size:14px;padding:4px 0;border-bottom:.5px solid var(--sep)}.posts li:last-child{border:0}
+.mono{font-variant-numeric:tabular-nums}
+.taxv .kv span{flex:1;min-width:0}.taxv .kv b{font-size:18px;white-space:nowrap}
 </style>
+<div class="vtip" id="vtip" role="tooltip"></div>
 <section id="markets">
   <div class="bar"><h2>Markets</h2><span class="stamp" data-stamp="all"></span><button id="sigAll">Load signals</button></div>
+  <div class="clocks" id="clocks" aria-live="polite"></div>
   <div class="hgrid" id="baskets"></div>
   <p class="cap"><b>Figure 1.</b> Equal-weight basket indices over the last 30 sessions, rebased to 100. Tap a basket for its members.</p>
   <div class="card" id="calCard" style="margin-top:16px"><div class="hd"><h3>Coming up</h3><span class="hda"><span class="stamp" data-stamp="corp"></span><button class="ghost" id="calBtn">Refresh</button></span></div><div class="bd" id="calBox"></div></div>
+  <div class="card" id="hmCard" style="margin-top:16px"><div class="hd"><h3>Heatmap</h3><span class="hda"><select id="hmSrc" aria-label="Names to show" style="min-height:36px;width:auto"></select><span class="seg" id="hmSeg" role="group" aria-label="Colour by"><button data-v="d1" aria-pressed="true">1D</button><button data-v="d30" aria-pressed="false">1M</button><button data-v="heat" aria-pressed="false">Heat</button></span></span></div>
+    <div class="bd"><div class="hm" id="hmBox"></div><p class="cap" id="hmCap"></p></div></div>
   <div id="mkTables" style="margin-top:16px"></div>
   <div class="acts" style="justify-content:flex-start;margin:4px 0 8px"><button class="ghost" id="newBasket">New basket</button></div>
   <p class="note">Signal is Pluang’s vote across its indicators (for US and crypto, over the last 24 hours). RSI 12 under 30 reads as oversold, over 70 as overbought. ▲/▼ show price above or below the 50- and 200-day averages.</p>
@@ -332,6 +359,15 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
   </div>
   <div class="card"><div class="hd"><h3 id="themeTitle">Theme</h3><span class="sm dim" id="themeCov"></span></div>
     <div class="bd scroll"><table id="heatT"></table></div></div>
+  <div class="card" id="scrCard" style="margin-top:14px"><div class="hd"><h3>Fundamentals screen</h3><span class="hda"><span class="stamp" data-stamp="corp"></span><button class="ghost" id="scrLoad">Load fundamentals</button></span></div>
+    <div class="bd"><div class="toolbar2">
+      <div><label for="scrSrc">Names</label><select id="scrSrc"></select></div>
+      <div><label for="scrPe">P/E at most</label><input id="scrPe" type="number" min="0" step="1" placeholder="any"></div>
+      <div><label for="scrYld">Yield at least (%)</label><input id="scrYld" type="number" min="0" step="0.5" placeholder="any"></div>
+      <div><label for="scrRoe">ROE at least (%)</label><input id="scrRoe" type="number" step="1" placeholder="any"></div>
+      <div><label for="scrSort">Sort by</label><select id="scrSort"><option value="heat">Heat</option><option value="pe">P/E, low first</option><option value="pb">P/B, low first</option><option value="divYield">Yield, high first</option><option value="roe">ROE, high first</option><option value="npm">Net margin, high first</option><option value="mcap">Market cap, big first</option><option value="upside">Analyst upside</option></select></div>
+    </div><div class="scroll"><table id="scrT" class="stack"></table></div>
+    <p class="cap">From Pluang’s fundamentals: trailing P/E and P/B, trailing 12-month dividend yield, return on equity and net margin. Analyst upside is the consensus target against today’s price (US only). Tap a name for its chart.</p></div></div>
   <div class="tiles2">
     <div class="card" id="rotCard"></div>
     <div class="card" id="checkCard"></div>
@@ -352,6 +388,32 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
 
 <section id="activity">
   <div class="bar"><h2>Activity</h2><div class="seg" id="bookSeg" role="group" aria-label="Book"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button></div></div>
+  <div class="seg scrollx" id="actSeg" role="group" aria-label="Activity view" style="margin-bottom:12px"><button data-v="overview" aria-pressed="true">Overview</button><button data-v="analysis" aria-pressed="false">Analysis</button><button data-v="journal" aria-pressed="false">Journal</button><button data-v="goals" aria-pressed="false">Goals</button><button data-v="tax" aria-pressed="false">Tax</button></div>
+  <div data-av="analysis" hidden>
+    <div class="card"><div class="hd"><h3>Performance</h3><span class="sm dim" id="perfNote"></span></div><div class="bd"><div class="tiles" id="perfTiles"></div>
+      <div class="scroll" style="margin-top:10px"><table id="perfT" class="stack"></table></div>
+      <p class="glabel" style="margin:14px 0 6px">Contribution by name</p><div class="hbars" id="contrib"></div>
+      <p class="cap">Realized P&amp;L uses average cost, after fees, from every fill in this book. Unrealized marks open positions at today’s price.</p></div></div>
+    <div class="tiles2">
+      <div class="card"><div class="hd"><h3>Exposure</h3><span class="sm dim" id="expNote"></span></div><div class="bd" id="expBox"></div></div>
+      <div class="card"><div class="hd"><h3>Concentration</h3></div><div class="bd" id="concBox"></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="hd"><h3>Correlation</h3><span class="hda"><button class="ghost" id="corrBtn">Load prices</button></span></div><div class="bd"><div class="scroll" id="corrBox"></div>
+      <p class="cap">Correlation of daily returns over the last 90 sessions for what this book holds. Near 1 means two names move together, so holding both adds little spread.</p></div></div>
+  </div>
+  <div data-av="journal" hidden>
+    <div class="card"><div class="hd"><h3>Review by tag</h3></div><div class="bd scroll"><table id="jTagT" class="stack"></table>
+      <p class="cap">A sell counts toward its own tags and the tags on the buy before it. Win rate and average return are on closed trades.</p></div></div>
+    <div class="card"><div class="hd"><h3>Trade journal</h3><span class="hda"><select id="jFilter" aria-label="Filter by tag" style="min-height:36px;width:auto"></select></span></div><div class="bd"><ul class="jl" id="jList"></ul></div></div>
+  </div>
+  <div data-av="goals" hidden>
+    <div class="card"><div class="hd"><h3>Goals</h3><span class="hda"><button class="ghost" id="goalNew">New goal</button></span></div><div class="bd"><div class="goals" id="goalList"></div></div></div>
+    <div class="card" id="goalCard"></div>
+  </div>
+  <div data-av="tax" hidden>
+    <div class="card"><div class="hd"><h3>Tax view</h3><span class="hda"><select id="taxYear" aria-label="Year" style="min-height:36px;width:auto"></select></span></div><div class="bd" id="taxBox"></div></div>
+  </div>
+  <div data-av="overview">
   <div class="card" id="alertCard"><div class="hd"><h3>Alerts</h3><span class="sm dim" id="alertNote"></span></div><div class="bd">
     <div id="alertList"></div>
     <form id="alertForm" class="alertform" autocomplete="off">
@@ -369,6 +431,7 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
   <div class="card"><div class="bd"><ul class="tl" id="timeline"></ul></div></div>
   <p class="glabel">Runs</p>
   <div class="card"><div class="bd scroll" style="padding-top:14px"><table id="runT" class="stack"></table></div></div>
+  </div>
 </section>
 </main>
 
@@ -388,6 +451,16 @@ dialog .acts{justify-content:flex-end}
   <div id="listRes" class="ress"></div>
   <p class="cap" id="listCap"></p><p class="note warn" id="listErr"></p>
   <div class="acts"><button type="button" class="ghost" id="listDel">Delete</button><span class="grow"></span><button value="cancel" class="ghost">Cancel</button><button type="button" class="pri" id="listSave">Save</button></div></form></dialog>
+<dialog id="symDlg"><form method="dialog"><div class="shd"><h3 id="symT">—</h3><span class="sm dim" id="symSub"></span><span class="grow" style="flex:1"></span>
+    <span class="seg" id="symRange" role="group" aria-label="Range"><button data-v="63">3M</button><button data-v="126">6M</button><button data-v="252" aria-pressed="true">1Y</button></span></div>
+  <svg class="candle" id="symChart" role="img" aria-label="Price chart"></svg><div class="legend" id="symLeg"></div>
+  <div id="symFund"></div><div id="symSoc"></div>
+  <div class="acts"><button value="close" class="pri">Done</button></div></form></dialog>
+<dialog id="jDlg"><form method="dialog"><h3 id="jT">Note</h3><p class="sm dim" id="jSub"></p>
+  <label for="jNote">What you were thinking</label><textarea id="jNote" rows="4" maxlength="1500" placeholder="Why this trade, what would prove it wrong, how it went"></textarea>
+  <p class="glabel" style="margin:12px 0 4px">Tags</p><div class="qtags" id="jQuick"></div>
+  <input id="jTags" placeholder="Other tags, comma separated" maxlength="160" autocomplete="off">
+  <div class="acts"><button value="cancel" class="ghost">Cancel</button><button type="button" class="pri" id="jSave">Save</button></div></form></dialog>
 <dialog id="setDlg"><form method="dialog"><h3>Settings</h3>
   <p class="glabel" style="margin-left:0">Paper fill fees (basis points, 1 bp = 0.01%)</p>
   <div class="sgrid">
@@ -417,6 +490,16 @@ dialog .acts{justify-content:flex-end}
     <div><label for="dtUs">US withholding (%)</label><input id="dtUs" type="number" min="0" max="100" step="1"></div>
   </div>
   <p class="note">Allocation, DCA and benchmark strategies skip the position cap, since their weights are deliberate. Set a value to 0 to turn that guardrail off.</p>
+  <p class="glabel" style="margin-left:0">Social posts: X, Threads, Reddit</p>
+  <label class="tog" style="min-height:0"><input type="checkbox" id="socOn"> Read recent posts in the morning cloud scan</label>
+  <div class="sgrid" style="margin-top:8px">
+    <div class="full"><label for="socTok">Apify API token</label><input id="socTok" type="password" autocomplete="off" spellcheck="false" placeholder="Paste here; it is never shown again"></div>
+    <div><label for="socN">Names per morning</label><input id="socN" type="number" min="1" max="20" step="1"></div>
+    <div><label class="tog" style="min-height:0;margin-top:22px"><input type="checkbox" id="socX"> X</label></div>
+    <div><label class="tog" style="min-height:0;margin-top:22px"><input type="checkbox" id="socR"> Reddit</label></div>
+    <div><label class="tog" style="min-height:0;margin-top:22px"><input type="checkbox" id="socT"> Threads</label></div>
+  </div>
+  <p class="note" id="socNote"></p>
   <div class="acts"><button type="button" class="ghost" id="resetBtn">Reset paper book</button><button type="button" id="saveFees">Save settings</button><button value="close" class="pri">Done</button></div>
 </form></dialog>
 <div id="toast" role="status"></div>
@@ -581,11 +664,12 @@ function renderMarkets() {
       const s = stats(k), t = st.tech[k], c = ccyOf(k), p = s.price;
       const ma = t && !t._err && t.SMA_50 ? `<span class="${p > t.SMA_50 ? 'up' : 'dn'}">${p > t.SMA_50 ? '▲' : '▼'}</span> / <span class="${p > t.SMA_200 ? 'up' : 'dn'}">${p > t.SMA_200 ? '▲' : '▼'}</span>` : '';
       const rsi = t && t.RSI_12 != null ? t.RSI_12.toFixed(1) : '';
-      return `<tr><td class="c-sym"><b>${esc(E.parseKey(k).sym)}</b> <span class="sm dim">${esc(c)}</span></td><td class="c-px">${px(p, c)}</td><td class="c-d1 ${cls(s.d1)}">${pc(s.d1)}</td><td class="c-d30 ${cls(s.d30)}">${pc(s.d30)}</td>
+      return `<tr><td class="c-sym"><button class="ghost lnk" data-sym="${esc(k)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(E.parseKey(k).sym)}</b></button> <span class="sm dim">${esc(c)}</span></td><td class="c-px">${px(p, c)}</td><td class="c-d1 ${cls(s.d1)}">${pc(s.d1)}</td><td class="c-d30 ${cls(s.d30)}">${pc(s.d30)}</td>
         <td class="c-spk">${spark(s.series, 90, 24)}</td><td class="c-sig">${t ? (t._err ? '<span class="sm warn">n/a</span>' : `<span class="chip ${esc(t._signal || '')}">${esc((t._signal || '—').toLowerCase())}</span>${rsi ? `<span class="rsi">RSI ${rsi}</span>` : ''}`) : ''}</td>
         <td class="c-rsi">${rsi}</td><td class="c-ma">${ma}</td></tr>`;
     }).join('')}</tbody></table></div></div>`).join('');
   renderFigs();
+  if (st.tab === 'markets') { schedule(renderHeatmap); renderClocks(); }
 }
 
 /* ---------- strategies ---------- */
@@ -1006,16 +1090,18 @@ function renderDetail() {
   if (st.dtab === 'rules') body = rulesHtml(s);
   else if (st.dtab === 'trades') body = tradesHtml(s);
   else if (st.dtab === 'history') body = historyHtml(s);
+  else if (st.dtab === 'chart') body = chartHtml(s);
   else body = overviewHtml(s);
   el.innerHTML = `<button class="ghost close" data-d="close">‹ Strategies</button>
     <div class="dhd"><h2>${esc(s.name)}</h2><span class="type">${esc(kind)}</span><span class="type">v${esc(s.version || 1)}</span>
       <label class="tog" style="min-height:0;margin-left:auto;font-size:16px"><input type="checkbox" data-d="enable" ${s.enabled ? 'checked' : ''}> Active</label></div>
     ${haltedOf(s.id) ? `<div class="banner"><span class="grow"><b>Stopped by guardrail</b> ${esc(when(haltedOf(s.id).at))}: ${esc(haltedOf(s.id).reason)}. It trades again only when you resume it.</span><button data-d="resume">Resume</button></div>` : ''}
     ${s.note ? `<p class="note" style="margin:0 0 10px">${esc(s.note)}</p>` : ''}
-    <div class="seg dtabs" role="group" aria-label="Strategy detail">${['overview', 'rules', 'trades', 'history'].map((t) => `<button data-dt="${t}" aria-pressed="${st.dtab === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
+    <div class="seg dtabs" role="group" aria-label="Strategy detail">${['overview', 'chart', 'rules', 'trades', 'history'].map((t) => `<button data-dt="${t}" aria-pressed="${st.dtab === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     ${body}`;
   if (st.dtab === 'overview') drawOverview(s);
   if (st.dtab === 'rules') renderBA(s);
+  if (st.dtab === 'chart') requestAnimationFrame(() => drawChartTab(s));
 }
 function tileRow(label, v, bv, fmt, mark = true) {
   const f = (x) => x == null ? '—' : fmt === 'num' ? x.toFixed(2) : fmt === 'int' ? String(x) : pc(x);
@@ -1238,8 +1324,9 @@ function showTab() {
   if (st.tab === 'strategies') renderStrategiesView();
   if (st.tab === 'discover') renderDiscover();
   if (st.tab === 'live') { renderKill(); renderRecon(); }
-  if (st.tab === 'markets') renderCalendar();
-  if (st.tab === 'activity') renderAlerts();
+  if (st.tab === 'markets') { renderCalendar(); renderClocks(); renderHeatmap(); }
+  if (st.tab === 'activity') { renderAlerts(); renderActView(); }
+  if (st.tab === 'discover') renderScreen();
 }
 addEventListener('hashchange', showTab);
 matchMedia('(min-width: 1000px)').addEventListener('change', () => { if (!narrow()) { st.sheet = false; renderDetail(); } });
@@ -1250,7 +1337,7 @@ function wireDb() {
   const timer = setTimeout(() => setCon(false, 'Saved data not reachable yet'), 10000);
   const done = () => clearTimeout(timer);
   const err = (e) => { done(); setCon(false, 'Saved data: ' + (e.code || 'error')); };
-  const act = () => { if (st.tab === 'activity') { schedule(renderPortfolio); schedule(renderModels); schedule(renderTimeline); } };
+  const act = () => { if (st.tab === 'activity') { schedule(renderPortfolio); schedule(renderModels); schedule(renderTimeline); schedule(renderActView); } };
   db.doc('cfg/main').onSnapshot((s) => {
     if (!s.metadata.fromCache) done();
     st.cfg = s.exists ? s.data() : null;
@@ -1478,7 +1565,7 @@ const corpKeys = () => {
 };
 async function loadCorp(keys, force) {
   if (!mcp || st.corpBusy) return;
-  const cur = corpMap() || {}, stale = (k) => !cur[k] || Date.now() - Date.parse(cur[k].at || 0) > 3 * 864e5;
+  const cur = corpMap() || {}, stale = (k) => !cur[k] || !cur[k].fund || Date.now() - Date.parse(cur[k].at || 0) > 3 * 864e5;
   const need = [...new Set(keys)].filter((k) => !k.startsWith('cx:') && (force || stale(k)));
   if (!need.length) return;
   st.corpBusy = true; updateStamps();
@@ -1493,7 +1580,7 @@ async function loadCorp(keys, force) {
     } catch (e) { /* keep what we had */ }
   }), 4);
   st.corp = { at: nowIso, byKey: { ...cur, ...add } };
-  st.corpBusy = false; updateStamps(); schedule(renderCalendar);
+  st.corpBusy = false; updateStamps(); schedule(renderCalendar); if (st.tab === 'discover') schedule(renderScreen); if (st.tab === 'markets') schedule(renderHeatmap);
   if (db && Object.keys(add).length) { try { await db.doc('corp/all').set(st.corp); } catch (e) { toast('Couldn’t save the calendar: ' + errMsg(e)); } }
   if (Object.keys(add).length && st.bt) { btCache.clear(); st.bt = null; runBacktest(); }
 }
@@ -1501,10 +1588,12 @@ function heldKeySet() { const s = new Set(); for (const b of [st.books.paper, st
 const fmtD = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 function renderCalendar() {
   const c = corpMap();
-  if (!c) { $('calBox').innerHTML = `<p class="empty">${st.corpBusy ? 'Loading dividends, splits and earnings dates…' : 'Press Refresh to load dividends, splits, rights issues and earnings dates for your baskets and strategies.'}</p>`; return; }
+  const noCorp = !c;
   const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), from = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), to = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
   const held = heldKeySet(), items = [];
-  for (const [k, v] of Object.entries(c)) for (const e of v.events || []) {
+  const mFrom = new Date(Date.now() + 7 * 3600e3 - 864e5).toISOString().slice(0, 10), mTo = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
+  for (const m of E.macroEvents(calNow())) if (m.date >= mFrom && m.date <= mTo) items.push({ d: m.date, k: m.mkt + ':' + m.type, sym: m.mkt === 'us' ? 'US' : 'IDX', t: m.label.replace(/^(US markets|IDX) /, '').replace(/^./, (x) => x.toUpperCase()), sub: m.type === 'macro' ? `${m.time ? m.time + ' · ' : ''}markets often move on this` : m.type === 'early' ? 'shortened session' : 'no trading', label: m.type === 'macro' ? 'macro' : m.type === 'early' ? 'early close' : 'holiday' });
+  for (const [k, v] of Object.entries(c || {})) for (const e of v.events || []) {
     const sym = E.parseKey(k).sym, px = st.prices[k] && st.prices[k].price;
     if (e.type === 'div' && e.amt > 0) {
       const d = e.cum || e.ex; if (!d || d < from || d > to) continue;
@@ -1516,8 +1605,8 @@ function renderCalendar() {
     else if (e.type === 'earnings' && e.date >= from && e.date <= to) items.push({ d: e.date, k, sym, t: 'Earnings', sub: e.label, label: 'results' });
   }
   items.sort((a, b) => a.d.localeCompare(b.d) || (held.has(b.k) - held.has(a.k)));
-  const usY = Object.entries(c).filter(([k, v]) => k.startsWith('us:') && v.yield > 0 && held.has(k));
-  $('calBox').innerHTML = (items.length ? `<ul class="cal">${items.slice(0, 40).map((i) => `<li class="${i.d < today ? 'past' : ''}"><span class="dt">${esc(fmtD(i.d))}<small>${esc(i.label)}</small></span><span class="ev"><b>${esc(i.sym)}</b> ${esc(i.t)}${held.has(i.k) ? ' <span class="chip up">you hold</span>' : ''}<span class="sm dim">${esc(i.sub)}</span></span><span class="sm dim">${esc(E.parseKey(i.k).cls)}</span></li>`).join('')}</ul>` : '<p class="empty">Nothing in the next 60 days for these names.</p>')
+  const usY = Object.entries(c || {}).filter(([k, v]) => k.startsWith('us:') && v.yield > 0 && held.has(k));
+  $('calBox').innerHTML = (items.length ? `<ul class="cal">${items.slice(0, 40).map((i) => `<li class="${i.d < today ? 'past' : ''}"><span class="dt">${esc(fmtD(i.d))}<small>${esc(i.label)}</small></span><span class="ev"><b>${esc(i.sym)}</b> ${esc(i.t)}${held.has(i.k) ? ' <span class="chip up">you hold</span>' : ''}<span class="sm dim">${esc(i.sub)}</span></span><span class="sm dim">${esc(i.label === 'macro' || i.label === 'holiday' || i.label === 'early close' ? '' : E.parseKey(i.k).cls)}</span></li>`).join('')}</ul>` : '<p class="empty">Nothing in the next 60 days for these names.</p>') + (noCorp ? `<p class="cap">${st.corpBusy ? 'Loading dividends, splits and earnings dates…' : 'Press Refresh to add dividends, splits, rights issues and earnings dates for your names.'}</p>` : '') + (calNow().bi.length ? '' : `<p class="cap">${esc(E.MARKET_CAL.biNote)}</p>`)
     + `<p class="cap">IDX dates come from Pluang’s corporate-action records. US stocks list earnings dates only; their dividends count in backtests at the trailing yield${usY.length ? ` (${usY.map(([k, v]) => E.parseKey(k).sym + ' ' + (v.yield * 100).toFixed(2) + '%').join(', ')})` : ''}, net of ${Math.round(divTax().us * 100)}% US tax. IDX dividends count net of ${Math.round(divTax().idx * 100)}%.</p>`;
 }
 $('calBtn').addEventListener('click', () => loadCorp(corpKeys(), true));
@@ -1672,8 +1761,9 @@ function detailRow(r) {
     <div class="parts">${parts}<span class="sm dim">· each part is relative to the theme; heat blends them</span></div>
     ${heads ? `<ul class="heads">${heads}</ul>` : '<p class="sm dim">No Pluang news in the last two weeks.</p>'}
     ${r.idxNote ? `<p class="sm"><b>Indonesian news read:</b> ${esc(r.idxNote)}</p>` : ''}
+    ${socialHtml(r)}
     ${r.webNote ? `<p class="sm"><b>Web &amp; social:</b> ${esc(r.webNote)}${(r.webSources || []).length ? ' · ' + r.webSources.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">source ${i + 1}</a>`).join(' ') : ''}</p>` : ''}
-    <div class="acts" style="justify-content:flex-start">${baskets.length ? `<select id="addBk" aria-label="Basket">${baskets.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select><button data-addbk="${esc(r.key)}">Add to basket</button>` : '<span class="sm dim">In every basket already</span>'}</div>
+    <div class="acts" style="justify-content:flex-start"><button class="ghost" data-sym="${esc(r.key)}">Chart</button>${baskets.length ? `<select id="addBk" aria-label="Basket">${baskets.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select><button data-addbk="${esc(r.key)}">Add to basket</button>` : '<span class="sm dim">In every basket already</span>'}</div>
   </div></td></tr>`;
 }
 function rotStratFor(id) { return st.strats.find((s) => s.type === 'theme' && s.params && s.params.theme === id); }
@@ -2089,6 +2179,453 @@ async function refreshSignals(id, keys) {
   try { await loadTech(keys, true); } finally { st.techBusy.delete(id); updateStamps(); }
 }
 
+/* ---------- shared chart helpers ---------- */
+const vtip = $('vtip');
+function tipAt(ev, text) { if (!text) { vtip.style.display = 'none'; return; } vtip.textContent = text; vtip.style.display = 'block'; const w = vtip.offsetWidth, h = vtip.offsetHeight; let x = ev.clientX + 14, y = ev.clientY + 14; if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 14; vtip.style.left = x + 'px'; vtip.style.top = y + 'px'; }
+addEventListener('scroll', () => { vtip.style.display = 'none'; }, { passive: true });
+// diverging fill: rust below zero, olive above, neutral at zero; the sign is always in the label too
+const divCol = (x, full) => { if (x == null || !isFinite(x)) return 'var(--grp2)'; const p = Math.round(Math.min(1, Math.abs(x) / full) * 70); return `color-mix(in srgb, var(${x >= 0 ? '--up' : '--dn'}) ${p}%, var(--grp2))`; };
+const fmtN = (x, d = 1) => (x == null || !isFinite(x) ? '—' : x.toFixed(d));
+const pct0 = (x, d = 1) => (x == null || !isFinite(x) ? '—' : (x * 100).toFixed(d) + '%');
+
+// Candlesticks with volume and trade markers. ser: {dates, open, high, low, close, vol}. marks: [{date, side, label}]
+function drawCandles(svg, ser, n, marks, o = {}) {
+  const w = svg.clientWidth || 800, h = svg.clientHeight || 340; svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  if (!ser || !ser.dates || ser.dates.length < 2) { svg.innerHTML = `<text x="8" y="26" fill="var(--dim)" font-size="15" font-style="italic">${esc(o.empty || 'Loading prices…')}</text>`; return; }
+  const N = ser.dates.length, s0 = Math.max(0, N - n), idx = []; for (let i = s0; i < N; i++) idx.push(i);
+  const O = (i) => (ser.open && ser.open[i] != null ? ser.open[i] : i > 0 ? ser.close[i - 1] : ser.close[i]), H = (i) => (ser.high && ser.high[i] != null ? ser.high[i] : Math.max(O(i), ser.close[i])), L = (i) => (ser.low && ser.low[i] != null ? ser.low[i] : Math.min(O(i), ser.close[i]));
+  const hasVol = ser.vol && idx.some((i) => ser.vol[i] > 0);
+  const padL = 8, padR = 62, top = 10, priceH = (h - 34) * (hasVol ? 0.8 : 1), volTop = top + priceH + 6, volH = hasVol ? h - 34 - priceH - 6 : 0;
+  let lo = Infinity, hi = -Infinity; for (const i of idx) { lo = Math.min(lo, L(i)); hi = Math.max(hi, H(i)); }
+  const ma = (p) => idx.map((i) => { if (i + 1 < p) return null; let t = 0; for (let j = i - p + 1; j <= i; j++) t += ser.close[j]; return t / p; });
+  const mas = [[20, 'var(--acc)'], [50, 'var(--ink)']].map(([p, c]) => [p, c, ma(p)]);
+  for (const [, , v] of mas) for (const x of v) if (x != null) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  const r = hi - lo || hi || 1; lo -= r * 0.04; hi += r * 0.06;
+  const bw = (w - padL - padR) / idx.length, X = (k) => padL + (k + 0.5) * bw, Y = (v) => top + (1 - (v - lo) / (hi - lo)) * priceH;
+  const vmax = hasVol ? Math.max(...idx.map((i) => ser.vol[i] || 0)) || 1 : 1;
+  const ticks = []; const step = (hi - lo) / 4; for (let t = 0; t <= 4; t++) ticks.push(lo + step * t);
+  const pf = (v) => (o.ccy === 'USD' ? '$' + (v >= 100 ? v.toFixed(0) : v.toFixed(2)) : v >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(v < 10 ? 3 : 1));
+  let g = ticks.map((t) => `<line x1="${padL}" x2="${w - padR}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--sep)" stroke-width="1"/><text x="${w - padR + 6}" y="${(Y(t) + 4).toFixed(1)}" fill="var(--dim)" font-size="11">${esc(pf(t))}</text>`).join('');
+  // month labels
+  let lastM = ''; idx.forEach((i, k) => { const m = ser.dates[i].slice(0, 7); if (m !== lastM) { if (lastM && k > 2) g += `<text x="${X(k).toFixed(1)}" y="${h - 8}" fill="var(--dim)" font-size="11" text-anchor="middle">${esc(new Date(ser.dates[i] + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' }))}</text>`; lastM = m; } });
+  const cw = Math.max(1, Math.min(9, bw * 0.62));
+  idx.forEach((i, k) => {
+    const op = O(i), cl = ser.close[i], up = cl >= op, col = up ? 'var(--up)' : 'var(--dn)', x = X(k).toFixed(1), yb = Math.min(Y(op), Y(cl)), hb = Math.max(1, Math.abs(Y(op) - Y(cl)));
+    g += `<line x1="${x}" x2="${x}" y1="${Y(H(i)).toFixed(1)}" y2="${Y(L(i)).toFixed(1)}" stroke="${col}" stroke-width="1"/>`;
+    // up candles hollow, down candles filled: direction never rests on colour alone
+    g += `<rect x="${(X(k) - cw / 2).toFixed(1)}" y="${yb.toFixed(1)}" width="${cw.toFixed(1)}" height="${hb.toFixed(1)}" rx="1" fill="${up ? 'var(--grp)' : col}" stroke="${col}" stroke-width="1.2"/>`;
+    if (hasVol && ser.vol[i] > 0) { const vh = (ser.vol[i] / vmax) * volH; g += `<rect x="${(X(k) - cw / 2).toFixed(1)}" y="${(volTop + volH - vh).toFixed(1)}" width="${cw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${col}" opacity=".35"/>`; }
+  });
+  for (const [, c, v] of mas) g += `<path d="${linePath(v, X, Y)}" fill="none" stroke="${c}" stroke-width="2" opacity=".75"/>`;
+  // markers: ▲ buy under the low, ▼ sell above the high, ● dividend
+  const pos = new Map(idx.map((i, k) => [ser.dates[i], k])), byDay = new Map();
+  for (const m of marks || []) { let k = pos.get(m.date); if (k == null) { const later = idx.findIndex((i) => ser.dates[i] >= m.date); if (later < 0 || m.date < ser.dates[s0]) continue; k = later; } (byDay.get(k) || byDay.set(k, []).get(k)).push(m); }
+  for (const [k, ms] of byDay) {
+    const i = idx[k], x = X(k);
+    const sides = new Set(ms.map((m) => m.side));
+    if (sides.has('BUY')) { const y = Y(L(i)) + 12; g += `<path d="M${x} ${y - 7}l6 10h-12z" fill="var(--up)" stroke="var(--grp)" stroke-width="2"/>`; }
+    if (sides.has('SELL')) { const y = Y(H(i)) - 12; g += `<path d="M${x} ${y + 7}l6 -10h-12z" fill="var(--dn)" stroke="var(--grp)" stroke-width="2"/>`; }
+    if (sides.has('DIV')) { const y = Y(H(i)) - (sides.has('SELL') ? 26 : 12); g += `<circle cx="${x}" cy="${y}" r="5" fill="var(--acc)" stroke="var(--grp)" stroke-width="2"/>`; }
+  }
+  g += `<line id="cx-x" x1="0" x2="0" y1="${top}" y2="${h - 24}" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>`;
+  svg.innerHTML = g;
+  const cross = svg.querySelector('#cx-x');
+  svg.onpointermove = (ev) => {
+    const rc = svg.getBoundingClientRect(), xv = (ev.clientX - rc.left) * (w / rc.width), k = Math.max(0, Math.min(idx.length - 1, Math.floor((xv - padL) / bw))), i = idx[k];
+    cross.setAttribute('x1', X(k)); cross.setAttribute('x2', X(k)); cross.setAttribute('opacity', '1');
+    const ch = i > 0 ? ser.close[i] / ser.close[i - 1] - 1 : null;
+    const lines = [new Date(ser.dates[i] + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), `Open ${pf(O(i))} · High ${pf(H(i))}`, `Low ${pf(L(i))} · Close ${pf(ser.close[i])} (${pc(ch)})`];
+    if (hasVol && ser.vol[i]) lines.push(`Volume ${Math.round(ser.vol[i]).toLocaleString('en-US')}`);
+    for (const m of byDay.get(k) || []) lines.push(`${m.side === 'DIV' ? '● Dividend' : m.side === 'BUY' ? '▲ Buy' : '▼ Sell'} ${m.label || ''}`);
+    tipAt(ev, lines.join('\n'));
+  };
+  svg.onpointerleave = () => { cross.setAttribute('opacity', '0'); tipAt(null, null); };
+}
+const candleLegend = (o = {}) => `<span><svg width="12" height="12"><rect x="2" y="1" width="8" height="10" fill="var(--grp)" stroke="var(--up)" stroke-width="1.5"/></svg>up day</span><span><svg width="12" height="12"><rect x="2" y="1" width="8" height="10" fill="var(--dn)"/></svg>down day</span><span><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--acc)" stroke-width="2"/></svg>20-day avg</span><span><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--ink)" stroke-width="2" opacity=".75"/></svg>50-day avg</span><span><svg width="12" height="12"><path d="M6 1l5 9H1z" fill="var(--up)"/></svg>buy</span><span><svg width="12" height="12"><path d="M6 11l5 -9H1z" fill="var(--dn)"/></svg>sell</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--acc)"/></svg>dividend</span>${o.extra || ''}`;
+const fillMarks = (k, book) => st.fills.filter((f) => f.key === k && (!book || (f.book || 'paper') === book)).map((f) => ({ date: jDate(f.ts), side: f.side, label: `${qtyF(f.qty, f.cls || clsOf(f.key))} at ${px(f.price, ccyOf(f.key))}${f.book === 'live' ? ' (live)' : ''} · ${stratName(f.strat)}` }));
+
+/* ---------- symbol sheet ---------- */
+st.symKey = null; st.symN = 252;
+async function openSym(k) {
+  if (!keyOk(k)) return;
+  st.symKey = k; const { cls, sym } = E.parseKey(k);
+  $('symT').textContent = sym; $('symSub').textContent = `${{ us: 'US stock', idx: 'IDX', cx: 'Crypto' }[cls]} · ${ccyOf(k)}`;
+  for (const b of $('symRange').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.v === st.symN));
+  if (!$('symDlg').open) $('symDlg').showModal();
+  renderSym();
+  const since = isoAgo(400);
+  if (!st.hist[k] || st.hist[k].from > since) { await loadHist([k], since); }
+  if (!st.prices[k]) await loadPrices([k]);
+  if (cls !== 'cx' && !(corpMap() || {})[k]?.fund) loadCorp([k], true).then(() => { if (st.symKey === k) renderSym(); });
+  if (st.symKey === k) renderSym();
+}
+function renderSym() {
+  const k = st.symKey; if (!k || !$('symDlg').open) return;
+  const ser = st.hist[k], c = ccyOf(k), marks = fillMarks(k);
+  drawCandles($('symChart'), ser && !ser.err ? ser : null, st.symN, marks, { ccy: c, empty: ser && ser.err ? 'No price history: ' + ser.err : 'Loading prices…' });
+  $('symLeg').innerHTML = candleLegend() + `<span>${marks.length} of your fills shown</span>`;
+  const p = st.prices[k] && st.prices[k].price, f = ((corpMap() || {})[k] || {}).fund, s = stats(k);
+  const row = (l, v) => `<div><span>${esc(l)}</span><b class="mono">${esc(v)}</b></div>`;
+  let fh = `<div class="fgrid">${row('Price', px(p, c))}${row('Today', pc(s.d1))}`;
+  if (ser && ser.close && ser.close.length > 2) { const cl = ser.close.slice(-252), hi = Math.max(...cl), lo = Math.min(...cl); fh += row('1-year high', px(hi, c)) + row('1-year low', px(lo, c)) + row('Off the high', pc(p ? p / hi - 1 : null)); }
+  if (f) {
+    fh += (f.sector ? row('Sector', f.sector) : '') + row('P/E', f.pe != null ? fmtN(f.pe) + '×' : '—') + row('P/B', f.pb != null ? fmtN(f.pb, 2) + '×' : '—') + row('Dividend yield', pct0(f.divYield)) + row('ROE', pct0(f.roe)) + row('Net margin', pct0(f.npm));
+    if (f.mcapUSD) fh += row('Market cap', '$' + (f.mcapUSD / 1e9).toFixed(1) + 'B');
+    if (f.target && p) fh += row('Analyst target', px(f.target, c) + ' (' + pc(f.target / p - 1) + ')');
+    if (f.buyPct != null) fh += row('Analysts at buy', pct0(f.buyPct, 0) + (f.analysts ? ` of ${f.analysts}` : ''));
+  }
+  $('symFund').innerHTML = fh + '</div>';
+  const r = scanRow(k);
+  $('symSoc').innerHTML = r ? `<p class="glabel" style="margin:14px 0 4px">Discover</p><p class="sm" style="margin:0">Heat <b>${fmtN(r.heat, 2)}</b> in ${esc(r.theme)}${r.webNote ? ' · ' + esc(r.webNote) : ''}</p>${socialHtml(r)}` : '';
+}
+function scanRow(k) { if (!st.scan || !st.scan.themes) return null; for (const [id, t] of Object.entries(st.scan.themes)) { const r = (t.rows || []).find((x) => x.key === k); if (r) return { ...r, theme: t.name || id }; } return null; }
+function socialHtml(r) {
+  const so = r && r.social; if (!so) return '';
+  const src = Object.entries(so.bySrc || {}).map(([s, n]) => `${{ x: 'X', reddit: 'Reddit', threads: 'Threads' }[s] || s} ${n}`).join(' · ');
+  const safeUrl = (u) => (/^https:\/\//.test(u || '') ? u : null);
+  return `<p class="sm dim" style="margin:6px 0 0">Social, last 7 days: ${so.n7} posts (${so.n24} in 24 h) · ${esc(src)}</p><ul class="posts">${(so.top || []).map((p) => `<li>${safeUrl(p.url) ? `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a>` : esc(p.t)} <span class="sm dim">${esc({ x: 'X', reddit: 'Reddit', threads: 'Threads' }[p.src] || p.src)}${p.author ? ' · @' + esc(p.author) : ''} · ${p.eng} interactions</span></li>`).join('')}</ul>`;
+}
+$('symRange').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.symN = +b.dataset.v; for (const x of $('symRange').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); renderSym(); });
+$('symDlg').addEventListener('close', () => { st.symKey = null; tipAt(null, null); });
+// any element with data-sym opens the sheet
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-sym]'); if (!el || el.closest('#symDlg')) return; e.preventDefault(); openSym(el.dataset.sym); });
+
+/* ---------- strategy chart tab ---------- */
+function chartHtml(s) {
+  const keys = E.strategyKeys(s).filter((k) => !E.parseKey(k).sym.startsWith('_'));
+  if (!keys.length) return '<p class="empty">This strategy has no symbols to chart.</p>';
+  const v = st.trView === 'paper' ? 'paper' : 'bt';
+  const rr = st.bt && btRes(s.id), orders = v === 'bt' ? (rr ? rr.orders || st.bt.orders.filter((o) => o.strat === s.id) : []) : st.fills.filter((f) => f.strat === s.id && (f.book || 'paper') === 'paper');
+  const count = {}; for (const o of orders) count[o.key] = (count[o.key] || 0) + 1;
+  if (!st.chartKey || !keys.includes(st.chartKey)) st.chartKey = keys.slice().sort((a, b) => (count[b] || 0) - (count[a] || 0))[0];
+  return `<div class="toolbar2" style="margin-top:4px"><div><label for="chSym">Symbol</label><select id="chSym">${keys.map((k) => `<option value="${esc(k)}" ${k === st.chartKey ? 'selected' : ''}>${esc(symOf(k))}${count[k] ? ` · ${count[k]} trades` : ''}</option>`).join('')}</select></div>
+    <div class="seg" id="chSeg" role="group" aria-label="Trades to mark"><button data-v="bt" aria-pressed="${v === 'bt'}">Backtest</button><button data-v="paper" aria-pressed="${v === 'paper'}">Paper</button></div><button class="ghost" data-sym="${esc(st.chartKey)}">Open sheet</button></div>
+    <svg class="candle" id="chSvg" role="img" aria-label="Candlestick chart with trades"></svg><div class="legend">${candleLegend()}</div>`;
+}
+function drawChartTab(s) {
+  const svg = $('chSvg'); if (!svg) return;
+  const k = st.chartKey, v = st.trView === 'paper' ? 'paper' : 'bt', ser = st.hist[k];
+  const rr = st.bt && btRes(s.id);
+  const marks = v === 'bt' ? (rr ? rr.orders || st.bt.orders.filter((o) => o.strat === s.id) : []).filter((o) => o.key === k).map((o) => ({ date: o.date, side: o.side, label: `${qtyF(o.qty, clsOf(k))}${o.price ? ' at ' + px(o.price, ccyOf(k)) : ''} · ${o.reason || ''}` }))
+    : fillMarks(k, 'paper').filter((m) => st.fills.some((f) => f.strat === s.id));
+  const n = v === 'bt' && st.bt ? Math.max(63, ser ? ser.dates.filter((d) => d >= st.bt.start).length : 252) : 252;
+  if (!ser) { drawCandles(svg, null, n, [], { empty: 'Loading prices…' }); loadHist([k], btSince(btRange(st.btPeriod).start)).then(() => { if (st.dtab === 'chart') drawChartTab(s); }); return; }
+  drawCandles(svg, ser, n, marks, { ccy: ccyOf(k) });
+}
+
+$('detail').addEventListener('change', (e) => { if (e.target.id === 'chSym') { st.chartKey = e.target.value; renderDetail(); } });
+$('detail').addEventListener('click', (e) => { const b = e.target.closest('#chSeg button'); if (!b) return; st.trView = b.dataset.v === 'paper' ? 'paper' : 'bt'; renderDetail(); });
+
+/* ---------- session clocks ---------- */
+const dur = (m) => (m == null ? '—' : m >= 1440 ? `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h` : m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`);
+function calNow() { const c = E.MARKET_CAL; const bi = (st.cfg && st.cfg.macro && st.cfg.macro.bi) || []; return { ...c, bi }; }
+function renderClocks() {
+  const s = E.sessionStatus(Date.now(), calNow());
+  const one = (name, x) => { const cl = x.open ? 'open' : x.phase === 'lunch break' ? 'brk' : ''; const t = x.open ? `${x.phase ? x.phase + ' · ' : ''}closes in ${dur(x.closesIn)}${x.early ? ' (early close)' : ''}` : `${x.phase === 'lunch break' ? 'lunch break · ' : 'closed · '}opens in ${dur(x.opensIn)}`; return `<span class="clk ${cl}"><i aria-hidden="true"></i><b>${name}</b> ${esc(t)}</span>`; };
+  const html = one('IDX', s.idx) + one('US', s.us);
+  if ($('clocks').innerHTML !== html) $('clocks').innerHTML = html;
+}
+setInterval(() => { if (st.tab === 'markets') renderClocks(); }, 30e3);
+
+/* ---------- heatmap ---------- */
+st.hmMetric = 'd1'; st.hmSrc = null; st.hmLoading = new Set();
+function hmSources() {
+  const out = [], held = [...heldKeySet()];
+  if (held.length) out.push({ id: 'held', name: 'Your holdings', keys: held, held: true });
+  out.push({ id: 'all', name: 'All baskets', keys: [...new Set(universe().flatMap((b) => b.keys))] });
+  for (const b of universe()) out.push({ id: 'b:' + b.id, name: b.name, keys: b.keys });
+  for (const t of themes()) out.push({ id: 't:' + t.id, name: t.name + ' (theme)', keys: t.keys, theme: t.id });
+  return out;
+}
+function renderHeatmap() {
+  const srcs = hmSources(); if (!st.hmSrc || !srcs.some((x) => x.id === st.hmSrc)) st.hmSrc = srcs[0].id;
+  const opts = srcs.map((x) => `<option value="${esc(x.id)}" ${x.id === st.hmSrc ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  if ($('hmSrc').innerHTML !== opts) $('hmSrc').innerHTML = opts;
+  for (const b of $('hmSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.hmMetric));
+  const src = srcs.find((x) => x.id === st.hmSrc), keys = src.keys.filter(keyOk);
+  const missing = keys.filter((k) => !st.prices[k] && !st.hmLoading.has(k));
+  if (missing.length) { missing.forEach((k) => st.hmLoading.add(k)); loadPrices(missing).then(() => schedule(renderHeatmap)); }
+  const f = fx(), fundOf = (k) => ((corpMap() || {})[k] || {}).fund;
+  // size: holdings by value; otherwise market cap when every name has one, else equal
+  const book = st.books[st.bookView] || st.books.paper, heldVal = {};
+  if (src.held) for (const b of [st.books.paper, st.books.live]) if (b) for (const p of Object.values(b.positions || {})) if (p.qty > 0) heldVal[p.key] = (heldVal[p.key] || 0) + (E.positionValueIDR ? E.positionValueIDR(p, st.prices, f) : 0);
+  const mcap = (k) => { const fu = fundOf(k); if (fu && fu.mcapUSD && f) return fu.mcapUSD * f; const pz = st.prices[k]; return pz && pz.mcapIDR ? pz.mcapIDR : null; };
+  const byCap = !src.held && keys.every((k) => mcap(k));
+  const met = (k) => { if (st.hmMetric === 'heat') { const r = scanRow(k); return r ? r.heat : null; } if (st.hmMetric === 'd30') { const s = stats(k); if (s.d30 != null) return s.d30; const r = scanRow(k); return r && r.m1 != null ? r.m1 : null; } return stats(k).d1; };
+  const items = keys.map((k) => ({ id: k, w: src.held ? heldVal[k] || 0 : byCap ? mcap(k) : 1, m: met(k) })).filter((x) => x.w > 0);
+  const box = $('hmBox'), W = box.clientWidth || 800, H = box.clientHeight || 380;
+  const rects = E.treemap(items, W, H), mOf = Object.fromEntries(items.map((x) => [x.id, x.m]));
+  const full = st.hmMetric === 'heat' ? 2 : st.hmMetric === 'd30' ? 0.2 : 0.04, lab = (m) => (st.hmMetric === 'heat' ? (m == null ? '—' : (m >= 0 ? '+' : '') + m.toFixed(2)) : pc(m));
+  box.innerHTML = rects.map((r) => { const m = mOf[r.id], small = r.w < 46 || r.h < 30; return `<div class="t" tabindex="0" role="button" data-sym="${esc(r.id)}" data-tip="${esc(symOf(r.id) + ' · ' + lab(m))}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;width:${r.w.toFixed(1)}px;height:${r.h.toFixed(1)}px;background:${divCol(m, full)}">${small ? '' : `<b>${esc(symOf(r.id))}</b><span class="mono">${esc(lab(m))}</span>`}</div>`; }).join('') || '<p class="empty" style="padding:14px">Nothing to show yet.</p>';
+  $('hmCap').textContent = `${src.held ? 'Sized by what you hold' : byCap ? 'Sized by market cap' : 'Equal size per name'}; coloured by ${st.hmMetric === 'heat' ? 'heat from the latest scan (theme names only)' : st.hmMetric === 'd30' ? 'the last month’s change' : 'today’s change'}, olive up and rust down, with the number on each tile. Tap a tile for its chart.`;
+}
+$('hmBox').addEventListener('pointermove', (e) => { const t = e.target.closest('.t'); tipAt(e, t ? t.dataset.tip : null); });
+$('hmBox').addEventListener('pointerleave', () => tipAt(null, null));
+$('hmBox').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.sym) openSym(e.target.dataset.sym); });
+$('hmSrc').addEventListener('change', (e) => { st.hmSrc = e.target.value; renderHeatmap(); });
+$('hmSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.hmMetric = b.dataset.v; renderHeatmap(); });
+addEventListener('resize', () => { if (st.tab === 'markets') schedule(renderHeatmap); });
+
+/* ---------- fundamentals screen ---------- */
+function scrSources() {
+  const out = [{ id: 'all', name: 'All baskets and themes', keys: [...new Set([...universe().flatMap((b) => b.keys), ...themes().flatMap((t) => t.keys)])] }];
+  for (const t of themes()) out.push({ id: 't:' + t.id, name: t.name, keys: t.keys });
+  for (const b of universe()) out.push({ id: 'b:' + b.id, name: b.name, keys: b.keys });
+  return out.map((x) => ({ ...x, keys: x.keys.filter((k) => keyOk(k) && !k.startsWith('cx:')) }));
+}
+function renderScreen() {
+  const srcs = scrSources(); if (!st.scrSrc || !srcs.some((x) => x.id === st.scrSrc)) st.scrSrc = srcs[0].id;
+  const opts = srcs.map((x) => `<option value="${esc(x.id)}" ${x.id === st.scrSrc ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  if ($('scrSrc').innerHTML !== opts) $('scrSrc').innerHTML = opts;
+  const src = srcs.find((x) => x.id === st.scrSrc), c = corpMap() || {}, f = fx();
+  const nOf = (id) => { const v = $(id).value; return v === '' ? null : +v; };
+  const peMax = nOf('scrPe'), yMin = nOf('scrYld'), roeMin = nOf('scrRoe'), sortK = $('scrSort').value;
+  let have = 0;
+  const rows = src.keys.map((k) => {
+    const fu = (c[k] || {}).fund; if (fu) have++;
+    const p = st.prices[k] && st.prices[k].price, r = scanRow(k);
+    const mc = fu && fu.mcapUSD && f ? fu.mcapUSD * f : st.prices[k] && st.prices[k].mcapIDR ? st.prices[k].mcapIDR : null;
+    return { k, fu, p, heat: r ? r.heat : null, mcap: mc, upside: fu && fu.target && p ? fu.target / p - 1 : null, pe: fu && fu.pe > 0 ? fu.pe : null, pb: fu ? fu.pb : null, divYield: fu ? fu.divYield : null, roe: fu ? fu.roe : null, npm: fu ? fu.npm : null };
+  }).filter((r) => (peMax == null || (r.pe != null && r.pe <= peMax)) && (yMin == null || (r.divYield != null && r.divYield * 100 >= yMin)) && (roeMin == null || (r.roe != null && r.roe * 100 >= roeMin)));
+  const asc = sortK === 'pe' || sortK === 'pb';
+  rows.sort((a, b) => { const x = a[sortK], y = b[sortK]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return asc ? x - y : y - x; });
+  if (!have) { $('scrT').innerHTML = `<tbody><tr><td class="empty">${st.corpBusy ? 'Loading fundamentals…' : 'Press Load fundamentals to fetch ratios for these names (about a minute for all of them).'}</td></tr></tbody>`; return; }
+  $('scrT').innerHTML = `<thead><tr><th>Symbol</th><th>Sector</th><th>P/E</th><th>P/B</th><th>Yield</th><th>ROE</th><th>Net margin</th><th>Market cap</th><th>Analyst upside</th><th>Heat</th></tr></thead><tbody>${rows.map((r) => `<tr><td><button class="ghost lnk" data-sym="${esc(r.k)}" style="min-height:0;padding:2px 6px"><b>${esc(symOf(r.k))}</b></button> <span class="sm dim">${esc(clsOf(r.k))}</span></td><td class="sm">${esc((r.fu && r.fu.sector) || '—')}</td><td class="mono">${r.pe != null ? fmtN(r.pe) + '×' : '—'}</td><td class="mono">${r.pb != null ? fmtN(r.pb, 2) + '×' : '—'}</td><td class="mono">${pct0(r.divYield)}</td><td class="mono ${cls(r.roe)}">${pct0(r.roe)}</td><td class="mono ${cls(r.npm)}">${pct0(r.npm)}</td><td class="mono">${r.fu && r.fu.mcapUSD ? '$' + (r.fu.mcapUSD >= 1e12 ? (r.fu.mcapUSD / 1e12).toFixed(2) + 'T' : (r.fu.mcapUSD / 1e9).toFixed(1) + 'B') : r.mcap ? 'Rp' + (r.mcap >= 1e12 ? Math.round(r.mcap / 1e12).toLocaleString('en-US') + 'T' : (r.mcap / 1e9).toFixed(0) + 'B') : '—'}</td><td class="mono ${cls(r.upside)}">${pc(r.upside)}</td><td class="mono">${r.heat != null ? fmtN(r.heat, 2) : '—'}</td></tr>`).join('') || '<tr><td class="empty">No names pass these filters.</td></tr>'}</tbody>`;
+}
+for (const id of ['scrSrc', 'scrSort']) $(id).addEventListener('change', (e) => { if (id === 'scrSrc') st.scrSrc = e.target.value; renderScreen(); });
+for (const id of ['scrPe', 'scrYld', 'scrRoe']) $(id).addEventListener('input', () => schedule(renderScreen));
+$('scrLoad').addEventListener('click', async () => { const src = scrSources().find((x) => x.id === st.scrSrc) || scrSources()[0]; const need = src.keys.filter((k) => !((corpMap() || {})[k] || {}).fund); loadPrices(src.keys.filter((k) => !st.prices[k])); renderScreen(); await loadCorp(need.length ? need : src.keys, true); renderScreen(); });
+
+/* ---------- analysis: performance, exposure, correlation ---------- */
+st.actView = 'overview';
+const bookFills = (b) => st.fills.filter((f) => (f.book || 'paper') === b);
+const fundAll = () => Object.fromEntries(Object.entries(corpMap() || {}).filter(([, v]) => v.fund).map(([k, v]) => [k, v.fund]));
+function renderAnalysis() {
+  const b = st.bookView, book = st.books[b], f = fx();
+  if (!f) { $('perfTiles').innerHTML = ''; $('perfT').innerHTML = '<tbody><tr><td class="empty">Waiting for the exchange rate…</td></tr></tbody>'; return; }
+  const fills = bookFills(b), pf = E.perfBreakdown(fills, book, st.prices, f);
+  const tot = Object.values(pf.byStrat).reduce((a, x) => { for (const k of ['realized', 'unrealized', 'dividends', 'fees', 'closes', 'wins', 'trades']) a[k] += x[k] || 0; return a; }, { realized: 0, unrealized: 0, dividends: 0, fees: 0, closes: 0, wins: 0, trades: 0 });
+  const tile = (l, v, cl, sub) => `<div class="tile"><div class="l">${esc(l)}</div><div class="v ${cl || ''}">${esc(v)}</div><div class="b">${esc(sub || '')}</div></div>`;
+  $('perfTiles').innerHTML = tile('Realized', rpS(tot.realized), cls(tot.realized), `${tot.closes} closing sells`) + tile('Unrealized', rpS(tot.unrealized), cls(tot.unrealized), 'open positions') + tile('Dividends', rpS(tot.dividends), '', 'after tax') + tile('Fees paid', rpS(tot.fees), '', `${tot.trades} trades`) + tile('Win rate', tot.closes ? pct0(tot.wins / tot.closes, 0) : '—', '', 'of closing sells') + tile('Total', rpS(tot.realized + tot.unrealized + tot.dividends), cls(tot.realized + tot.unrealized + tot.dividends), 'realized + open + dividends');
+  $('perfNote').textContent = `${b} book · ${fills.length} fills${fills.length >= 500 ? ' (latest 500)' : ''}`;
+  const ids = Object.keys(pf.byStrat).sort((x, y) => pf.byStrat[y].total - pf.byStrat[x].total);
+  $('perfT').innerHTML = ids.length ? `<thead><tr><th>Strategy</th><th>Realized</th><th>Unrealized</th><th>Dividends</th><th>Fees</th><th>Total</th><th>Win rate</th><th>Trades</th></tr></thead><tbody>${ids.map((id) => { const x = pf.byStrat[id]; return `<tr><td>${esc(stratName(id))}</td><td class="mono ${cls(x.realized)}">${rpS(x.realized)}</td><td class="mono ${cls(x.unrealized)}">${rpS(x.unrealized)}</td><td class="mono">${rpS(x.dividends)}</td><td class="mono">${rpS(x.fees)}</td><td class="mono ${cls(x.total)}"><b>${rpS(x.total)}</b></td><td class="mono">${x.closes ? pct0(x.wins / x.closes, 0) : '—'}</td><td class="mono">${x.trades}</td></tr>`; }).join('')}</tbody>` : `<tbody><tr><td class="empty">No fills in the ${b} book yet.</td></tr></tbody>`;
+  const ks = Object.entries(pf.byKey).filter(([, x]) => Math.abs(x.total) > 0).sort((x, y) => y[1].total - x[1].total), sel = ks.length > 12 ? ks.slice(0, 6).concat(ks.slice(-6)) : ks, mx = Math.max(1, ...sel.map(([, x]) => Math.abs(x.total)));
+  $('contrib').innerHTML = sel.length ? sel.map(([k, x]) => `<div class="br" data-tip="${esc(`${symOf(k)} · realized ${rpS(x.realized)} · open ${rpS(x.unrealized)} · dividends ${rpS(x.dividends)}`)}"><span class="n"><button class="ghost" data-sym="${esc(k)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(k))}</b></button></span><span class="tr"><i class="${x.total >= 0 ? 'up' : 'dn'}" style="left:${x.total >= 0 ? 50 : 50 - Math.abs(x.total) / mx * 50}%;width:${(Math.abs(x.total) / mx * 50).toFixed(1)}%"></i></span><span class="v ${cls(x.total)}">${rpS(x.total)}</span></div>`).join('') : '<p class="empty">Nothing yet.</p>';
+  // exposure
+  const ex = E.exposure(book, st.prices, f, fundAll());
+  const bars = (rows, lab) => `<div class="brs">${rows.map((r) => `<div class="br" data-tip="${esc(`${lab(r.k)} · ${rpS(r.valueIDR)} · ${pct0(r.w)}`)}"><span class="n">${esc(lab(r.k))}</span><span class="tr"><i style="left:0;width:${(Math.max(0, r.w) * 100).toFixed(1)}%"></i></span><span class="v">${pct0(r.w, 0)}</span></div>`).join('')}</div>`;
+  const CL = { us: 'US stocks', idx: 'IDX stocks', cx: 'Crypto', cash: 'Cash' };
+  $('expNote').textContent = ex.equityIDR ? rpS(ex.equityIDR) : '';
+  $('expBox').innerHTML = ex.equityIDR ? `<p class="glabel" style="margin:0 0 6px">Asset class</p>${bars(ex.byClass, (k) => CL[k] || k)}<p class="glabel" style="margin:14px 0 6px">Currency</p>${bars(ex.byCcy, (k) => k)}<p class="glabel" style="margin:14px 0 6px">Sector</p>${bars(ex.bySector.slice(0, 8), (k) => k)}${ex.bySector.some((r) => r.k === 'Unknown') ? '<p class="cap">Sectors fill in once fundamentals are loaded (Markets › Coming up › Refresh).</p>' : ''}` : '<p class="empty">This book is empty.</p>';
+  $('concBox').innerHTML = ex.equityIDR ? `<div class="kv"><span>Largest names</span></div>${bars(ex.top.map((t) => ({ k: t.key, valueIDR: t.valueIDR, w: t.w })), (k) => symOf(k))}
+    <div class="kv" style="margin-top:10px"><span>Effective number of names</span><b>${fmtN(ex.effectiveN)}</b></div><p class="cap" style="margin-top:2px">If every name had the same weight, this is how many you would hold. Low means a few names drive everything.</p>
+    ${ex.overlap.length ? `<div class="kv"><span>Held by more than one strategy</span></div><p class="sm" style="margin:4px 0 0">${ex.overlap.map((o) => `<b>${esc(symOf(o.key))}</b> <span class="dim">(${o.strats.map((x) => esc(stratName(x))).join(', ')})</span>`).join(' · ')}</p>` : '<p class="sm dim">No name is held by two strategies.</p>'}` : '';
+  renderCorr();
+}
+function corrKeys() { const b = st.books[st.bookView]; return b ? [...new Set(Object.values(b.positions || {}).filter((p) => p.qty > 0).map((p) => p.key))].slice(0, 12) : []; }
+function renderCorr() {
+  const ks = corrKeys();
+  if (ks.length < 2) { $('corrBox').innerHTML = '<p class="empty">Needs at least two holdings.</p>'; return; }
+  const have = ks.filter((k) => st.hist[k] && st.hist[k].dates && st.hist[k].dates.length > 30);
+  if (have.length < 2) { $('corrBox').innerHTML = '<p class="empty">Press Load prices to compute this.</p>'; return; }
+  const c = E.correlation(st.hist, have, 90);
+  $('corrBox').innerHTML = `<table class="corr"><thead><tr><th></th>${c.keys.map((k) => `<th>${esc(symOf(k))}</th>`).join('')}</tr></thead><tbody>${c.keys.map((k, i) => `<tr><th style="text-align:left">${esc(symOf(k))}</th>${c.M[i].map((v, j) => `<td style="background:${i === j ? 'transparent' : divCol(v, 1)}" title="${esc(symOf(k) + ' vs ' + symOf(c.keys[j]))}">${i === j ? '·' : v == null ? '—' : v.toFixed(2)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+$('corrBtn').addEventListener('click', async () => { $('corrBtn').disabled = true; try { await loadHist(corrKeys(), isoAgo(200)); } finally { $('corrBtn').disabled = false; } renderCorr(); });
+document.addEventListener('pointermove', (e) => { const t = e.target.closest && e.target.closest('.br[data-tip]'); if (t) tipAt(e, t.dataset.tip); else if (e.target.closest && e.target.closest('.brs')) tipAt(null, null); });
+
+/* ---------- trade journal ---------- */
+st.journal = {}; st.jFilter = '';
+const QUICK_TAGS = ['thesis', 'momentum', 'value', 'dividend', 'earnings', 'news', 'rebalance', 'mistake', 'rule break', 'lucky', 'patience'];
+function journalItems() {
+  const b = st.bookView, fills = bookFills(b).map((f) => ({ ref: 'f:' + f.id, kind: 'fill', ts: f.ts, f }));
+  const tix = st.tickets.filter((t) => b === 'live').map((t) => ({ ref: 't:' + t.id, kind: 'ticket', ts: t.ts, t }));
+  return fills.concat(tix).sort((x, y) => String(y.ts).localeCompare(String(x.ts)));
+}
+function tagsOf(ref) { const j = st.journal[ref]; return j && Array.isArray(j.tags) ? j.tags : []; }
+function renderJournal() {
+  const b = st.bookView, f = fx(), items = journalItems(), pf = f ? E.perfBreakdown(bookFills(b), null, st.prices, f) : { perFill: {} };
+  const all = new Set(); Object.values(st.journal).forEach((j) => (j.tags || []).forEach((t) => all.add(t)));
+  const opts = `<option value="">All entries</option><option value="__noted" ${st.jFilter === '__noted' ? 'selected' : ''}>With notes</option>${[...all].sort().map((t) => `<option value="${esc(t)}" ${t === st.jFilter ? 'selected' : ''}>#${esc(t)}</option>`).join('')}`;
+  if ($('jFilter').innerHTML !== opts) $('jFilter').innerHTML = opts;
+  // review by tag: a sell inherits the tags of the last buy before it (same strategy and name)
+  const lastBuy = {}, stat = {};
+  for (const x of bookFills(b).slice().sort((p, q) => String(p.ts).localeCompare(String(q.ts)))) {
+    const id = x.strat + '|' + x.key;
+    if (x.side === 'BUY') { lastBuy[id] = 'f:' + x.id; continue; }
+    if (x.side !== 'SELL') continue;
+    const r = pf.perFill[x.id]; if (!r) continue;
+    const tags = new Set([...tagsOf('f:' + x.id), ...(lastBuy[id] ? tagsOf(lastBuy[id]) : [])]);
+    for (const t of tags) { const s = stat[t] = stat[t] || { n: 0, w: 0, pnl: 0, ret: 0, rn: 0 }; s.n++; if (r.realized > 0) s.w++; s.pnl += r.realized; if (r.ret != null) { s.ret += r.ret; s.rn++; } }
+  }
+  const tg = Object.entries(stat).sort((x, y) => y[1].pnl - x[1].pnl);
+  $('jTagT').innerHTML = tg.length ? `<thead><tr><th>Tag</th><th>Closed trades</th><th>Win rate</th><th>Average return</th><th>Realized</th></tr></thead><tbody>${tg.map(([t, s]) => `<tr><td><span class="tagc">#${esc(t)}</span></td><td class="mono">${s.n}</td><td class="mono">${pct0(s.w / s.n, 0)}</td><td class="mono ${cls(s.rn ? s.ret / s.rn : null)}">${pc(s.rn ? s.ret / s.rn : null)}</td><td class="mono ${cls(s.pnl)}">${rpS(s.pnl)}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="empty">Tag a few trades below; once a tagged position is sold, its result shows here.</td></tr></tbody>';
+  const shown = items.filter((x) => !st.jFilter || (st.jFilter === '__noted' ? st.journal[x.ref] && st.journal[x.ref].note : tagsOf(x.ref).includes(st.jFilter))).slice(0, 120);
+  $('jList').innerHTML = shown.length ? shown.map((x) => {
+    const j = st.journal[x.ref] || {}, o = x.f || x.t, c = clsOf(o.key), r = x.f && pf.perFill[x.f.id];
+    const side = x.kind === 'ticket' ? `ticket · ${esc(o.status || 'pending')}` : o.side === 'DIV' ? 'dividend' : o.side.toLowerCase();
+    return `<li><span><b>${esc(symOf(o.key))}</b> <span class="sm">${side}</span> ${o.qty ? esc(qtyF(o.qty, c)) : ''}${o.price ? ' at ' + esc(px(o.price, ccyOf(o.key))) : ''} <span class="sm dim">· ${esc(stratName(o.strat))} · ${esc(when(o.ts))}</span>${r ? ` <span class="sm ${cls(r.realized)}">${rpS(r.realized)} (${pc(r.ret)})</span>` : ''}<br>${(j.tags || []).map((t) => `<span class="tagc">#${esc(t)}</span>`).join('')}</span>
+      <span><button class="ghost" data-jref="${esc(x.ref)}" style="min-height:34px;padding:2px 12px">${j.note || (j.tags || []).length ? 'Edit' : 'Note'}</button></span>${j.note ? `<span class="nt">${esc(j.note)}</span>` : ''}</li>`;
+  }).join('') : `<li class="empty">No ${st.jFilter ? 'matching ' : ''}entries in the ${b} book.</li>`;
+}
+$('jFilter').addEventListener('change', (e) => { st.jFilter = e.target.value; renderJournal(); });
+$('jList').addEventListener('click', (e) => { const btn = e.target.closest('[data-jref]'); if (btn) openJournal(btn.dataset.jref); });
+function openJournal(ref) {
+  const x = journalItems().find((i) => i.ref === ref); if (!x) return;
+  const o = x.f || x.t, j = st.journal[ref] || {};
+  st.jRef = ref; $('jT').textContent = `${symOf(o.key)} ${x.kind === 'ticket' ? 'ticket' : o.side === 'DIV' ? 'dividend' : o.side.toLowerCase()}`;
+  $('jSub').textContent = `${stratName(o.strat)} · ${when(o.ts)}${o.reason ? ' · ' + o.reason : ''}`;
+  $('jNote').value = j.note || '';
+  const tags = new Set(j.tags || []);
+  $('jQuick').innerHTML = QUICK_TAGS.map((t) => `<button type="button" data-qt="${esc(t)}" aria-pressed="${tags.has(t)}">#${esc(t)}</button>`).join('');
+  $('jTags').value = [...tags].filter((t) => !QUICK_TAGS.includes(t)).join(', ');
+  $('jDlg').showModal();
+}
+$('jQuick').addEventListener('click', (e) => { const b = e.target.closest('[data-qt]'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+$('jSave').addEventListener('click', async () => {
+  if (!db || !st.jRef) return;
+  const tags = [...new Set([...[...$('jQuick').querySelectorAll('[aria-pressed=true]')].map((b) => b.dataset.qt), ...$('jTags').value.split(',').map((t) => t.trim().toLowerCase().replace(/^#/, '').slice(0, 24)).filter(Boolean)])].slice(0, 12);
+  const note = $('jNote').value.trim().slice(0, 1500), id = st.jRef.replace(/[^A-Za-z0-9:_\-]/g, '_').replace(':', '-');
+  try { await db.doc('journal/' + id).set({ ref: st.jRef, note, tags, at: new Date().toISOString() }); $('jDlg').close(); } catch (e) { toast('Couldn’t save the note: ' + errMsg(e)); }
+});
+
+/* ---------- goals ---------- */
+st.goals = []; st.goalSel = null;
+const RISK_PRESETS = { conservative: [0.06, 0.08, 'Conservative · 6% a year, 8% swing'], balanced: [0.09, 0.15, 'Balanced · 9% a year, 15% swing'], aggressive: [0.12, 0.25, 'Aggressive · 12% a year, 25% swing'] };
+function bookEquity(b) { const book = st.books[b], f = fx(); return book && f ? E.valueBook(book, st.prices, f).equityIDR : 0; }
+function goalDefaults() { return { id: 'g' + Date.now().toString(36), name: 'New goal', target: 500e6, years: 5, start: Math.round(bookEquity('live') || bookEquity('paper') || 0), monthly: 3e6, growth: 0.05, preset: 'balanced', annRet: 0.09, annVol: 0.15 }; }
+function renderGoals() {
+  const gs = st.goals;
+  if (!st.goalSel && gs.length) st.goalSel = gs[0].id;
+  if (!st.goalSel && !gs.length && !st.goalDraft) st.goalDraft = goalDefaults();
+  $('goalList').innerHTML = gs.length ? gs.map((g) => { const r = E.goalSim({ ...g, monthlyGrowth: g.growth, paths: 800 }); return `<button class="goal" data-gid="${esc(g.id)}" aria-pressed="${g.id === st.goalSel}"><span><b>${esc(g.name)}</b><br><span class="sm dim">${esc(rpS(g.target))} in ${g.years} years · ${esc(rpS(g.monthly))}/month</span></span><span class="chip ${r.pReach >= 0.7 ? 'up' : r.pReach < 0.4 ? 'dn' : ''}">${pct0(r.pReach, 0)} chance</span></button>`; }).join('') : '<p class="empty">Set a target, a date and a monthly amount to see how likely you are to get there.</p>';
+  const g = (st.goalSel !== '__draft' && gs.find((x) => x.id === st.goalSel)) || st.goalDraft;
+  if (!g) { $('goalCard').innerHTML = ''; return; }
+  const r = E.goalSim({ ...g, monthlyGrowth: g.growth, paths: 2000 }), need = E.monthlyNeeded({ ...g });
+  const f = (id, l, v, ex = '') => `<div><label for="${id}">${l}</label><input id="${id}" value="${esc(v)}" ${ex}></div>`;
+  $('goalCard').innerHTML = `<div class="hd"><h3>${esc(g.name)}</h3><span class="sm dim">${gs.some((x) => x.id === g.id) ? '' : 'not saved yet'}</span></div><div class="bd">
+    <div class="tiles">${[['Chance of reaching it', pct0(r.pReach, 0), 'of 2,000 simulated paths'], ['Middle outcome', rpS(r.median), `you put in ${rpS(r.contributed)}`], ['Monthly for a 50% chance', rpS(need), need > g.monthly ? `${rpS(need - g.monthly)} more than now` : 'you are on track']].map(([l, v, b]) => `<div class="tile"><div class="l">${l}</div><div class="v">${esc(v)}</div><div class="b">${esc(b)}</div></div>`).join('')}</div>
+    <svg class="chart" id="goalSvg" role="img" aria-label="Range of outcomes by year" style="height:220px"></svg>
+    <div class="legend"><span><svg width="14" height="10"><rect width="14" height="10" fill="var(--acc)" opacity=".22"/></svg>middle 80% of paths</span><span><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--acc)" stroke-width="2"/></svg>middle outcome</span><span><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>target</span></div>
+    <form id="goalForm" class="sgrid" style="margin-top:12px" autocomplete="off">
+      ${f('gName', 'Name', g.name, 'maxlength="40"')}${f('gTarget', 'Target (Rp)', g.target, 'type="number" min="0" step="1000000"')}${f('gYears', 'Years', g.years, 'type="number" min="1" max="50" step="1"')}
+      ${f('gStart', 'Starting amount (Rp)', g.start, 'type="number" min="0" step="1000000"')}${f('gMonthly', 'Monthly top-up (Rp)', g.monthly, 'type="number" min="0" step="100000"')}${f('gGrowth', 'Top-up raise per year (%)', +(g.growth * 100).toFixed(1), 'type="number" min="0" max="50" step="1"')}
+      <div><label for="gPreset">Assumed returns</label><select id="gPreset">${Object.entries(RISK_PRESETS).map(([k, v]) => `<option value="${k}" ${g.preset === k ? 'selected' : ''}>${esc(v[2])}</option>`).join('')}<option value="custom" ${g.preset === 'custom' ? 'selected' : ''}>Custom</option></select></div>
+      ${f('gRet', 'Return per year (%)', +(g.annRet * 100).toFixed(1), 'type="number" step="0.5"' + (g.preset !== 'custom' ? ' disabled' : ''))}${f('gVol', 'Yearly swing (%)', +(g.annVol * 100).toFixed(1), 'type="number" min="0" step="1"' + (g.preset !== 'custom' ? ' disabled' : ''))}
+    </form>
+    <div class="acts">${gs.some((x) => x.id === g.id) ? '<button type="button" class="ghost" id="goalDel">Delete</button>' : ''}<span class="grow"></span><button type="button" class="ghost" id="goalUseBook">Start from the live book</button><button type="button" class="pri" id="goalSave">Save goal</button></div>
+    <p class="cap">A Monte Carlo of monthly returns with the return and swing you choose. Past returns don’t promise future ones; treat this as a rough planning aid, not advice.</p></div>`;
+  drawGoal(g, r);
+}
+function drawGoal(g, r) {
+  const svg = $('goalSvg'); if (!svg) return; const w = svg.clientWidth || 600, h = svg.clientHeight || 220; svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const b = r.bands, hi = Math.max(g.target, ...b.map((x) => x.p90)) * 1.05, X = (y) => 64 + (y / (b.length - 1)) * (w - 74), Y = (v) => 10 + (1 - v / hi) * (h - 34);
+  const area = b.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(x.p90).toFixed(1)}`).join('') + b.slice().reverse().map((x, i) => `L${X(b.length - 1 - i).toFixed(1)} ${Y(x.p10).toFixed(1)}`).join('') + 'Z';
+  const mid = b.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(x.p50).toFixed(1)}`).join('');
+  let gg = [0, 0.5, 1].map((t) => `<line x1="64" x2="${w - 10}" y1="${Y(hi * t / 1.05)}" y2="${Y(hi * t / 1.05)}" stroke="var(--sep)"/><text x="0" y="${Y(hi * t / 1.05) + 4}" fill="var(--dim)" font-size="11">${esc(rpS(hi * t / 1.05))}</text>`).join('');
+  gg += b.map((x, i) => (b.length <= 12 || i % Math.ceil(b.length / 10) === 0) ? `<text x="${X(i)}" y="${h - 8}" fill="var(--dim)" font-size="11" text-anchor="middle">${i === 0 ? 'now' : 'yr ' + i}</text>` : '').join('');
+  gg += `<path d="${area}" fill="var(--acc)" opacity=".22"/><path d="${mid}" fill="none" stroke="var(--acc)" stroke-width="2"/><line x1="64" x2="${w - 10}" y1="${Y(g.target)}" y2="${Y(g.target)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  gg += b.map((x, i) => `<rect x="${X(i) - 10}" y="0" width="20" height="${h}" fill="transparent" data-tip="${esc(`${i === 0 ? 'Now' : 'Year ' + i}\nBad case (1 in 10): ${rpS(x.p10)}\nMiddle: ${rpS(x.p50)}\nGood case (1 in 10): ${rpS(x.p90)}`)}"/>`).join('');
+  svg.innerHTML = gg;
+  svg.onpointermove = (e) => tipAt(e, e.target.dataset && e.target.dataset.tip); svg.onpointerleave = () => tipAt(null, null);
+}
+function readGoal() {
+  const g = { ...((st.goalSel !== '__draft' && st.goals.find((x) => x.id === st.goalSel)) || st.goalDraft) }, n = (id, d) => { const v = +$(id).value; return isFinite(v) && $(id).value !== '' ? v : d; };
+  g.name = $('gName').value.trim().slice(0, 40) || 'Goal'; g.target = Math.max(0, n('gTarget', g.target)); g.years = Math.max(1, Math.min(50, Math.round(n('gYears', g.years))));
+  g.start = Math.max(0, n('gStart', g.start)); g.monthly = Math.max(0, n('gMonthly', g.monthly)); g.growth = Math.max(0, n('gGrowth', 0)) / 100; g.preset = $('gPreset').value;
+  if (g.preset !== 'custom') [g.annRet, g.annVol] = RISK_PRESETS[g.preset]; else { g.annRet = n('gRet', 9) / 100; g.annVol = Math.max(0, n('gVol', 15)) / 100; }
+  return g;
+}
+$('goalCard').addEventListener('change', () => { const g = readGoal(); if (st.goals.some((x) => x.id === g.id)) st.goals = st.goals.map((x) => (x.id === g.id ? g : x)); else st.goalDraft = g; renderGoals(); });
+$('goalCard').addEventListener('click', async (e) => {
+  const t = e.target;
+  if (t.id === 'goalSave') { if (!db) return; const g = readGoal(); try { await db.doc('goals/' + g.id).set(g); st.goalSel = g.id; st.goalDraft = null; toast('Goal saved'); } catch (er) { toast('Couldn’t save: ' + errMsg(er)); } }
+  if (t.id === 'goalDel') { const g = readGoal(); if (!(await ask('Delete this goal?', `<p>${esc(g.name)} will be removed.</p>`, 'Delete'))) return; try { await db.doc('goals/' + g.id).delete(); st.goalSel = null; } catch (er) { toast('Couldn’t delete: ' + errMsg(er)); } }
+  if (t.id === 'goalUseBook') { $('gStart').value = Math.round(bookEquity('live')); $('goalCard').dispatchEvent(new Event('change')); }
+});
+$('goalList').addEventListener('click', (e) => { const b = e.target.closest('[data-gid]'); if (!b) return; st.goalSel = b.dataset.gid; st.goalDraft = null; renderGoals(); });
+$('goalNew').addEventListener('click', () => { st.goalDraft = goalDefaults(); st.goalSel = '__draft'; renderGoals(); $('goalCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+/* ---------- tax view ---------- */
+function renderTax() {
+  const b = st.bookView, f = fx(), y0 = new Date().getFullYear();
+  const years = [...new Set([y0, y0 - 1, ...bookFills(b).map((x) => +String(x.ts).slice(0, 4))])].filter(Boolean).sort((p, q) => q - p);
+  if (!st.taxYear || !years.includes(st.taxYear)) st.taxYear = years[0];
+  const opts = years.map((y) => `<option value="${y}" ${y === st.taxYear ? 'selected' : ''}>${y}</option>`).join('');
+  if ($('taxYear').innerHTML !== opts) $('taxYear').innerHTML = opts;
+  if (!f) { $('taxBox').innerHTML = '<p class="empty">Waiting for the exchange rate…</p>'; return; }
+  const t = E.taxSummary(bookFills(b), st.books[b], st.prices, f, st.taxYear, divTax());
+  const row = (l, v, sub) => `<div class="kv"><span>${l}${sub ? `<br><span class="sm dim">${sub}</span>` : ''}</span><b class="mono">${esc(v)}</b></div>`;
+  const yearEnd = st.taxYear < y0;
+  $('taxBox').className = 'bd taxv'; $('taxBox').innerHTML = `${b === 'paper' ? '<p class="banner" style="margin:0 0 10px"><span class="grow">This is the <b>paper</b> book, so these are hypothetical. Switch to Live for real trades you marked executed.</span></p>' : ''}
+    <p class="glabel" style="margin:0 0 4px">Final taxes (already settled at source)</p>
+    ${row('IDX share sales: 0.1% of sale value', rp(t.idxSaleTax), `on ${rpS(t.idxSales)} sold; final, nothing more to pay`)}
+    ${row(`IDX dividends: ${pct0(t.rates.idxDiv, 0)} withheld`, rp(t.divTax.idx), `on ${rpS(t.divGross.idx)} gross; final (0% if reinvested in Indonesia for 3 years)`)}
+    ${row('Crypto sales: 0.21% of sale value', rp(t.cryptoTax), `on ${rpS(t.cryptoSales)} sold; final on licensed Indonesian platforms`)}
+    <p class="glabel" style="margin:14px 0 4px">For your annual return (SPT)</p>
+    ${row('US realized gains', rp(t.usRealized), 'not final: added to your other income and taxed at your PPh 21/17 bracket (5–35%)')}
+    ${row(`US dividends: ${pct0(t.rates.usDiv, 0)} withheld in the US`, rp(t.divGross.us), `gross; ${rp(t.divTax.us)} withheld, which may be creditable against Indonesian tax`)}
+    ${row(`Holdings ${yearEnd ? 'at 31 Dec ' + st.taxYear : 'now'} (harta, at cost)`, rp(t.assets.reduce((a, x) => a + x.cost, 0)), `market value ${rpS(t.assets.reduce((a, x) => a + x.value, 0))}${yearEnd ? '' : ' · the year-end figure is what goes in the SPT'}`)}
+    <div class="acts" style="justify-content:flex-start"><button type="button" class="ghost" id="taxCsv">Download US gains (CSV)</button><button type="button" class="ghost" id="taxCsv2">Download holdings (CSV)</button></div>
+    ${t.usRealizedList.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Gain (Rp)</th></tr></thead><tbody>${t.usRealizedList.map((x) => `<tr><td>${esc(jDate(x.ts))}</td><td><b>${esc(symOf(x.key))}</b></td><td class="mono">${esc(qtyF(x.qty, 'us'))}</td><td class="mono">${px(x.price, 'USD')}</td><td class="mono ${cls(x.realizedIDR)}">${rp(x.realizedIDR)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <p class="cap">Estimates from the fills this page has recorded, converted to rupiah at the rate on the day of each fill, with average cost and fees included. Holdings use the current book, so for a past year check them against your Pluang year-end statement. The SPT is due 31 March. This is not tax advice; check with a tax consultant (konsultan pajak) before you file.</p>`;
+  $('taxCsv').onclick = () => csv(`us-gains-${st.taxYear}.csv`, [['date', 'symbol', 'qty', 'price_usd', 'gain_idr'], ...t.usRealizedList.map((x) => [jDate(x.ts), symOf(x.key), x.qty, x.price, Math.round(x.realizedIDR)])]);
+  $('taxCsv2').onclick = () => csv(`holdings-${st.taxYear}.csv`, [['symbol', 'qty', 'cost_idr', 'value_idr'], ...t.assets.map((x) => [x.key, x.qty, Math.round(x.cost), Math.round(x.value)])]);
+}
+async function csv(name, rows) {
+  const s = rows.map((r) => r.map((v) => { const x = String(v ?? ''); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(',')).join('\n');
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (!dl) { toast('Downloads aren’t available in this view'); return; }
+  try { await dl.save({ filename: name, data: s }); } catch (e) { if (!/cancel|declin|abort/i.test(errMsg(e))) toast('Couldn’t save the file: ' + errMsg(e)); }
+}
+$('taxYear').addEventListener('change', (e) => { st.taxYear = +e.target.value; renderTax(); });
+
+/* ---------- activity sub-views ---------- */
+function renderActView() {
+  for (const b of $('actSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.actView));
+  for (const d of document.querySelectorAll('[data-av]')) d.hidden = d.dataset.av !== st.actView;
+  if (st.actView === 'analysis') renderAnalysis();
+  if (st.actView === 'journal') renderJournal();
+  if (st.actView === 'goals') renderGoals();
+  if (st.actView === 'tax') renderTax();
+}
+$('actSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.actView = b.dataset.v; renderActView(); });
+$('bookSeg').addEventListener('click', () => schedule(renderActView));
+
+/* ---------- social settings ---------- */
+const SOC_DEFAULT = { enabled: false, names: 4, sources: { x: { on: true, actor: 'apidojo/tweet-scraper', per: 50 }, reddit: { on: true, actor: 'trudax/reddit-scraper-lite', per: 10 }, threads: { on: true, actor: 'futurizerush/threads-search-scraper-api', per: 10 } } };
+const socCfg = () => { const s = (st.cfg && st.cfg.social) || {}; return { ...SOC_DEFAULT, ...s, sources: { x: { ...SOC_DEFAULT.sources.x, ...((s.sources || {}).x || {}) }, reddit: { ...SOC_DEFAULT.sources.reddit, ...((s.sources || {}).reddit || {}) }, threads: { ...SOC_DEFAULT.sources.threads, ...((s.sources || {}).threads || {}) } } }; };
+const SOC_PRICE = { x: 0.40, reddit: 3.40, threads: 1.80 }; // USD per 1,000 results, list prices Dec 2026
+function socCost(c) { const perName = Object.entries(c.sources).reduce((a, [k, v]) => a + (v.on ? (v.per * (SOC_PRICE[k] || 2)) / 1000 : 0), 0); return perName * c.names * 30; }
+function fillSocial() {
+  const c = socCfg(); $('socOn').checked = !!c.enabled; $('socN').value = c.names; $('socX').checked = c.sources.x.on; $('socR').checked = c.sources.reddit.on; $('socT').checked = c.sources.threads.on; $('socTok').value = '';
+  socNote(c);
+}
+function socNote(c) {
+  $('socNote').innerHTML = `${st.apifySaved ? 'A token is saved (only you can read it).' : 'No token saved yet.'} At list prices this is about <b>$${socCost(c).toFixed(2)} a month</b> (${c.names} names a morning; Apify’s free plan includes $5 of usage a month). The cloud task also needs <b>api.apify.com</b> allowed in Claude’s network settings. Without a token, the scan reads Reddit, X and Threads through free web search instead.${st.apifySaved ? ' <button type="button" class="ghost" id="socDel" style="min-height:30px;padding:2px 10px">Remove token</button>' : ''}`;
+}
+function readSocial() { const c = socCfg(); const n = Math.max(1, Math.min(20, Math.round(+$('socN').value || c.names))); return { ...c, enabled: $('socOn').checked, names: n, sources: { x: { ...c.sources.x, on: $('socX').checked }, reddit: { ...c.sources.reddit, on: $('socR').checked }, threads: { ...c.sources.threads, on: $('socT').checked } } }; }
+for (const id of ['socOn', 'socN', 'socX', 'socR', 'socT']) $(id).addEventListener('input', () => socNote(readSocial()));
+$('socNote').addEventListener('click', async (e) => { if (e.target.id !== 'socDel' || !db) return; try { await db.doc('secrets/apify').delete(); toast('Token removed'); } catch (er) { toast('Couldn’t remove: ' + errMsg(er)); } });
+$('setBtn').addEventListener('click', fillSocial);
+$('saveFees').addEventListener('click', async () => {
+  if (!db) return;
+  try {
+    await db.doc('cfg/main').update({ social: readSocial() });
+    const tok = $('socTok').value.trim();
+    if (tok) { if (!/^[A-Za-z0-9_\-]{20,120}$/.test(tok)) { toast('That doesn’t look like an Apify token'); return; } await db.doc('secrets/apify').set({ token: tok, at: new Date().toISOString() }); $('socTok').value = ''; }
+  } catch (er) { toast('Couldn’t save social settings: ' + errMsg(er)); }
+});
+
+/* ---------- extra db wiring ---------- */
+function wireDb2() {
+  const err = () => {};
+  db.collection('journal').onSnapshot((s) => { st.journal = Object.fromEntries(s.docs.map((d) => { const x = d.data(); return [x.ref, x]; })); if (st.tab === 'activity' && st.actView === 'journal') schedule(renderJournal); }, err);
+  db.collection('goals').onSnapshot((s) => { st.goals = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.id).localeCompare(String(b.id))); if (st.tab === 'activity' && st.actView === 'goals') schedule(renderGoals); }, err);
+  db.doc('secrets/apify').onSnapshot((s) => { st.apifySaved = !!(s.exists && s.data() && s.data().token); if ($('setDlg').open) socNote(readSocial()); }, err);
+}
+
 /* ---------- boot ---------- */
 async function boot() {
   if (!mcp) { setCon(false, 'Pluang connector unavailable'); return; }
@@ -2110,7 +2647,7 @@ window.claude?.hot?.ready?.((d) => { if (d && d.drafts) { drafts = d.drafts; sch
   const c = window.claude;
   if (!c || !c.use) { setCon(false, 'Open this page in Claude to connect'); return; }
   [db, mcp] = await Promise.all([c.use('db'), c.use('mcp')]);
-  if (db) wireDb(); else setCon(false, 'Saved data unavailable');
+  if (db) { wireDb(); wireDb2(); } else setCon(false, 'Saved data unavailable');
   boot();
 })();
 }

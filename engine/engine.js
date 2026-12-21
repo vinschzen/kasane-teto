@@ -192,7 +192,7 @@
       else if (/^RUPS/.test(t)) ev.push({ type: 'agm', date: corpDate(f['Date'] || f['RUPS Date'] || f['Meeting Date'] || Object.values(f)[0]), label: a.title || 'Shareholder meeting', upcoming: when === 'upcoming' });
       else if (t === 'WARRANT') ev.push({ type: 'warrant', label: a.value, ex: corpDate(f['Ex Date']), upcoming: when === 'upcoming' });
     }
-    return { cls: 'idx', events: ev.filter((e) => e.ex || e.date || e.cum), yield: null };
+    return { cls: 'idx', events: ev.filter((e) => e.ex || e.date || e.cum), yield: null, fund: fundFromIdx(payload) };
   }
   // us_stocks_get_fundamentals payload -> trailing yield and next earnings date
   function corpFromUs(payload, now) {
@@ -202,7 +202,7 @@
     const y = num((divR.find((x) => x.key === 'dividendYieldTTM') || {}).value ?? ks.DIVIDEND_YIELD);
     const e = (fd.earningsPerShare || {}).earnings || {}, ev = [];
     (e.axisSubValues || []).forEach((t, i) => { if (e.actualEps && e.actualEps[i] == null && /\d/.test(t)) { const dt = corpDate(t, now); if (dt) ev.push({ type: 'earnings', date: dt, label: String(t).replace(/\n/g, ' '), upcoming: true }); } });
-    return { cls: 'us', events: ev, yield: y != null ? y / 100 : null };
+    return { cls: 'us', events: ev, yield: y != null ? y / 100 : null, fund: fundFromUs(payload) };
   }
   // Prices from Pluang candles are split-adjusted for some symbols and raw for others. A split whose date shows
   // no matching price jump is already in the prices: drop it, and scale earlier dividends to the adjusted basis.
@@ -252,6 +252,222 @@
     meta.pending = meta.pending.filter((x) => { if (x.pay <= today) { credit(x.strat, x.key, x.amt, x.perShare, x.qty, `dividend ${x.perShare}/share, ex ${x.ex}`); return false; } return true; });
     meta.last = today;
     return income;
+  }
+
+
+  /* ---------- market calendar (verified Dec 2026: BEI Peng-00169/BEI.POP/09-2026, NYSE, Federal Reserve 12 Nov 2026, BLS) ---------- */
+  const MARKET_CAL = {
+    idxHolidays: [['2026-12-24', 'Christmas joint leave'], ['2026-12-25', 'Christmas'], ['2026-12-31', 'Exchange holiday'], ['2027-01-01', 'New Year'], ['2027-01-05', 'Isra Mi’raj'],
+      ['2027-02-05', 'Chinese New Year joint leave'], ['2027-03-08', 'Nyepi'], ['2027-03-09', 'Eid al-Fitr joint leave'], ['2027-03-10', 'Eid al-Fitr'], ['2027-03-11', 'Eid al-Fitr'],
+      ['2027-03-12', 'Eid al-Fitr joint leave'], ['2027-03-15', 'Eid al-Fitr joint leave'], ['2027-03-25', 'Good Friday joint leave'], ['2027-03-26', 'Good Friday'], ['2027-05-06', 'Ascension'],
+      ['2027-05-17', 'Eid al-Adha'], ['2027-05-18', 'Eid al-Adha joint leave'], ['2027-05-19', 'Vesak joint leave'], ['2027-05-20', 'Vesak'], ['2027-06-01', 'Pancasila Day'],
+      ['2027-08-17', 'Independence Day'], ['2027-12-24', 'Christmas joint leave'], ['2027-12-31', 'Exchange holiday']],
+    usHolidays: [['2026-12-25', 'Christmas'], ['2027-01-01', 'New Year'], ['2027-01-18', 'Martin Luther King Jr. Day'], ['2027-02-15', 'Washington’s Birthday'], ['2027-03-26', 'Good Friday'],
+      ['2027-05-31', 'Memorial Day'], ['2027-06-18', 'Juneteenth (observed)'], ['2027-07-05', 'Independence Day (observed)'], ['2027-09-06', 'Labor Day'], ['2027-11-25', 'Thanksgiving'], ['2027-12-24', 'Christmas (observed)']],
+    usEarlyClose: [['2026-12-24', 'closes 1:00 pm ET'], ['2027-11-26', 'closes 1:00 pm ET']],
+    // policy decisions on the second meeting day, 2:00 pm ET; the October 2027 meeting is a strategy review with no decision
+    fomc: ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17'],
+    fomcNote: { '2027-10-27': 'FOMC strategy meeting (no policy decision)' },
+    cpi: ['2027-01-13', '2027-02-11', '2027-03-10', '2027-04-13', '2027-05-12', '2027-06-10', '2027-07-14', '2027-08-11', '2027-09-14', '2027-10-14', '2027-11-10', '2027-12-10'],
+    jobs: ['2027-01-08', '2027-02-05', '2027-03-05', '2027-04-02', '2027-05-07', '2027-06-04', '2027-07-02', '2027-08-06', '2027-09-03', '2027-10-08', '2027-11-05', '2027-12-03'],
+    bi: [], biNote: 'Bank Indonesia publishes its 2027 meeting dates in late December; the cloud run adds them once out.',
+  };
+  function macroEvents(cal) {
+    const c = cal || MARKET_CAL, ev = [];
+    for (const [d, n] of c.idxHolidays) ev.push({ date: d, type: 'holiday', mkt: 'idx', label: `IDX closed: ${n}` });
+    for (const [d, n] of c.usHolidays) ev.push({ date: d, type: 'holiday', mkt: 'us', label: `US markets closed: ${n}` });
+    for (const [d, n] of c.usEarlyClose) ev.push({ date: d, type: 'early', mkt: 'us', label: `US markets ${n}` });
+    for (const d of c.fomc) ev.push({ date: d, type: 'macro', mkt: 'us', label: 'Fed rate decision (FOMC)', time: '2:00 pm ET' });
+    for (const [d, n] of Object.entries(c.fomcNote || {})) ev.push({ date: d, type: 'macro', mkt: 'us', label: n });
+    for (const d of c.cpi) ev.push({ date: d, type: 'macro', mkt: 'us', label: 'US inflation (CPI)', time: '8:30 am ET' });
+    for (const d of c.jobs) ev.push({ date: d, type: 'macro', mkt: 'us', label: 'US jobs report', time: '8:30 am ET' });
+    for (const x of c.bi || []) ev.push({ date: x.date || x, type: 'macro', mkt: 'idx', label: 'Bank Indonesia rate decision', time: x.time || '' });
+    return ev.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  // US Eastern offset: daylight time from the second Sunday of March to the first Sunday of November
+  function usEtOffset(ms) {
+    const d = new Date(ms), y = d.getUTCFullYear();
+    const nth = (m, n) => { const f = new Date(Date.UTC(y, m, 1)).getUTCDay(); return Date.UTC(y, m, 1 + ((7 - f) % 7) + 7 * (n - 1)); };
+    const start = nth(2, 2) + 7 * 3600e3, end = nth(10, 1) + 6 * 3600e3; // 2am local
+    return ms >= start && ms < end ? -4 : -5;
+  }
+  // Session state for IDX (WIB, UTC+7) and US regular hours (09:30–16:00 ET), holiday-aware.
+  function sessionStatus(ms, cal) {
+    const c = cal || MARKET_CAL, hol = (list, d) => list.some(([x]) => x === d);
+    const at = (offH) => { const t = new Date(ms + offH * 3600e3); return { d: t.toISOString().slice(0, 10), wd: t.getUTCDay(), min: t.getUTCHours() * 60 + t.getUTCMinutes() }; };
+    const idxSessions = (wd) => (wd === 5 ? [[540, 690], [840, 950]] : [[540, 720], [810, 950]]); // to 15:50 (then pre-closing)
+    // IDX
+    const w = at(7), idxDay = w.wd >= 1 && w.wd <= 5 && !hol(c.idxHolidays, w.d);
+    let idx = { open: false };
+    if (idxDay) { const ss = idxSessions(w.wd); for (const [a, b] of ss) if (w.min >= a && w.min < b) idx = { open: true, closesIn: b - w.min, phase: a === 540 ? 'session 1' : 'session 2' }; if (!idx.open && w.min >= 950 && w.min < 960) idx = { open: true, closesIn: 960 - w.min, phase: 'pre-closing' }; if (!idx.open && w.min >= ss[0][1] && w.min < ss[1][0]) idx.phase = 'lunch break'; }
+    if (!idx.open) idx.opensIn = nextOpen(ms, 7, (d, wd) => wd >= 1 && wd <= 5 && !hol(c.idxHolidays, d), (wd) => idxSessions(wd).map((s) => s[0]));
+    // US
+    const off = usEtOffset(ms), u = at(off), usDay = u.wd >= 1 && u.wd <= 5 && !hol(c.usHolidays, u.d), early = c.usEarlyClose.some(([x]) => x === u.d);
+    let us = { open: false, early };
+    const closeMin = early ? 780 : 960;
+    if (usDay && u.min >= 570 && u.min < closeMin) us = { open: true, closesIn: closeMin - u.min, early };
+    if (!us.open) us.opensIn = nextOpen(ms, null, (d, wd) => wd >= 1 && wd <= 5 && !hol(c.usHolidays, d), () => [570]);
+    return { idx, us };
+  }
+  // minutes until the next session start; offH null means US Eastern (DST-aware)
+  function nextOpen(ms, offH, isDay, startsOf) {
+    for (let day = 0; day < 12; day++) {
+      const probe = ms + day * 864e5, off = offH == null ? usEtOffset(probe) : offH, t = new Date(probe + off * 3600e3);
+      const d = t.toISOString().slice(0, 10), wd = t.getUTCDay(); if (!isDay(d, wd)) continue;
+      const nowMin = day === 0 ? t.getUTCHours() * 60 + t.getUTCMinutes() : -1;
+      for (const st of startsOf(wd)) if (st > nowMin) { const dayStart = Date.parse(d + 'T00:00:00Z') - off * 3600e3; return Math.round((dayStart + st * 60e3 - ms) / 60e3); }
+    }
+    return null;
+  }
+
+  /* ---------- fundamentals (from the same Pluang fundamentals payloads as corporate actions) ---------- */
+  const big = (v) => { const m = /([-\d.,]+)\s*([KMBT])?/i.exec(String(v || '')); if (!m) return null; const x = parseFloat(m[1].replace(/,/g, '')); return isFinite(x) ? x * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[(m[2] || '').toUpperCase()] || 1) : null; };
+  const pctN = (v) => { const x = num(v); return x == null ? null : x / 100; };
+  function fundFromIdx(payload) {
+    const d = (payload && payload.data) || {}, fd = d.fundamentals || {}, prof = d.companyProfile || {};
+    const r = {}; for (const g of fd.ratios || []) for (const f of g.fields || []) r[g.key + '.' + f.key] = f.value;
+    const ov = Object.fromEntries(((fd.overview || {}).data || []).map((x) => [x.key, x.value]));
+    return { name: prof.name || null, sector: prof.sector || null, pe: num(r['valuation.pe']), pb: num(r['valuation.pb']), roe: pctN(r['profitability.roe']), npm: pctN(r['profitability.npm']),
+      divYield: pctN(r['dividend.ttm']), eps: num(ov.eps), bvps: num(ov.bvps), netIncome: big(ov.net_income), revenue: big(ov.revenue), ccy: 'IDR' };
+  }
+  function fundFromUs(payload) {
+    const d = (payload && payload.data) || {}, fd = d.fundamentals || {}, ks = Object.fromEntries((d.keyStats || []).map((x) => [x.key, x.value]));
+    const r = {}; for (const g of fd.ratios || []) for (const f of g.fields || []) r[g.key + '.' + f.key] = f.value;
+    const pt = fd.priceTarget || {}, ar = fd.analystRatings || {};
+    return { name: (d.companyProfile && d.companyProfile.name) || null, sector: ks.SECTOR || null, mcapUSD: big(ks.MARKET_CAP), pe: num(r['valuation.pe']), pb: num(r['valuation.pb']), roe: pctN(r['profitability.roe']), npm: pctN(r['profitability.npm']),
+      divYield: pctN(r['dividend.dividendYieldTTM'] ?? ks.DIVIDEND_YIELD), target: pt.targetConsensus ?? null, buyPct: ar.buyPercentage != null ? ar.buyPercentage / 100 : null, analysts: ar.totalAnalystRatingCount ?? null, ccy: 'USD' };
+  }
+
+  /* ---------- social posts (X, Threads, Reddit via a scraper service) ---------- */
+  const firstOf = (o, ks) => { for (const k of ks) { const v = k.split('.').reduce((a, p) => (a == null ? a : a[p]), o); if (v != null && v !== '') return v; } return null; };
+  function normPost(src, it) {
+    const text = String(firstOf(it, ['text', 'full_text', 'fullText', 'body', 'title', 'caption', 'content', 'post_text']) || '');
+    const title = firstOf(it, ['title']); const t = title && text !== title ? title + ' — ' + text : text;
+    const tsRaw = firstOf(it, ['createdAt', 'created_at', 'postedAt', 'posted_at', 'timestamp', 'date', 'taken_at', 'created_utc']);
+    let ts = typeof tsRaw === 'number' ? (tsRaw < 1e12 ? tsRaw * 1e3 : tsRaw) : Date.parse(tsRaw);
+    if (!isFinite(ts)) ts = null;
+    const n = (ks) => +firstOf(it, ks) || 0;
+    return { src, t: t.replace(/\s+/g, ' ').slice(0, 280), ts: ts ? new Date(ts).toISOString() : null, url: firstOf(it, ['url', 'twitterUrl', 'post_url', 'postUrl', 'permalink', 'link']),
+      author: firstOf(it, ['author.userName', 'author.username', 'username', 'user.username', 'author', 'ownerUsername']),
+      eng: n(['likeCount', 'favorite_count', 'like_count', 'likes', 'upVotes', 'score', 'ups']) + n(['replyCount', 'reply_count', 'numberOfComments', 'num_comments', 'replies']) + n(['retweetCount', 'retweet_count', 'repost_count', 'reposts', 'quoteCount']) };
+  }
+  function socialStats(posts, now) {
+    const t0 = typeof now === 'number' ? now : Date.parse(now || new Date().toISOString());
+    const ok = (posts || []).filter((p) => p.ts && t0 - Date.parse(p.ts) <= 7 * 864e5 && t0 - Date.parse(p.ts) >= -36e5);
+    const in24 = ok.filter((p) => t0 - Date.parse(p.ts) <= 864e5), by = {};
+    for (const p of ok) by[p.src] = (by[p.src] || 0) + 1;
+    const top = ok.slice().sort((a, b) => b.eng - a.eng).slice(0, 3);
+    return { n24: in24.length, n7: ok.length, eng24: in24.reduce((a, p) => a + p.eng, 0), bySrc: by, top };
+  }
+  // search phrasing per source for a key; IDX names lean on Indonesian ("saham")
+  function socialQueries(key, name) {
+    const { cls, sym } = parseKey(key), nm = name ? String(name).replace(/\b(Tbk|Inc|Corp|Corporation|PT|Ltd|Class [A-Z]|Common Stock)\.?/gi, '').replace(/\s+/g, ' ').trim() : null;
+    if (cls === 'idx') return { x: `($${sym} OR "saham ${sym}") -filter:retweets`, reddit: `${sym} saham`, threads: `saham ${sym}` };
+    if (cls === 'cx') return { x: `$${sym} -filter:retweets lang:en`, reddit: `${sym} crypto`, threads: `$${sym}` };
+    return { x: `($${sym}${nm ? ` OR "${nm}"` : ''}) -filter:retweets lang:en`, reddit: `${sym} stock`, threads: `$${sym}` };
+  }
+
+  /* ---------- performance, exposure, correlation, goals, tax ---------- */
+  // Replay fills in time order with average cost: realized P&L per sell, fees, dividends, per strategy and per key.
+  function perfBreakdown(fills, book, market, fx) {
+    const pos = {}, out = { byStrat: {}, byKey: {}, perFill: {} };
+    const acc = (m, k) => (m[k] = m[k] || { realized: 0, unrealized: 0, dividends: 0, fees: 0, bought: 0, sold: 0, trades: 0, wins: 0, closes: 0 });
+    for (const f of (fills || []).slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)))) {
+      const id = f.strat + '|' + f.key, p = pos[id] = pos[id] || { qty: 0, cost: 0 }, s = acc(out.byStrat, f.strat), k = acc(out.byKey, f.key);
+      if (f.side === 'DIV') { s.dividends += f.valueIDR || 0; k.dividends += f.valueIDR || 0; continue; }
+      const gross = f.grossIDR || 0, fee = f.feeIDR || 0; s.fees += fee; k.fees += fee; s.trades++; k.trades++;
+      if (f.side === 'BUY') { p.qty += f.qty; p.cost += gross + fee; s.bought += gross; k.bought += gross; }
+      else if (f.side === 'SELL' && p.qty > 0) {
+        const q = Math.min(f.qty, p.qty), basis = p.cost * (q / p.qty), r = gross - fee - basis;
+        p.cost -= basis; p.qty -= q; s.realized += r; k.realized += r; s.sold += gross; k.sold += gross; s.closes++; k.closes++; if (r > 0) { s.wins++; k.wins++; }
+        out.perFill[f.id] = { realized: r, ret: basis > 0 ? r / basis : null };
+      }
+    }
+    for (const p of Object.values(normBook(book).positions)) if (p.qty > 0) {
+      const v = positionValueIDR(p, market, fx), cost = p.qty * p.avg * fxFactor(p.cls, fx), u = v - cost;
+      acc(out.byStrat, p.strat).unrealized += u; acc(out.byKey, p.key).unrealized += u;
+    }
+    for (const m of [out.byStrat, out.byKey]) for (const x of Object.values(m)) x.total = x.realized + x.unrealized + x.dividends;
+    return out;
+  }
+  function exposure(book, market, fx, fund) {
+    const b = normBook(book), rows = [], v = valueBook(b, market, fx), eq = v.equityIDR || 0;
+    const add = (m, k, x) => { m[k] = (m[k] || 0) + x; };
+    const byClass = {}, byCcy = { IDR: v.cashIDR || 0 }, bySector = {}, byKey = {}, holders = {};
+    for (const p of Object.values(b.positions)) if (p.qty > 0) {
+      const val = positionValueIDR(p, market, fx);
+      add(byClass, p.cls, val); add(byKey, p.key, val);
+      add(byCcy, p.cls === 'us' ? 'USD' : p.cls === 'cx' ? 'Crypto (USD-linked)' : 'IDR', val);
+      add(bySector, (fund && fund[p.key] && fund[p.key].sector) || (p.cls === 'cx' ? 'Crypto' : 'Unknown'), val);
+      (holders[p.key] = holders[p.key] || new Set()).add(p.strat);
+    }
+    add(byClass, 'cash', v.cashIDR || 0);
+    const w = Object.values(byKey).map((x) => (eq ? x / eq : 0)), hhi = w.reduce((a, x) => a + x * x, 0);
+    const top = Object.entries(byKey).sort((a, c) => c[1] - a[1]).slice(0, 8).map(([k, x]) => ({ key: k, valueIDR: x, w: eq ? x / eq : 0 }));
+    const overlap = Object.entries(holders).filter(([, s]) => s.size > 1).map(([k, s]) => ({ key: k, strats: [...s] }));
+    const frac = (m) => Object.entries(m).map(([k, x]) => ({ k, valueIDR: x, w: eq ? x / eq : 0 })).sort((a, c) => c.valueIDR - a.valueIDR);
+    return { equityIDR: eq, byClass: frac(byClass), byCcy: frac(byCcy), bySector: frac(bySector), top, hhi, effectiveN: hhi > 0 ? 1 / hhi : 0, overlap };
+  }
+  function correlation(series, keys, days) {
+    const n = days || 90, R = {};
+    for (const k of keys) { const s = series[k]; if (!s || s.close.length < 20) continue; const m = {}; const st = Math.max(1, s.close.length - n - 1); for (let i = st; i < s.close.length; i++) m[s.dates[i]] = Math.log(s.close[i] / s.close[i - 1]); R[k] = m; }
+    const ks = Object.keys(R), M = ks.map(() => ks.map(() => null));
+    for (let i = 0; i < ks.length; i++) for (let j = i; j < ks.length; j++) {
+      const a = R[ks[i]], b = R[ks[j]], ds = Object.keys(a).filter((d) => d in b); if (ds.length < 15) continue;
+      const xa = ds.map((d) => a[d]), xb = ds.map((d) => b[d]), ma = xa.reduce((p, x) => p + x, 0) / ds.length, mb = xb.reduce((p, x) => p + x, 0) / ds.length;
+      let sab = 0, saa = 0, sbb = 0; for (let t = 0; t < ds.length; t++) { sab += (xa[t] - ma) * (xb[t] - mb); saa += (xa[t] - ma) ** 2; sbb += (xb[t] - mb) ** 2; }
+      M[i][j] = M[j][i] = saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : null;
+    }
+    return { keys: ks, M };
+  }
+  // Goal planner: monthly simulation with lognormal returns. Seeded, so the same inputs give the same answer.
+  function goalSim(o) {
+    const months = Math.round((o.years || 5) * 12), mu = Math.log(1 + (o.annRet ?? 0.08)) / 12, sd = (o.annVol ?? 0.15) / Math.sqrt(12), n = o.paths || 2000;
+    let seed = o.seed || 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    const gauss = () => { let u = 0, v = 0; while (u === 0) u = rnd(); while (v === 0) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const yearly = Array.from({ length: Math.ceil(months / 12) + 1 }, () => []), finals = [];
+    for (let p = 0; p < n; p++) {
+      let w = o.start || 0; yearly[0].push(w);
+      for (let m = 1; m <= months; m++) { w = w * Math.exp(mu - sd * sd / 2 + sd * gauss()) + (o.monthly || 0) * Math.pow(1 + (o.monthlyGrowth || 0), Math.floor((m - 1) / 12)); if (m % 12 === 0 || m === months) yearly[Math.ceil(m / 12)].push(w); }
+      finals.push(w);
+    }
+    const q = (a, x) => { const b = a.slice().sort((u, v) => u - v); return b[Math.min(b.length - 1, Math.floor(x * b.length))]; };
+    const contributed = (o.start || 0) + Array.from({ length: months }, (_, m) => (o.monthly || 0) * Math.pow(1 + (o.monthlyGrowth || 0), Math.floor(m / 12))).reduce((a, x) => a + x, 0);
+    return { bands: yearly.map((a, y) => ({ year: y, p10: q(a, 0.1), p50: q(a, 0.5), p90: q(a, 0.9) })), pReach: o.target ? finals.filter((x) => x >= o.target).length / n : null, median: q(finals, 0.5), contributed };
+  }
+  // Monthly amount that gives the median path the target (expected-growth annuity), for a starting point.
+  function monthlyNeeded(o) {
+    const months = Math.round((o.years || 5) * 12), r = Math.log(1 + (o.annRet ?? 0.08)) / 12 - ((o.annVol ?? 0.15) ** 2) / 24;
+    const g = Math.exp(r), fvStart = (o.start || 0) * Math.pow(g, months), annuity = Math.abs(g - 1) < 1e-12 ? months : (Math.pow(g, months) - 1) / (g - 1);
+    return Math.max(0, (o.target - fvStart) / annuity);
+  }
+  // Indonesian tax view for a calendar year. Estimates from fills; not tax advice.
+  function taxSummary(fills, book, market, fx, year, divTax) {
+    const t = Object.assign({}, DEFAULT_DIVTAX, divTax || {}), y = String(year), perf = perfBreakdown(fills, null, market, fx), out = { year: +year, idxSaleTax: 0, idxSales: 0, cryptoTax: 0, cryptoSales: 0, divGross: { idx: 0, us: 0 }, divTax: { idx: 0, us: 0 }, usRealized: 0, usRealizedList: [], idxRealized: 0, cxRealized: 0 };
+    for (const f of fills || []) {
+      if (!String(f.ts || '').startsWith(y)) continue;
+      if (f.side === 'SELL') {
+        const r = (perf.perFill[f.id] || {}).realized || 0;
+        if (f.cls === 'idx') { out.idxSales += f.grossIDR || 0; out.idxSaleTax += (f.grossIDR || 0) * 0.001; out.idxRealized += r; }
+        else if (f.cls === 'cx') { out.cryptoSales += f.grossIDR || 0; out.cryptoTax += (f.grossIDR || 0) * 0.0021; out.cxRealized += r; }
+        else if (f.cls === 'us') { out.usRealized += r; out.usRealizedList.push({ ts: f.ts, key: f.key, qty: f.qty, price: f.price, realizedIDR: r }); }
+      }
+      if (f.side === 'DIV' && (f.cls === 'idx' || f.cls === 'us')) { out.divGross[f.cls] += f.grossIDR || 0; out.divTax[f.cls] += f.feeIDR || 0; }
+    }
+    out.assets = Object.values(normBook(book).positions).filter((p) => p.qty > 0).map((p) => ({ key: p.key, qty: p.qty, cost: p.qty * p.avg * fxFactor(p.cls, fx), value: positionValueIDR(p, market, fx) }));
+    out.rates = { idxSale: 0.001, crypto: 0.0021, idxDiv: t.idx, usDiv: t.us };
+    return out;
+  }
+  // Squarified treemap: items [{id, w}] -> rects [{id, x, y, w, h}] inside W×H.
+  function treemap(items, W, H) {
+    const tot = items.reduce((a, x) => a + Math.max(0, x.w), 0); if (!tot) return [];
+    const area = items.filter((x) => x.w > 0).map((x) => ({ ...x, a: x.w / tot * W * H })).sort((a, b) => b.a - a.a), out = [];
+    let x = 0, y = 0, w = W, h = H, row = [];
+    const worst = (r, side) => { const s = r.reduce((a, b) => a + b.a, 0), mx = Math.max(...r.map((q) => q.a)), mn = Math.min(...r.map((q) => q.a)); return Math.max(side * side * mx / (s * s), (s * s) / (side * side * mn)); };
+    const lay = (r) => { const s = r.reduce((a, b) => a + b.a, 0); if (w >= h) { const cw = s / h; let cy = y; for (const q of r) { const ch = q.a / cw; out.push({ id: q.id, x, y: cy, w: cw, h: ch }); cy += ch; } x += cw; w -= cw; } else { const ch = s / w; let cx = x; for (const q of r) { const cw = q.a / ch; out.push({ id: q.id, x: cx, y, w: cw, h: ch }); cx += cw; } y += ch; h -= ch; } };
+    for (const it of area) { const side = Math.min(w, h); if (!row.length || worst(row.concat([it]), side) <= worst(row, side)) row.push(it); else { lay(row); row = [it]; } }
+    if (row.length) lay(row);
+    return out;
   }
 
   /* ---------- risk guardrails ---------- */
@@ -634,7 +850,7 @@
     const out = {};
     for (const r of Array.isArray(rows) ? rows : []) {
       const px = cls === 'idx' ? r.lastPrice : r.midPrice;
-      if (r.symbol && px > 0) out[cls + ':' + r.symbol] = { price: px, prevClose: r.prevClosePrice || null };
+      if (r.symbol && px > 0) out[cls + ':' + r.symbol] = { price: px, prevClose: r.prevClosePrice || null, mcapIDR: r.stats && r.stats.market_cap ? big(r.stats.market_cap) : undefined };
     }
     return out;
   }
@@ -822,13 +1038,14 @@
     const sentOf = (n) => (typeof n.score === 'number' ? n.score : ((n.bull || 0) - (n.bear || 0)) / ((n.bull || 0) + (n.bear || 0) + (n.neutral || 0) + 2));
     const buzzOf = (n) => { const prior = Math.max(0, (n.n14 || 0) - (n.n3 || 0)) * 3 / 11; return Math.log(((n.n3 || 0) + 1) / (prior + 1)); };
     const zSent = zs(keys.map((k) => (news[k] ? sentOf(news[k]) : null))), zBuzz = zs(keys.map((k) => (news[k] ? buzzOf(news[k]) : null)));
+    const zSoc = zs(keys.map((k) => { const so = web[k] && web[k].social; return so ? Math.log1p(so.n24) + 0.3 * Math.log1p(so.eng24 || 0) + 0.2 * Math.log1p(so.n7) : null; }));
     const out = {};
     keys.forEach((k, i) => {
       const parts = Z.map((z) => z[i]).filter((x) => x != null);
       const price = parts.length ? parts.reduce((a, x) => a + x, 0) / parts.length : null;
       const nz = [zSent[i] != null ? 0.6 * zSent[i] : null, zBuzz[i] != null ? 0.4 * zBuzz[i] : null].filter((x) => x != null);
       const newsH = nz.length ? nz.reduce((a, x) => a + x, 0) / (zSent[i] != null && zBuzz[i] != null ? 1 : 0.6) : null;
-      const wb = web[k], webH = wb ? Math.max(-1, Math.min(1, +wb.sent || 0)) * 0.5 + (BUZZ[wb.buzz] ?? 0) : null;
+      const wb = web[k], webH = wb ? Math.max(-1, Math.min(1, +wb.sent || 0)) * 0.5 + (BUZZ[wb.buzz] ?? 0) + (zSoc[i] != null ? 0.4 * zSoc[i] : 0) : null;
       let num = 0, den = 0;
       if (price != null) { num += w.price * price; den += w.price; }
       if (newsH != null) { num += w.news * newsH; den += w.news; }
@@ -874,7 +1091,8 @@
       for (const k of th.keys) {
         const s = (input.series || {})[k]; if (s && s.close && s.close.length) feats[k] = heatFeatures(s, s.close.length - 1);
         if (input.news && input.news[k]) news[k] = newsStats(input.news[k], now, nlp.idx && nlp.idx[k]);
-        if (nlp.web && nlp.web[k]) web[k] = nlp.web[k];
+        if (nlp.web && nlp.web[k]) web[k] = { ...nlp.web[k] };
+        if (input.social && input.social[k] && input.social[k].length) { web[k] = web[k] || {}; web[k].social = socialStats(input.social[k], now); }
       }
       const hs = heatScores(feats, news, web, input.weights);
       const prevRows = prev && prev.themes && prev.themes[th.id] ? Object.fromEntries(prev.themes[th.id].rows.map((r) => [r.key, r.heat])) : {};
@@ -884,13 +1102,14 @@
           m1: +h.m1.toFixed(4), m3: +h.m3.toFixed(4), nearHi: +h.nearHi.toFixed(4), act: h.act == null ? null : +h.act.toFixed(3), actKind: h.actKind,
           n7: n ? n.n7 : null, bull: n ? n.bull : null, bear: n ? n.bear : null, sent: h.sent == null ? null : +h.sent.toFixed(3), buzz: h.buzz == null ? null : +h.buzz.toFixed(3),
           heads: n ? n.heads : [], idxNote: n && n.note ? n.note : null, webNote: w ? w.note || null : null, webBuzz: w ? w.buzz || null : null, webSources: w && w.sources ? w.sources.slice(0, 3) : null,
+          social: w && w.social ? { n24: w.social.n24, n7: w.social.n7, eng24: w.social.eng24, bySrc: w.social.bySrc, top: w.social.top.slice(0, 2).map((p) => ({ ...p, t: p.t.slice(0, 200) })) } : null,
           prevHeat: ph == null ? null : ph };
         row.delta = ph == null ? null : +(row.heat - ph).toFixed(3);
         row.hotWhy = row.heat >= 1 ? 'top of its theme' : row.delta != null && row.delta >= 0.5 && row.heat > 0.3 ? 'rising fast' : null;
         if (row.hotWhy) hot.push({ theme: th.id, key, heat: row.heat, delta: row.delta, why: row.hotWhy });
         return row;
       }).sort((a, b) => b.heat - a.heat);
-      themes[th.id] = { name: th.name, rows, coverage: { price: Object.values(feats).filter(Boolean).length, news: Object.keys(news).length, web: Object.keys(web).length, of: th.keys.length } };
+      themes[th.id] = { name: th.name, rows, coverage: { price: Object.values(feats).filter(Boolean).length, news: Object.keys(news).length, web: Object.keys(web).length, social: Object.values(web).filter((x) => x.social).length, of: th.keys.length } };
     }
     hot.sort((a, b) => b.heat - a.heat);
     return { generatedAt: new Date(now).toISOString(), weights: Object.assign({}, HEAT_W, input.weights || {}), themes, hot, nlpAt: nlp.at || null };
@@ -977,8 +1196,10 @@
   return {
     CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, PRESETS, THEMES, mergeSignals, indicators, backtest, scoreSeries,
     heatFeatures, heatScores, HEAT_W, idxTick, toTick, idxLimits, execPrice, DEFAULT_FILL, DEFAULT_RISK, DEFAULT_DIVTAX,
+    MARKET_CAL, macroEvents, sessionStatus, usEtOffset, fundFromIdx, fundFromUs, normPost, socialStats, socialQueries,
+    perfBreakdown, exposure, correlation, goalSim, monthlyNeeded, taxSummary, treemap,
     corpDate, corpFromIdx, corpFromUs, adjustCorpForSeries, applyCorp, holdingsFromPayload, reconcile, evalAlerts, newsTime, newsStats, scanThemes, mergeHeat, scanLog, forwardCheck, heatCheck,
     parseKey, roundQty, emptyBook, requiredData, strategyKeys, heldKeys,
-    valueBook, sleeveEquity, applyFill, run, flattenTech, pricesFromPayload, isoWeek,
+    valueBook, positionValueIDR, sleeveEquity, applyFill, run, flattenTech, pricesFromPayload, isoWeek,
   };
 });
