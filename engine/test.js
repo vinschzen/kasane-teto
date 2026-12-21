@@ -1,0 +1,68 @@
+// node engine/test.js — sanity checks for the engine (no network).
+const assert = require('assert');
+const E = require('./engine.js');
+
+const fx = 18498;
+const market = {
+  'us:SPY': { price: 727.79, tech: { SMA_50: 742.9, SMA_200: 735.6, RSI_12: 44.6 } },
+  'us:QQQ': { price: 677.6, tech: { SMA_50: 600, SMA_200: 550, RSI_12: 55 } },
+  'idx:BBCA': { price: 5950, tech: { SMA_50: 5559, SMA_200: 6056, RSI_12: 25 } },
+  'idx:BBRI': { price: 3010, tech: { RSI_12: 48 } },
+  'idx:TLKM': { price: 2180 },
+  'cx:BTC': { price: 843682753, tech: { RSI_12: 47 } },
+  'cx:ETH': { price: 27759399 },
+};
+const strategies = Object.entries(E.TEMPLATES).map(([type, t], i) => ({
+  id: 's' + i, name: type, type, enabled: true, capital: t.capital, params: JSON.parse(JSON.stringify(t.params)),
+}));
+strategies[1].params.symbols = ['us:QQQ', 'us:SPY'];
+strategies[2].params.symbols = ['idx:BBCA', 'idx:BBRI'];
+
+// 1. paper run on a Monday (WIB) fills rebalance + trend(QQQ only) + meanrev(BBCA) + dca
+const now = '2026-12-21T09:13:00Z';
+const r = E.run({ now, mode: 'paper', fx, strategies, book: null, market });
+const by = (s) => r.orders.filter((o) => o.strat === s);
+assert(by('s0').length >= 6, 'rebalance buys each target');
+assert.deepStrictEqual(by('s1').map((o) => o.key), ['us:QQQ'], 'trend only enters QQQ (SPY below SMA50)');
+assert.deepStrictEqual(by('s2').map((o) => o.key), ['idx:BBCA'], 'meanrev buys BBCA at RSI 25');
+assert.strictEqual(by('s3').length, 2, 'dca fires both legs');
+for (const o of r.orders.filter((o) => o.cls === 'idx')) assert.strictEqual(o.qty % 100, 0, 'IDX in whole lots');
+assert.strictEqual(r.fills.length, r.orders.length);
+for (const [id, s] of Object.entries(r.book.sleeves)) assert(s.cash >= -1, `sleeve ${id} not overdrawn`);
+const eq = r.snapshot.equityIDR, cap = strategies.reduce((a, s) => a + s.capital, 0);
+assert(eq < cap && eq > cap * 0.99, 'equity = capital minus fees');
+
+// 2. second run same day: dca must not repeat, rebalance within drift -> no orders
+const r2 = E.run({ now: '2026-12-21T22:13:00Z', mode: 'paper', fx, strategies, book: r.book, market });
+assert.strictEqual(r2.orders.filter((o) => o.strat === 's3').length, 0, 'dca once per week');
+assert.strictEqual(r2.orders.filter((o) => o.strat === 's0').length, 0, 'no rebalance inside drift');
+
+// 3. meanrev stop-loss
+const m3 = JSON.parse(JSON.stringify(market)); m3['idx:BBCA'].price = 5300; m3['idx:BBCA'].tech.RSI_12 = 40;
+const r3 = E.run({ now: '2026-12-22T09:13:00Z', mode: 'paper', fx, strategies, book: r.book, market: m3 });
+assert(r3.orders.some((o) => o.strat === 's2' && o.side === 'SELL' && /stop-loss/.test(o.reason)), 'stop-loss fires');
+
+// 4. live mode returns tickets, book unchanged except funding/meta
+const rl = E.run({ now, mode: 'live', fx, strategies, book: null, market });
+assert.strictEqual(rl.fills.length, 0);
+assert.strictEqual(rl.tickets.length, r.orders.length, 'same decisions as paper');
+assert.strictEqual(Object.keys(rl.book.positions).length, 0, 'live book untouched until confirmed');
+// confirming a ticket moves it into the live book
+const t = rl.tickets[0];
+const af = E.applyFill(rl.book, { ...t, price: t.price }, fx);
+assert(Object.keys(af.book.positions).length === 1);
+
+// 5. capital change re-funds sleeve
+const s5 = JSON.parse(JSON.stringify(strategies)); s5[0].capital += 10e6;
+const r5 = E.run({ now: '2026-12-22T09:13:00Z', mode: 'paper', fx, strategies: s5, book: r.book, market });
+assert(r5.orders.some((o) => o.strat === 's0' && o.side === 'BUY'), 'new capital gets deployed');
+
+// 6. needs + normalisers
+const need = E.requiredData(strategies, [r.book]);
+assert(need.tech.includes('idx:BBCA') && need.pricesByClass.us.includes('SPY'));
+const flat = E.flattenTech({ data: { indicators: { movingAverages: { simpleIndicators: [{ key: 'SMA_50', value: 1 }] }, oscillators: { indicators: [{ key: 'RSI_12', value: 2 }] } }, summary: { signal: 'BEARISH' } } });
+assert.deepStrictEqual([flat.SMA_50, flat.RSI_12, flat._signal], [1, 2, 'BEARISH']);
+const pp = E.pricesFromPayload('idx', { data: [{ symbol: 'BBCA', lastPrice: 5950 }] });
+assert.strictEqual(pp['idx:BBCA'].price, 5950);
+
+console.log(`ok — ${r.orders.length} paper orders, equity Rp${Math.round(eq).toLocaleString('en-US')}; warnings: ${r.warnings.length}`);

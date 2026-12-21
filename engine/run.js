@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/*
+ * CLI around engine.js for the background runner.
+ *
+ *   node engine/run.js needs   <state.json>            -> which symbols need prices / technicals
+ *   node engine/run.js market  <dir> [out.json]        -> build market map from raw tool payload files in <dir>
+ *   node engine/run.js run     <input.json> [out.json] -> evaluate strategies, print result
+ *
+ * state.json : { strategies:[...], books:[paperBook, liveBook] }
+ * <dir> files: prices-us.json, prices-idx.json, prices-cx.json, tech-<cls>-<SYM>.json
+ *              (each = the raw JSON a Pluang price/technicals tool returned)
+ * input.json : { now, mode, fx, fees, strategies, book, market }
+ */
+const fs = require('fs');
+const path = require('path');
+const E = require('./engine.js');
+
+const [, , cmd, a, b] = process.argv;
+const read = (f) => unwrap(JSON.parse(fs.readFileSync(f, 'utf8')));
+const out = (obj, f) => { const s = JSON.stringify(obj, null, 2); if (f) fs.writeFileSync(f, s); process.stdout.write(s + '\n'); };
+
+// Accept a bare payload, {success,data}, or an MCP envelope {content:[{type:'text',text:'...'}]}.
+function unwrap(o) {
+  if (o && Array.isArray(o.content)) {
+    const t = o.content.find((c) => c && c.type === 'text');
+    if (t) return unwrap(JSON.parse(t.text));
+  }
+  if (o && o.result && !o.data) return unwrap(o.result);
+  return o;
+}
+
+function needs(file) {
+  const st = read(file);
+  return E.requiredData(st.strategies || [], st.books || []);
+}
+
+function market(dir) {
+  const m = {};
+  const missing = [];
+  for (const cls of ['us', 'idx', 'cx']) {
+    const f = path.join(dir, `prices-${cls}.json`);
+    if (!fs.existsSync(f)) continue;
+    const p = read(f);
+    Object.assign(m, E.pricesFromPayload(cls, p));
+    for (const s of (p.unrecognisedSymbols || []).concat(p.failedSymbols || [])) missing.push(`${cls}:${s.symbol || s}`);
+  }
+  for (const f of fs.readdirSync(dir)) {
+    const mm = /^tech-(us|idx|cx)-(.+)\.json$/.exec(f);
+    if (!mm) continue;
+    const key = `${mm[1]}:${mm[2]}`;
+    const t = E.flattenTech(read(path.join(dir, f)));
+    m[key] = Object.assign(m[key] || {}, { tech: t });
+  }
+  if (missing.length) m._missing = missing;
+  return m;
+}
+
+function run(file) {
+  const input = read(file);
+  return E.run(input);
+}
+
+try {
+  if (cmd === 'needs') out(needs(a));
+  else if (cmd === 'market') out(market(a), b);
+  else if (cmd === 'run') out(run(a), b);
+  else { console.error('usage: run.js needs|market|run <file|dir> [out]'); process.exit(2); }
+} catch (e) {
+  console.error('error:', e.message);
+  process.exit(1);
+}

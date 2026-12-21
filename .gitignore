@@ -1,0 +1,7 @@
+node_modules/
+*.local.json
+state.json
+input.json
+out.json
+market.json
+.env*

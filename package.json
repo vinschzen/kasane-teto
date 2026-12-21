@@ -1,0 +1,10 @@
+{
+  "name": "kasane-teto",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Personal multi-market dashboard and strategy engine",
+  "scripts": {
+    "test": "node engine/test.js"
+  },
+  "license": "UNLICENSED"
+}
