@@ -19,7 +19,7 @@
   const CCY = { us: 'USD', idx: 'IDR', cx: 'IDR' };
   const ORDER_TYPE = { us: 'MARKET', idx: 'LIMIT', cx: 'MARKET' };
   const DEFAULT_FEES = { us: 15, idxBuy: 15, idxSell: 25, cx: 20 }; // basis points, paper assumptions
-  const TYPES = ['rebalance', 'trend', 'meanrev', 'dca', 'model'];
+  const TYPES = ['rebalance', 'trend', 'meanrev', 'dca', 'model', 'theme'];
   const MODELS = { ridge: 'Ridge regression', gbm: 'Gradient-boosted trees' };
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -52,7 +52,7 @@
   function strategyKeys(s) {
     const p = s.params || {};
     if (s.type === 'rebalance') return Object.keys(p.targets || {});
-    if (s.type === 'trend' || s.type === 'meanrev' || s.type === 'model') return (p.symbols || []).slice();
+    if (s.type === 'trend' || s.type === 'meanrev' || s.type === 'model' || s.type === 'theme') return (p.symbols || []).slice();
     if (s.type === 'dca') return (p.legs || []).map((l) => l.key);
     return [];
   }
@@ -61,17 +61,18 @@
   }
   /** Which keys need a price, and which need technicals (DAILY). Pass every book you will value. */
   function requiredData(strategies, books) {
-    const prices = new Set(), tech = new Set(), ml = new Set(), models = new Set();
+    const prices = new Set(), tech = new Set(), ml = new Set(), models = new Set(), heat = new Set();
     for (const s of strategies || []) {
       if (!s.enabled) continue;
       strategyKeys(s).forEach((k) => prices.add(k));
       if (s.type === 'trend' || s.type === 'meanrev') (s.params.symbols || []).forEach((k) => tech.add(k));
       if (s.type === 'model') { (s.params.symbols || []).forEach((k) => ml.add(k)); models.add(s.params.model || 'gbm'); }
+      if (s.type === 'theme' && s.params.theme) heat.add(s.params.theme);
     }
     for (const b of books || []) heldKeys(b).forEach((k) => prices.add(k));
     const group = (set) => { const g = { us: [], idx: [], cx: [] }; set.forEach((k) => { const { cls, sym } = parseKey(k); (g[cls] = g[cls] || []).push(sym); }); return g; };
     return { prices: [...prices].sort(), tech: [...tech].sort(), pricesByClass: group(prices), techByClass: group(tech),
-      ml: [...ml].sort(), mlByClass: group(ml), models: [...models].sort() };
+      ml: [...ml].sort(), mlByClass: group(ml), models: [...models].sort(), heat: [...heat].sort() };
   }
 
   /* ---------- valuation ---------- */
@@ -207,6 +208,36 @@
       }
       return out;
     },
+    theme(s, c) {
+      // Rotate into the hottest names of a theme. Re-ranks once per ISO week (fewer fees); between re-ranks it only
+      // sells a holding whose heat has turned clearly negative.
+      const p = s.params || {}, g = p.theme, syms = p.symbols || [];
+      const k = Math.max(1, p.topK || 3), keepTop = Math.max(k, p.keepTop || 2 * k), minHeat = p.minHeat ?? 0.25;
+      if (!syms.length || c.equity <= 0) return [];
+      const scored = syms.map((key) => ({ key, h: c.heat(key, g) })).filter((x) => x.h && typeof x.h.heat === 'number');
+      if (scored.length < Math.min(3, syms.length)) { c.warn(`${s.name}: heat scores missing for theme ${g}`); return []; }
+      const wk = isoWeek(c.local), weekly = (p.every || 'weekly') === 'weekly';
+      const own = c.ownKeys(), out = [];
+      if (weekly && c.meta.lastRank === wk) {
+        for (const key of own) { const h = c.heat(key, g); if (h && h.heat < -0.5) out.push({ key, side: 'SELL', all: true, reason: `heat ${h.heat.toFixed(2)}, cooled off` }); }
+        return out;
+      }
+      c.meta.lastRank = wk;
+      const ranked = scored.slice().sort((a, b) => b.h.heat - a.h.heat), ownSet = new Set(own);
+      const keep = ranked.filter((x, i) => ownSet.has(x.key) && i < keepTop && x.h.heat > 0).slice(0, k);
+      const add = ranked.filter((x) => !ownSet.has(x.key) && x.h.heat >= minHeat).slice(0, k - keep.length);
+      const pick = new Set(keep.concat(add).map((x) => x.key)), per = c.equity / k;
+      for (const key of own) if (!pick.has(key)) {
+        const h = c.heat(key, g);
+        if (!h) { c.warn(`${s.name}: no heat for held ${key}, holding`); continue; }
+        out.push({ key, side: 'SELL', all: true, reason: `heat ${h.heat.toFixed(2)}, out of top ${keepTop}` });
+      }
+      for (const key of pick) {
+        const hv = c.heldValue(key), h = c.heat(key, g);
+        if (hv < per * 0.5) out.push({ key, side: 'BUY', valueIDR: per - hv, reason: `heat ${h.heat.toFixed(2)} (top ${k} of ${g})` });
+      }
+      return out;
+    },
     dca(s, c) {
       const p = s.params || {}, every = p.every || 'weekly';
       const d = c.local; // Date shifted to WIB, read with getUTC*
@@ -257,6 +288,7 @@
         price: (k) => priceOf(market, k),
         tech: (k) => (market[k] && market[k].tech) || null,
         ml: (k, m) => (market[k] && market[k].ml && market[k].ml[m]) || null,
+        heat: (k, g) => (market[k] && market[k].heat && market[k].heat[g]) || null,
         pos: (k) => book.positions[posId(s.id, k)] || null,
         held: (k) => (book.positions[posId(s.id, k)] || {}).qty || 0,
         heldValue: (k) => { const p = book.positions[posId(s.id, k)]; return p && p.qty > 0 ? positionValueIDR(p, market, fx) : 0; },
@@ -423,12 +455,13 @@
         if (i < 20) return null; const w = lr.slice(i - 19, i + 1), m = w.reduce((a, x) => a + x, 0) / 20;
         return Math.sqrt(w.reduce((a, x) => a + (x - m) ** 2, 0) / 19);
       });
-      S[k] = { dates: ser.dates, close: ser.close, ind: indicators(ser.close), vol, i: -1 };
+      S[k] = { dates: ser.dates, close: ser.close, high: ser.high, low: ser.low, vol: ser.vol, ind: indicators(ser.close), rv: vol, i: -1 };
     }
     const missing = [...keys].filter((k) => !S[k]);
     const cal = [...new Set(Object.values(S).flatMap((s) => s.dates))].filter((d) => (!input.start || d >= input.start) && (!input.end || d <= input.end)).sort();
     const ml = input.mlHistory, mlIdx = ml ? { i: -1 } : null, mlLast = {};
-    const ids = strategies.map((s) => s.id);
+    const ids = strategies.map((s) => s.id), themeStrats = strategies.filter((s) => s.type === 'theme' && s.params && s.params.theme);
+    const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
     const eq = Object.fromEntries(ids.map((id) => [id, []])), fu = Object.fromEntries(ids.map((id) => [id, []]));
     const orders = [], warnCount = {};
     let book = emptyBook();
@@ -453,10 +486,15 @@
             if ((Date.parse(d) - Date.parse(last.d)) / 864e5 > 7) continue;
             const v = last.v;
             let f = { pred: v };
-            if (ml.value === 'z') { const s = S[k], vol = s && s.i >= 0 ? s.vol[s.i] : null; if (vol == null) continue; f = { z: v, pred: v * vol * Math.sqrt(ml.horizon || 5) }; }
+            if (ml.value === 'z') { const s = S[k], vol = s && s.i >= 0 ? s.rv[s.i] : null; if (vol == null) continue; f = { z: v, pred: v * vol * Math.sqrt(ml.horizon || 5) }; }
             const m = market[k] = market[k] || {}; m.ml = Object.assign({}, m.ml || {}, { [name]: f });
           }
         }
+      }
+      for (const ts of themeStrats) {
+        const feats = {}; for (const k of ts.params.symbols || []) { const s = S[k]; if (s && s.i >= 0 && s.dates[s.i] >= addDays(d, -5)) feats[k] = heatFeatures(s, s.i); }
+        const hs = heatScores(feats, null, null, input.heatWeights);
+        for (const [k, h] of Object.entries(hs)) { const m = market[k] = market[k] || {}; (m.heat = m.heat || {})[ts.params.theme] = h; }
       }
       const r = run({ now: d + 'T09:13:00Z', mode: 'paper', fx, fees, strategies, book, market });
       book = r.book;
@@ -472,6 +510,160 @@
     return { dates: cal, results, orders, missing, warnings: warnCount, holdout, book };
   }
 
+  /* ---------- heat: what is "heating up" in a theme ---------- */
+  // Price features at index i of a series {close, high?, low?, vol?}. Pure and causal: uses data up to i only.
+  function heatFeatures(ser, i) {
+    const c = ser.close; if (i == null) i = c.length - 1;
+    if (i < 64 || c[i] == null) return null;
+    const lr = []; for (let j = i - 19; j <= i; j++) lr.push(Math.log(c[j] / c[j - 1]));
+    const m = lr.reduce((a, x) => a + x, 0) / 20, sd = Math.sqrt(lr.reduce((a, x) => a + (x - m) ** 2, 0) / 19) || 1e-9;
+    const m1 = c[i] / c[i - 21] - 1, m3 = c[i] / c[i - 63] - 1;
+    let hi = 0; for (let j = Math.max(0, i - 251); j <= i; j++) if (c[j] > hi) hi = c[j];
+    const avg = (arr, a, b) => { let s = 0, n = 0; for (let j = a; j <= b; j++) if (arr[j] != null && arr[j] > 0) { s += arr[j]; n++; } return n ? s / n : null; };
+    let act = null, actKind = null;
+    if (ser.vol && ser.vol[i] != null) { const a = avg(ser.vol, i - 4, i), b = avg(ser.vol, i - 24, i - 5); if (a && b) { act = Math.log(a / b); actKind = 'volume'; } }
+    if (act == null && ser.high && ser.low) {
+      const rng = (j) => (ser.high[j] != null && ser.low[j] != null && c[j] ? (ser.high[j] - ser.low[j]) / c[j] : null);
+      const r = []; for (let j = i - 24; j <= i; j++) r.push(rng(j));
+      const a = avg(r, 20, 24), b = avg(r, 0, 19); if (a && b) { act = Math.log(a / b); actKind = 'range'; }
+    }
+    return { m1, m3, m1z: m1 / (sd * Math.sqrt(21)), m3z: m3 / (sd * Math.sqrt(63)), nearHi: c[i] / hi, act, actKind, vol20: sd };
+  }
+  const zs = (vals) => {
+    const ok = vals.filter((v) => v != null && isFinite(v)); if (ok.length < 3) return vals.map(() => null);
+    const m = ok.reduce((a, x) => a + x, 0) / ok.length, sd = Math.sqrt(ok.reduce((a, x) => a + (x - m) ** 2, 0) / (ok.length - 1)) || 1;
+    return vals.map((v) => (v == null || !isFinite(v) ? null : Math.max(-3, Math.min(3, (v - m) / sd))));
+  };
+  const BUZZ = { quiet: -0.5, normal: 0, elevated: 0.7, viral: 1.2 };
+  const HEAT_W = { price: 0.6, news: 0.3, web: 0.1 };
+  // feats: {key: heatFeatures}, news: {key: {n3, n14, bull, bear, neutral, score?}}, web: {key: {sent, buzz}}
+  // Scores are relative within the group (a theme): heat 0 is the theme's average, +1 is one spread above it.
+  function heatScores(feats, news, web, weights) {
+    const w = Object.assign({}, HEAT_W, weights || {}), keys = Object.keys(feats).filter((k) => feats[k]);
+    const col = (f) => zs(keys.map((k) => f(feats[k])));
+    const Z = [col((f) => f.m1z), col((f) => f.m3z), col((f) => f.nearHi), col((f) => f.act)];
+    news = news || {}; web = web || {};
+    const sentOf = (n) => (typeof n.score === 'number' ? n.score : ((n.bull || 0) - (n.bear || 0)) / ((n.bull || 0) + (n.bear || 0) + (n.neutral || 0) + 2));
+    const buzzOf = (n) => { const prior = Math.max(0, (n.n14 || 0) - (n.n3 || 0)) * 3 / 11; return Math.log(((n.n3 || 0) + 1) / (prior + 1)); };
+    const zSent = zs(keys.map((k) => (news[k] ? sentOf(news[k]) : null))), zBuzz = zs(keys.map((k) => (news[k] ? buzzOf(news[k]) : null)));
+    const out = {};
+    keys.forEach((k, i) => {
+      const parts = Z.map((z) => z[i]).filter((x) => x != null);
+      const price = parts.length ? parts.reduce((a, x) => a + x, 0) / parts.length : null;
+      const nz = [zSent[i] != null ? 0.6 * zSent[i] : null, zBuzz[i] != null ? 0.4 * zBuzz[i] : null].filter((x) => x != null);
+      const newsH = nz.length ? nz.reduce((a, x) => a + x, 0) / (zSent[i] != null && zBuzz[i] != null ? 1 : 0.6) : null;
+      const wb = web[k], webH = wb ? Math.max(-1, Math.min(1, +wb.sent || 0)) * 0.5 + (BUZZ[wb.buzz] ?? 0) : null;
+      let num = 0, den = 0;
+      if (price != null) { num += w.price * price; den += w.price; }
+      if (newsH != null) { num += w.news * newsH; den += w.news; }
+      if (webH != null) { num += w.web * webH; den += w.web; }
+      if (!den) return;
+      out[k] = { heat: num / den, price, news: newsH, web: webH, m1: feats[k].m1, m3: feats[k].m3, nearHi: feats[k].nearHi, act: feats[k].act, actKind: feats[k].actKind,
+        sent: news[k] ? sentOf(news[k]) : null, buzz: news[k] ? buzzOf(news[k]) : null };
+    });
+    return out;
+  }
+
+  // Pluang news → counts and sentiment. US/crypto rows carry Pluang's own per-ticker sentiment and a relative
+  // timestamp ("5 hours ago"); IDX rows carry an ISO postedDate and no sentiment (the cloud run scores those).
+  function newsTime(row, now) {
+    const t = row.postedDate || row.publishedAt || row.timeStamp || row.date; if (!t) return null;
+    const abs = Date.parse(t); if (!isNaN(abs) && /\d{4}-\d{2}-\d{2}/.test(t)) return abs;
+    const m = /(\d+|an?|one)\s+(second|minute|min|hour|hr|day|week|month)s?\s+ago/i.exec(t);
+    if (m) { const n = /^\d+$/.test(m[1]) ? +m[1] : 1, u = { second: 1e3, minute: 6e4, min: 6e4, hour: 36e5, hr: 36e5, day: 864e5, week: 6048e5, month: 2592e6 }[m[2].toLowerCase()]; return now - n * u; }
+    if (/yesterday/i.test(t)) return now - 864e5;
+    if (/just now|moments? ago/i.test(t)) return now;
+    return isNaN(abs) ? null : abs;
+  }
+  function newsStats(rows, now, idxScore) {
+    const out = { n3: 0, n7: 0, n14: 0, bull: 0, bear: 0, neutral: 0, heads: [] };
+    for (const r of rows || []) {
+      const ts = newsTime(r, now); if (ts == null) continue;
+      const age = (now - ts) / 864e5; if (age > 14 || age < -1) continue;
+      out.n14++; if (age <= 3) out.n3++;
+      const s = String(r.sentiment || '').toLowerCase();
+      if (age <= 7) { out.n7++; if (s.startsWith('bull') || s === 'positive') out.bull++; else if (s.startsWith('bear') || s === 'negative') out.bear++; else if (s) out.neutral++; }
+      if (out.heads.length < 2) out.heads.push({ t: String(r.title || r.name || '').slice(0, 160), s: s || null, pub: r.publisher || null, url: r.url || null, ts: new Date(ts).toISOString() });
+    }
+    if (idxScore && typeof idxScore.score === 'number') { out.score = Math.max(-1, Math.min(1, idxScore.score)); out.note = idxScore.note || null; }
+    return out;
+  }
+  // Build one scan: per theme, every candidate's heat and its parts. Pure: same inputs, same output.
+  // input: { themes, series: {key:{dates,close,high?,low?,vol?}}, news: {key: rows}, nlp: {idx:{key:{score,note}}, web:{key:{sent,buzz,note,sources}}}, prev: earlier scan, now, weights }
+  function scanThemes(input) {
+    const now = input.now ? Date.parse(input.now) : Date.now(), nlp = input.nlp || {}, prev = input.prev || null;
+    const themes = {}, hot = [];
+    for (const th of input.themes || []) {
+      const feats = {}, news = {}, web = {};
+      for (const k of th.keys) {
+        const s = (input.series || {})[k]; if (s && s.close && s.close.length) feats[k] = heatFeatures(s, s.close.length - 1);
+        if (input.news && input.news[k]) news[k] = newsStats(input.news[k], now, nlp.idx && nlp.idx[k]);
+        if (nlp.web && nlp.web[k]) web[k] = nlp.web[k];
+      }
+      const hs = heatScores(feats, news, web, input.weights);
+      const prevRows = prev && prev.themes && prev.themes[th.id] ? Object.fromEntries(prev.themes[th.id].rows.map((r) => [r.key, r.heat])) : {};
+      const rows = Object.entries(hs).map(([key, h]) => {
+        const n = news[key] || null, w = web[key] || null, ph = prevRows[key];
+        const row = { key, heat: +h.heat.toFixed(3), price: h.price == null ? null : +h.price.toFixed(3), news: h.news == null ? null : +h.news.toFixed(3), web: h.web == null ? null : +h.web.toFixed(3),
+          m1: +h.m1.toFixed(4), m3: +h.m3.toFixed(4), nearHi: +h.nearHi.toFixed(4), act: h.act == null ? null : +h.act.toFixed(3), actKind: h.actKind,
+          n7: n ? n.n7 : null, bull: n ? n.bull : null, bear: n ? n.bear : null, sent: h.sent == null ? null : +h.sent.toFixed(3), buzz: h.buzz == null ? null : +h.buzz.toFixed(3),
+          heads: n ? n.heads : [], idxNote: n && n.note ? n.note : null, webNote: w ? w.note || null : null, webBuzz: w ? w.buzz || null : null, webSources: w && w.sources ? w.sources.slice(0, 3) : null,
+          prevHeat: ph == null ? null : ph };
+        row.delta = ph == null ? null : +(row.heat - ph).toFixed(3);
+        row.hotWhy = row.heat >= 1 ? 'top of its theme' : row.delta != null && row.delta >= 0.5 && row.heat > 0.3 ? 'rising fast' : null;
+        if (row.hotWhy) hot.push({ theme: th.id, key, heat: row.heat, delta: row.delta, why: row.hotWhy });
+        return row;
+      }).sort((a, b) => b.heat - a.heat);
+      themes[th.id] = { name: th.name, rows, coverage: { price: Object.values(feats).filter(Boolean).length, news: Object.keys(news).length, web: Object.keys(web).length, of: th.keys.length } };
+    }
+    hot.sort((a, b) => b.heat - a.heat);
+    return { generatedAt: new Date(now).toISOString(), weights: Object.assign({}, HEAT_W, input.weights || {}), themes, hot, nlpAt: nlp.at || null };
+  }
+  // Attach a scan's heat to a market snapshot so theme strategies can read it: market[key].heat[themeId].
+  function mergeHeat(market, scan) {
+    if (!scan || !scan.themes) return market;
+    for (const [id, t] of Object.entries(scan.themes)) for (const r of t.rows || []) { const m = market[r.key] = market[r.key] || {}; (m.heat = m.heat || {})[id] = r; }
+    return market;
+  }
+  // Did the top-ranked names beat their theme over the next `horizon` trading days?
+  // rankings: [{date:'YYYY-MM-DD', order:[keys best first]}]; series: {key:{dates,close}}
+  function forwardCheck(rankings, series, opt) {
+    const h = (opt && opt.horizon) || 5, top = (opt && opt.top) || 3, spreads = [];
+    for (const r of rankings) {
+      const fwd = {};
+      for (const k of r.order) {
+        const s = series[k]; if (!s) continue;
+        let i = -1; for (let j = s.dates.length - 1; j >= 0; j--) if (s.dates[j] <= r.date) { i = j; break; }
+        if (i < 0 || i + h >= s.close.length || r.date > addDaysISO(s.dates[i], 5)) continue;
+        fwd[k] = s.close[i + h] / s.close[i] - 1;
+      }
+      const all = Object.values(fwd); if (all.length < top + 2) continue;
+      const tops = r.order.filter((k) => k in fwd).slice(0, top).map((k) => fwd[k]);
+      const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+      spreads.push({ date: r.date, top: avg(tops), all: avg(all), spread: avg(tops) - avg(all) });
+    }
+    const n = spreads.length; if (!n) return { n: 0 };
+    const m = spreads.reduce((a, x) => a + x.spread, 0) / n, sd = n > 1 ? Math.sqrt(spreads.reduce((a, x) => a + (x.spread - m) ** 2, 0) / (n - 1)) : null;
+    return { n, horizon: h, top, spread: m, topAvg: spreads.reduce((a, x) => a + x.top, 0) / n, allAvg: spreads.reduce((a, x) => a + x.all, 0) / n,
+      hit: spreads.filter((x) => x.spread > 0).length / n, t: sd ? m / (sd / Math.sqrt(n)) : null, from: spreads[0].date, to: spreads[n - 1].date };
+  }
+  const addDaysISO = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+  // Price-heat check over history: every `every` sessions, rank the theme by price heat, measure the next `horizon` sessions.
+  function heatCheck(series, keys, opt) {
+    const o = Object.assign({ every: 5, horizon: 5, top: 3, lookback: 252 }, opt || {});
+    const cal = [...new Set(keys.flatMap((k) => (series[k] ? series[k].dates : [])))].sort();
+    const dates = cal.slice(-(o.lookback + o.horizon), -o.horizon).filter((_, i) => i % o.every === 0), rankings = [];
+    for (const d of dates) {
+      const feats = {};
+      for (const k of keys) { const s = series[k]; if (!s) continue; let i = -1; for (let j = s.dates.length - 1; j >= 0; j--) if (s.dates[j] <= d) { i = j; break; } if (i >= 64 && d <= addDaysISO(s.dates[i], 5)) feats[k] = heatFeatures(s, i); }
+      const hs = heatScores(feats); const order = Object.keys(hs).sort((a, b) => hs[b].heat - hs[a].heat);
+      if (order.length >= o.top + 2) rankings.push({ date: d, order });
+    }
+    return forwardCheck(rankings, series, o);
+  }
+  // Compact log line per scan, for checking later whether heat predicted anything.
+  const scanLog = (scan) => ({ at: scan.generatedAt, t: Object.fromEntries(Object.entries(scan.themes).map(([id, t]) => [id, Object.fromEntries(t.rows.map((r) => [r.key, [r.heat, r.price, r.news, r.web]]))])) });
+
   const PRESETS = [
     { id: 'sixty40', name: '60/40', note: 'Classic balanced: US total market and US aggregate bonds.', targets: { 'us:VTI': 0.6, 'us:BND': 0.4 } },
     { id: 'allweather', name: 'All Weather', note: 'Ray Dalio’s risk-balanced mix as popularised by Tony Robbins: 30 stocks, 40 long and 15 intermediate Treasuries, 7.5 gold, 7.5 commodities.', targets: { 'us:VTI': 0.3, 'us:TLT': 0.4, 'us:IEF': 0.15, 'us:GLD': 0.075, 'us:DBC': 0.075 } },
@@ -482,6 +674,13 @@
   ];
 
   /* ---------- defaults ---------- */
+  // Discovery themes: candidate pools checked against Pluang (Dec 2026). The scanner ranks each pool by heat.
+  const THEMES = [
+    { id: 'bigtech', name: 'Big tech, AI & chips', keys: ['us:AAPL', 'us:MSFT', 'us:NVDA', 'us:GOOGL', 'us:AMZN', 'us:META', 'us:TSLA', 'us:AVGO', 'us:TSM', 'us:AMD', 'us:ORCL', 'us:PLTR', 'us:ASML', 'us:MU', 'us:ARM', 'us:QCOM', 'us:CRM', 'us:NFLX', 'us:ANET', 'us:CRWD'] },
+    { id: 'energy', name: 'Oil, gas & energy', keys: ['us:XOM', 'us:CVX', 'us:COP', 'us:OXY', 'us:SLB', 'us:EOG', 'us:MPC', 'us:VLO', 'us:SHEL', 'us:USO', 'us:BNO', 'us:UNG', 'us:CEG', 'us:CCJ', 'idx:ADRO', 'idx:AADI', 'idx:ITMG', 'idx:MEDC', 'idx:PGAS', 'idx:BUMI'] },
+    { id: 'growth', name: 'Up-and-coming growth', keys: ['us:SOFI', 'us:HOOD', 'us:RKLB', 'us:IONQ', 'us:HIMS', 'us:APP', 'us:AFRM', 'us:COIN', 'us:NET', 'us:DDOG', 'us:SHOP', 'us:RDDT', 'us:ASTS', 'us:NU', 'us:DUOL', 'us:TEM', 'us:CRWV', 'us:RBLX', 'us:OKLO', 'us:AXON'] },
+    { id: 'idxplus', name: 'IDX beyond blue chips', keys: ['idx:NCKL', 'idx:MBMA', 'idx:AMMN', 'idx:BREN', 'idx:CUAN', 'idx:BRPT', 'idx:GOTO', 'idx:BUKA', 'idx:EMTK', 'idx:ICBP', 'idx:INDF', 'idx:AMRT', 'idx:CPIN', 'idx:MAPI', 'idx:CTRA', 'idx:PWON', 'idx:TOWR', 'idx:MTEL', 'idx:ISAT', 'idx:BRIS'] },
+  ];
   const DEFAULT_UNIVERSE = [
     { id: 'us-idx', name: 'US indexes', keys: ['us:SPY', 'us:QQQ', 'us:DIA', 'us:IWM'] },
     { id: 'us-sec', name: 'US sectors', keys: ['us:XLK', 'us:SMH', 'us:XLF', 'us:XLE'] },
@@ -495,11 +694,13 @@
     trend: { capital: 20e6, params: { symbols: ['us:QQQ', 'us:SMH', 'us:XLK', 'idx:BMRI', 'cx:SOL'], fast: 'SMA_50', slow: 'SMA_200' } },
     meanrev: { capital: 15e6, params: { symbols: ['idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:BBNI', 'idx:ASII'], rsiKey: 'RSI_12', buyBelow: 30, sellAbove: 70, slicePct: 50, stopLossPct: 8, takeProfitPct: 12 } },
     dca: { capital: 15e6, params: { every: 'weekly', weekday: 1, dom: 1, legs: [{ key: 'us:SPY', amountIDR: 300000 }, { key: 'cx:BTC', amountIDR: 200000 }] } },
+    theme: { capital: 15e6, params: { theme: 'bigtech', topK: 3, keepTop: 6, minHeat: 0.25, every: 'weekly', symbols: ['us:AAPL', 'us:MSFT', 'us:NVDA', 'us:GOOGL', 'us:AMZN', 'us:META', 'us:TSLA', 'us:AVGO', 'us:TSM', 'us:AMD', 'us:ORCL', 'us:PLTR', 'us:ASML', 'us:MU', 'us:ARM', 'us:QCOM', 'us:CRM', 'us:NFLX', 'us:ANET', 'us:CRWD'] } },
     model: { capital: 15e6, params: { model: 'gbm', topK: 3, keepTop: 6, minEdgePct: 0.3, symbols: ['us:SPY', 'us:QQQ', 'us:DIA', 'us:IWM', 'us:XLK', 'us:SMH', 'us:XLF', 'us:XLE', 'idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:BBNI', 'idx:TLKM', 'idx:ASII', 'idx:ANTM', 'idx:PTBA', 'idx:INCO', 'idx:MDKA', 'cx:BTC', 'cx:ETH', 'cx:SOL'] } },
   };
 
   return {
-    CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, PRESETS, mergeSignals, indicators, backtest, scoreSeries,
+    CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, PRESETS, THEMES, mergeSignals, indicators, backtest, scoreSeries,
+    heatFeatures, heatScores, HEAT_W, newsTime, newsStats, scanThemes, mergeHeat, scanLog, forwardCheck, heatCheck,
     parseKey, roundQty, emptyBook, requiredData, strategyKeys, heldKeys,
     valueBook, sleeveEquity, applyFill, run, flattenTech, pricesFromPayload, isoWeek,
   };

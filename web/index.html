@@ -93,6 +93,7 @@ main section{display:none;padding:6px 0 80px}main section.on{display:block}
 <nav class="tabs" aria-label="Sections"><div class="wrap"><div class="seg" id="tabs">
   <a href="#strategies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Strategies</a>
   <a href="#markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M5 15l4-5 4 3 6-7"/></svg>Markets</a>
+  <a href="#discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Discover</a>
   <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h4"/></svg>Live<span class="badge" id="tabBadge" hidden>0</span></a>
   <a href="#activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Activity</a>
 </div></div></nav>
@@ -113,6 +114,40 @@ main section{display:none;padding:6px 0 80px}main section.on{display:block}
 #stT .c-ck{width:34px;padding-right:0}#stT input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);margin:0;vertical-align:middle}
 #stT .c-nm b{font-weight:600}#stT .sub{display:block;font-size:13px;color:var(--dim);font-style:italic}
 #stT .psub{display:none}
+.tiles2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}@media(max-width:820px){.tiles2{grid-template-columns:1fr}}
+.tiles2 .card{margin:0}
+.hots{display:flex;flex-wrap:wrap;gap:8px}
+.hot{display:inline-flex;align-items:baseline;gap:7px;background:var(--grp2);box-shadow:none;border-radius:10px;padding:7px 11px;min-height:0;color:var(--ink);font-size:15px}
+.hot .hv{font-family:var(--disp);font-weight:600;font-size:17px}
+.scrollx{overflow-x:auto;max-width:100%;scrollbar-width:none}.scrollx button{flex:none;white-space:nowrap}#addBk{width:auto;min-width:10em}.scrollx::-webkit-scrollbar{display:none}
+.hbar{display:inline-block;width:44px;height:6px;border-radius:3px;background:var(--grp2);margin-right:7px;vertical-align:middle;overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:3px;background:var(--up)}.hbar.neg i{background:var(--dn)}
+#heatT tbody tr[data-k]{cursor:pointer}#heatT tbody tr[data-k]:hover td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+#heatT tbody tr.on td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+#heatT .c-nm{white-space:nowrap}#heatT tr.miss td{opacity:.7}
+#heatT .chip{margin-left:3px}
+.xrow td{white-space:normal;text-align:left;background:color-mix(in srgb,var(--acc) 5%,transparent)}
+.xd{padding:6px 2px 10px}.xd .parts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-bottom:6px}
+.heads{list-style:none;padding:0;margin:6px 0}.heads li{margin:5px 0;line-height:1.4}.heads a{color:var(--ink)}
+.kv{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-bottom:.5px solid var(--sep)}.kv b{font-family:var(--disp);font-size:20px;margin-left:auto}.kv .sm{min-width:7em;text-align:right}
+.kchips{display:flex;flex-wrap:wrap;gap:6px}
+.kchip{display:inline-flex;align-items:center;gap:4px;background:var(--grp2);border-radius:8px;padding:3px 4px 3px 9px;font-size:15px}.kchip i{color:var(--dim);font-size:12px}
+.kchip button{min-height:0;width:24px;height:24px;padding:0;background:none;box-shadow:none;color:var(--dim);font-size:18px;line-height:1}
+.ress{display:flex;flex-direction:column;gap:2px;margin-top:6px;max-height:260px;overflow:auto}
+.ress .res{display:flex;gap:8px;align-items:baseline;background:none;box-shadow:none;text-align:left;justify-content:flex-start;min-height:38px;border-radius:8px;padding:4px 8px;color:var(--ink);font-weight:400}
+.ress .res:hover{background:var(--grp2)}.ress .res:disabled{opacity:.6}
+#listDlg{width:min(560px,calc(100vw - 24px))}
+@media(max-width:999px){#heatT .c-m3,#heatT .c-hi,#heatT .c-web{display:none}}
+#heatT .psub{display:none}
+@media(max-width:640px){
+ #heatT thead{display:none}
+ #heatT tbody tr[data-k],#heatT tr.miss{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:9px 0;border-bottom:.5px solid var(--sep)}
+ #heatT td{border:0!important;padding:0!important;background:none!important}
+ #heatT tbody tr[data-k] td:not(.c-nm):not(.c-heat){display:none}
+ #heatT .c-heat{text-align:right}#heatT .psub{display:block;font-size:13px;color:var(--dim);white-space:normal;margin-top:2px}
+ #heatT tbody tr.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+ .xrow{display:block}.xrow td{display:block;padding:4px 0 10px!important}
+}
 
 .g{cursor:help;text-decoration:underline dotted color-mix(in srgb,var(--dim) 55%,transparent);text-decoration-thickness:1px;text-underline-offset:4px}
 .g:hover{text-decoration-color:var(--acc)}.g:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}
@@ -209,7 +244,7 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
     <div class="seg" id="btSeg" role="group" aria-label="Backtest period"><button data-v="3" aria-pressed="false">3M</button><button data-v="6" aria-pressed="false">6M</button><button data-v="12" aria-pressed="true">12M</button><button data-v="24" aria-pressed="false">2Y</button></div>
     <select id="sortSel" aria-label="Sort strategies"><option value="bt:-1">Sort: backtest, best first</option><option value="live:-1">Sort: paper, best first</option><option value="dd:-1">Sort: shallowest drawdown</option><option value="sharpe:-1">Sort: Sharpe, best first</option><option value="h3:-1">Sort: last 3 months</option><option value="name:1">Sort: name A → Z</option><option value="bt:1">Sort: backtest, worst first</option></select>
     <span class="grow"></span>
-    <select id="newType" aria-label="New strategy type"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option><optgroup label="Classic allocations"><option value="preset:sixty40">60/40</option><option value="preset:allweather">All Weather</option><option value="preset:permanent">Permanent Portfolio</option><option value="preset:butterfly">Golden Butterfly</option><option value="preset:threefund">Three-fund</option><option value="preset:idtilt">Rupiah-tilted global</option></optgroup></select>
+    <select id="newType" aria-label="New strategy type"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="theme">Theme rotation</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option><optgroup label="Classic allocations"><option value="preset:sixty40">60/40</option><option value="preset:allweather">All Weather</option><option value="preset:permanent">Permanent Portfolio</option><option value="preset:butterfly">Golden Butterfly</option><option value="preset:threefund">Three-fund</option><option value="preset:idtilt">Rupiah-tilted global</option></optgroup></select>
     <button id="addStrat">Add</button>
     <button class="pri" id="runBtn">Run now</button>
   </div>
@@ -261,7 +296,25 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
   <div class="hgrid" id="baskets"></div>
   <p class="cap"><b>Figure 1.</b> Equal-weight basket indices over the last 30 sessions, rebased to 100. Tap a basket for its members.</p>
   <div id="mkTables" style="margin-top:16px"></div>
+  <div class="acts" style="justify-content:flex-start;margin:4px 0 8px"><button class="ghost" id="newBasket">New basket</button></div>
   <p class="note">Signal is Pluang’s vote across its indicators (for US and crypto, over the last 24 hours). RSI 12 under 30 reads as oversold, over 70 as overbought. ▲/▼ show price above or below the 50- and 200-day averages.</p>
+</section>
+
+<section id="discover">
+  <div class="bar"><h2>Discover</h2><span class="stamp" data-stamp="scan"></span><button id="scanBtn">Scan now</button></div>
+  <p class="note" id="scanNote" style="margin-top:0">Heat ranks every candidate against the rest of its theme: price momentum and trading activity, Pluang’s news sentiment and buzz, and the morning cloud run’s read of Indonesian news, the wider web and social chatter.</p>
+  <div class="card" id="hotCard"><div class="hd"><h3>Heating up</h3><span class="sm dim" id="hotNote"></span></div><div class="bd" id="hotList"></div></div>
+  <div class="toolbar" style="margin-top:14px">
+    <div class="seg scrollx" id="themeSeg" role="group" aria-label="Theme"></div>
+    <span class="grow"></span>
+    <button class="ghost" id="editTheme">Edit theme</button><button class="ghost" id="newTheme">New theme</button>
+  </div>
+  <div class="card"><div class="hd"><h3 id="themeTitle">Theme</h3><span class="sm dim" id="themeCov"></span></div>
+    <div class="bd scroll"><table id="heatT"></table></div></div>
+  <div class="tiles2">
+    <div class="card" id="rotCard"></div>
+    <div class="card" id="checkCard"></div>
+  </div>
 </section>
 
 <section id="live">
@@ -296,6 +349,13 @@ dialog .acts{justify-content:flex-end}
 @media(max-width:640px){#toast{bottom:calc(78px + var(--safe))}dialog{padding:18px}}
 </style>
 <dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="acts"><button value="cancel" class="ghost" id="dlgNo">Cancel</button><button value="ok" class="pri" id="dlgOk">Confirm</button></div></form></dialog>
+<dialog id="listDlg"><form method="dialog" id="listForm"><h3 id="listT">Edit</h3>
+  <label for="listName">Name</label><input id="listName" maxlength="40">
+  <p class="glabel" style="margin:14px 0 6px">Names</p><div id="listKeys" class="kchips"></div>
+  <label for="listQ" style="margin-top:12px;display:block">Add from Pluang</label><input id="listQ" placeholder="Ticker or company, e.g. nvidia, ADRO, solana" autocomplete="off">
+  <div id="listRes" class="ress"></div>
+  <p class="cap" id="listCap"></p><p class="note warn" id="listErr"></p>
+  <div class="acts"><button type="button" class="ghost" id="listDel">Delete</button><span class="grow"></span><button value="cancel" class="ghost">Cancel</button><button type="button" class="pri" id="listSave">Save</button></div></form></dialog>
 <dialog id="setDlg"><form method="dialog"><h3>Settings</h3>
   <p class="glabel" style="margin-left:0">Paper fill fees (basis points, 1 bp = 0.01%)</p>
   <div class="sgrid">
@@ -320,8 +380,9 @@ const TOOLS = {
   price: { us: 'us_stocks_get_price', idx: 'indo_stocks_get_price', cx: 'crypto_get_price' },
   ohlc: { us: 'us_stocks_get_ohlc', idx: 'indo_stocks_get_ohlc', cx: 'crypto_get_ohlc' },
   tech: { us: 'us_stocks_get_technicals', idx: 'indo_stocks_get_technicals', cx: 'crypto_get_technicals' },
+  news: { us: 'us_stocks_get_news', idx: 'indo_stocks_get_news', cx: 'crypto_get_news' },
 };
-const TYPE_LABEL = { rebalance: 'Allocation + rebalance', trend: 'Trend following', meanrev: 'Mean reversion', dca: 'DCA schedule', model: 'ML model' };
+const TYPE_LABEL = { rebalance: 'Allocation + rebalance', trend: 'Trend following', meanrev: 'Mean reversion', dca: 'DCA schedule', model: 'ML model', theme: 'Theme rotation' };
 const MA_KEYS = ['SMA_5', 'SMA_10', 'SMA_20', 'SMA_50', 'SMA_100', 'SMA_200', 'EMA_5', 'EMA_10', 'EMA_20', 'EMA_50', 'EMA_100', 'EMA_200'];
 
 const st = { cfg: null, strats: [], books: { paper: null, live: null }, tickets: [], runs: [], snaps: [], fills: [], history: [], signals: null, hist: {}, bt: null, btPeriod: 12, btBusy: false, sigHist: null, sel: null, cmp: new Set(), showCmp: false, filter: 'all', sort: { k: 'bt', d: -1 }, dtab: 'overview', benchId: null, ovView: 'bt', trView: 'bt', sheet: false,
@@ -463,7 +524,7 @@ function renderMarkets() {
       <div class="syms">${b.keys.map((k) => esc(E.parseKey(k).sym)).join(' · ')}</div></button>`;
   }).join('');
   // tables
-  $('mkTables').innerHTML = universe().map((b) => `<div class="card" id="mk-${esc(b.id)}"><div class="hd"><h3>${esc(b.name)}</h3><span class="hda"><span class="stamp" data-stamp="${esc(b.id)}"></span><button class="ghost sigBtn" data-b="${esc(b.id)}">Signals</button></span></div>
+  $('mkTables').innerHTML = universe().map((b) => `<div class="card" id="mk-${esc(b.id)}"><div class="hd"><h3>${esc(b.name)}</h3><span class="hda"><span class="stamp" data-stamp="${esc(b.id)}"></span><button class="ghost" data-editbk="${esc(b.id)}">Edit</button><button class="ghost sigBtn" data-b="${esc(b.id)}">Signals</button></span></div>
     <div class="bd scroll"><table class="mk"><thead><tr><th>Symbol</th><th>Price</th><th>1D</th><th>30D</th><th>Trend, 30 sessions</th><th>Pluang signal</th><th>RSI 12</th><th>SMA 50 / 200</th></tr></thead><tbody>${b.keys.map((k) => {
       const s = stats(k), t = st.tech[k], c = ccyOf(k), p = s.price;
       const ma = t && !t._err && t.SMA_50 ? `<span class="${p > t.SMA_50 ? 'up' : 'dn'}">${p > t.SMA_50 ? '▲' : '▼'}</span> / <span class="${p > t.SMA_200 ? 'up' : 'dn'}">${p > t.SMA_200 ? '▲' : '▼'}</span>` : '';
@@ -482,6 +543,7 @@ function paramsToForm(s) {
   if (s.type === 'rebalance') return { targets: Object.entries(p.targets || {}).map(([k, w]) => `${k} ${+(w * 100).toFixed(2)}`).join('\n'), driftPct: p.driftPct ?? 5, minTradeIDR: p.minTradeIDR ?? 100000 };
   if (s.type === 'trend') return { symbols: (p.symbols || []).join(', '), fast: p.fast || 'SMA_50', slow: p.slow || 'SMA_200' };
   if (s.type === 'meanrev') return { symbols: (p.symbols || []).join(', '), rsiKey: p.rsiKey || 'RSI_12', buyBelow: p.buyBelow ?? 30, sellAbove: p.sellAbove ?? 70, slicePct: p.slicePct ?? 50, stopLossPct: p.stopLossPct ?? 8, takeProfitPct: p.takeProfitPct ?? 12 };
+  if (s.type === 'theme') return { theme: p.theme || (themes()[0] || {}).id, topK: p.topK ?? 3, keepTop: p.keepTop ?? 6, minHeat: p.minHeat ?? 0.25, every: p.every || 'weekly' };
   if (s.type === 'model') return { model: p.model || 'gbm', keepTop: p.keepTop ?? 2 * (p.topK ?? 3), topK: p.topK ?? 3, minEdgePct: p.minEdgePct ?? 0.3, symbols: (p.symbols || []).join(', ') };
   return { every: p.every || 'weekly', weekday: p.weekday || 1, dom: p.dom || 1, legs: (p.legs || []).map((l) => `${l.key} ${l.amountIDR}`).join('\n') };
 }
@@ -505,6 +567,10 @@ function formToStrategy(s, d) {
     p.symbols = keys(d.symbols); p.symbols.filter((k) => !keyOk(k)).forEach((k) => errs.push(`bad symbol: ${k}`));
     if (s.type === 'trend') { p.fast = d.fast; p.slow = d.slow; }
     else Object.assign(p, { rsiKey: d.rsiKey, buyBelow: +d.buyBelow, sellAbove: +d.sellAbove, slicePct: +d.slicePct, stopLossPct: +d.stopLossPct, takeProfitPct: +d.takeProfitPct });
+  } else if (s.type === 'theme') {
+    const th = themes().find((t) => t.id === d.theme); if (!th) errs.push('pick a theme');
+    p.theme = d.theme; p.topK = Math.min(10, Math.max(1, Math.round(+d.topK || 3))); p.keepTop = Math.max(p.topK, Math.round(+d.keepTop || 2 * p.topK)); p.minHeat = isFinite(+d.minHeat) ? +d.minHeat : 0.25; p.every = d.every === 'daily' ? 'daily' : 'weekly';
+    p.symbols = th ? th.keys.slice() : [];
   } else if (s.type === 'model') {
     p.model = E.MODELS[d.model] ? d.model : 'gbm'; p.topK = Math.min(10, Math.max(1, Math.round(+d.topK || 3))); p.keepTop = Math.max(p.topK, Math.round(+d.keepTop || 2 * p.topK)); p.minEdgePct = +d.minEdgePct || 0;
     p.symbols = keys(d.symbols); p.symbols.filter((k) => !keyOk(k)).forEach((k) => errs.push(`bad symbol: ${k}`));
@@ -525,6 +591,7 @@ async function marketFor(strats, books) {
   const m = {};
   for (const k of new Set([...need.prices, ...need.tech])) m[k] = { price: st.prices[k] && st.prices[k].price, tech: st.tech[k] && !st.tech[k]._err ? st.tech[k] : null };
   if (st.signals) E.mergeSignals(m, st.signals);
+  if (st.scan) E.mergeHeat(m, st.scan);
   return m;
 }
 async function evaluate() {
@@ -718,9 +785,10 @@ async function loadHist(keys, since) {
     const { cls, sym } = E.parseKey(k);
     try {
       const p = await call(TOOLS.ohlc[cls], { symbol: sym, interval: 'DAILY', start: since }, { cache: { staleTime: 6 * 3600e3 } });
-      const m = new Map(); for (const r of (p && p.data) || []) if (r.c > 0) m.set(jDate(r.st), r.c);
-      const dates = [...m.keys()].sort();
-      st.hist[k] = { from: since, dates, close: dates.map((d) => m.get(d)) };
+      const m = new Map(); for (const r of (p && p.data) || []) if (r.c > 0) m.set(jDate(r.st), r);
+      const dates = [...m.keys()].sort(), col = (f) => dates.map((d) => m.get(d)[f] ?? null);
+      st.hist[k] = { from: since, dates, close: col('c'), high: col('h'), low: col('l') };
+      if (dates.some((d) => m.get(d).v != null)) st.hist[k].vol = col('v');
     } catch (e) { st.hist[k] = { from: since, dates: [], close: [], err: errMsg(e) }; }
     if (st.btBusy) btStatus(`Loading price history… ${++done} of ${need.length}`);
   }), 4);
@@ -940,6 +1008,7 @@ function typeFields(s, d) {
   if (s.type === 'rebalance') return field(i('driftPct'), 'Rebalance when off target by (%)', d.driftPct, 'number', 'min="0.5" step="0.5"') + field(i('minTradeIDR'), 'Smallest trade (IDR)', d.minTradeIDR, 'number', 'min="0" step="50000"') + area(i('targets'), 'Targets — one per line: key weight%', d.targets, 'us:SPY 30\nidx:BBCA 15\ncx:BTC 10');
   if (s.type === 'trend') return sel(i('fast'), 'Fast average', d.fast, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + sel(i('slow'), 'Slow average', d.slow, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'us:QQQ, idx:BMRI, cx:SOL');
   if (s.type === 'meanrev') return sel(i('rsiKey'), 'RSI', d.rsiKey, [['RSI_6', 'RSI 6'], ['RSI_12', 'RSI 12']]) + field(i('buyBelow'), 'Buy at or below', d.buyBelow) + field(i('sellAbove'), 'Sell at or above', d.sellAbove) + field(i('slicePct'), 'Slice per entry (%)', d.slicePct) + field(i('stopLossPct'), 'Stop-loss (%)', d.stopLossPct) + field(i('takeProfitPct'), 'Take-profit (%)', d.takeProfitPct) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'idx:BBCA, idx:BBRI');
+  if (s.type === 'theme') return sel(i('theme'), 'Theme', d.theme, themes().map((t) => [t.id, `${t.name} (${t.keys.length})`])) + sel(i('every'), 'Re-rank', d.every, [['weekly', 'Weekly'], ['daily', 'Daily']]) + field(i('topK'), 'Hold the top', d.topK, 'number', 'min="1" max="10" step="1"') + field(i('keepTop'), 'Keep while in top', d.keepTop, 'number', 'min="1" max="30" step="1"') + field(i('minHeat'), 'Only buy at heat ≥', d.minHeat, 'number', 'step="0.05"');
   if (s.type === 'model') return sel(i('model'), 'Model', d.model, Object.entries(E.MODELS)) + field(i('topK'), 'Hold the top', d.topK, 'number', 'min="1" max="10" step="1"') + field(i('keepTop'), 'Keep while in top', d.keepTop, 'number', 'min="1" max="21" step="1"') + field(i('minEdgePct'), 'Only if forecast ≥ (%)', d.minEdgePct, 'number', 'step="0.1"') + area(i('symbols'), 'Candidates — comma separated', d.symbols, 'us:SPY, idx:BBCA, cx:BTC');
   return sel(i('every'), 'Every', d.every, [['daily', 'Day'], ['weekly', 'Week'], ['monthly', 'Month']]) + sel(i('weekday'), 'Weekly on', d.weekday, [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [7, 'Sunday']]) + field(i('dom'), 'Monthly on day', d.dom, 'number', 'min="1" max="28"') + area(i('legs'), 'Buys — one per line: key amountIDR', d.legs, 'us:SPY 300000\ncx:BTC 200000');
 }
@@ -1061,7 +1130,7 @@ async function runBacktest() {
     st.bt = { ...res, start, end, months: st.btPeriod, ids: strats.map((s) => s.id), ms: Math.round(performance.now() - t0), sig: stratSig() };
     btStatus(`Backtest: ${st.btPeriod} months to ${end}, ${strats.length} strategies, fees included. Tap a strategy for its chart and rules, tick two to four to compare.`);
   } catch (e) { btStatus('Backtest failed: ' + errMsg(e)); }
-  finally { st.btBusy = false; renderStrategiesView(); renderModels(); }
+  finally { st.btBusy = false; renderStrategiesView(); renderModels(); if (st.tab === 'discover') renderDiscover(); }
 }
 const stratSig = () => Object.fromEntries(st.strats.map((s) => [s.id, JSON.stringify([s.type, s.capital, s.params])]));
 let autoT = 0;
@@ -1106,11 +1175,12 @@ function renderPortfolio() {
 /* ---------- tabs ---------- */
 function showTab() {
   const t = (location.hash || '#strategies').slice(1);
-  st.tab = ['strategies', 'markets', 'live', 'activity'].includes(t) ? t : 'strategies';
+  st.tab = ['strategies', 'markets', 'discover', 'live', 'activity'].includes(t) ? t : 'strategies';
   for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === st.tab);
   for (const a of document.querySelectorAll('#tabs a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + st.tab ? 'page' : 'false');
   if (st.tab === 'activity') { renderPortfolio(); renderModels(); renderTimeline(); }
   if (st.tab === 'strategies') renderStrategiesView();
+  if (st.tab === 'discover') renderDiscover();
 }
 addEventListener('hashchange', showTab);
 matchMedia('(min-width: 1000px)').addEventListener('change', () => { if (!narrow()) { st.sheet = false; renderDetail(); } });
@@ -1126,13 +1196,13 @@ function wireDb() {
     if (!s.metadata.fromCache) done();
     st.cfg = s.exists ? s.data() : null;
     if (st.cfg) { const f = st.cfg.fees || E.DEFAULT_FEES; if (!$('setDlg').open) { $('feeUs').value = f.us; $('feeIdxB').value = f.idxBuy; $('feeIdxS').value = f.idxSell; $('feeCx').value = f.cx; } }
-    renderHeader(); renderFigs(); schedule(renderMarkets);
+    renderHeader(); renderFigs(); schedule(renderMarkets); if (st.tab === 'discover') schedule(renderDiscover);
   }, err);
   db.collection('strategies').onSnapshot((s) => {
     st.strats = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.order ?? a.id).localeCompare(String(b.order ?? b.id)));
     if (!st.sel && st.strats.length && matchMedia('(min-width: 1000px)').matches) st.sel = st.strats[0].id;
     for (const id of [...st.cmp]) if (!st.strats.some((x) => x.id === id)) st.cmp.delete(id);
-    schedule(renderStrategiesView); maybeAutoBt();
+    schedule(renderStrategiesView); maybeAutoBt(); if (st.tab === 'discover') schedule(renderDiscover);
   }, err);
   for (const b of ['paper', 'live']) db.doc('books/' + b).onSnapshot((s) => { st.books[b] = s.exists ? s.data() : null; renderFigs(); schedule(renderStrategiesView); act(); }, err);
   db.collection('tickets').orderBy('ts', 'desc').limit(100).onSnapshot((s) => { st.tickets = s.docs.map((d) => d.data()); renderTickets(); renderFigs(); }, err);
@@ -1141,6 +1211,11 @@ function wireDb() {
   db.collection('fills').orderBy('ts', 'desc').limit(500).onSnapshot((s) => { st.fills = s.docs.map((d) => d.data()); schedule(renderStrategiesView); act(); }, err);
   db.collection('history').orderBy('ts', 'desc').limit(300).onSnapshot((s) => { st.history = s.docs.map((d) => d.data()); if (st.dtab === 'history') schedule(renderDetail); act(); }, err);
   db.doc('signals/latest').onSnapshot((s) => { st.signals = s.exists ? s.data() : null; act(); }, err);
+  const disc = () => { if (st.tab === 'discover') schedule(renderDiscover); updateStamps(); };
+  db.doc('scan/latest').onSnapshot((s) => { if (!st.scanBusy) st.scan = s.exists ? s.data() : null; disc(); }, err);
+  db.doc('scan/prev').onSnapshot((s) => { st.scanPrev = s.exists ? s.data() : null; }, err);
+  db.doc('scan/nlp').onSnapshot((s) => { st.nlp = s.exists ? s.data() : null; }, err);
+  db.collection('scanlog').orderBy('at', 'desc').limit(90).onSnapshot((s) => { st.scanlog = s.docs.map((d) => d.data()); disc(); }, err);
 }
 
 /* ---------- events ---------- */
@@ -1242,6 +1317,7 @@ $('addStrat').addEventListener('click', async () => {
   const doc = pr ? { id, name: pr.name, type: 'rebalance', preset: true, note: pr.note, enabled: false, capital: 20e6, params: { targets: { ...pr.targets }, driftPct: 5, minTradeIDR: 100000 } }
     : pick === 'bench' ? { id, name: 'Benchmark · S&P 500 hold', type: 'rebalance', benchmark: true, enabled: false, capital: 10e6, params: { targets: { 'us:SPY': 1 }, driftPct: 1000, minTradeIDR: 0 } }
     : { id, name: TYPE_LABEL[pick], type: pick, enabled: false, capital: E.TEMPLATES[pick].capital, params: JSON.parse(JSON.stringify(E.TEMPLATES[pick].params)) };
+  if (pick === 'theme') { const th = curDisc(); doc.name = th.name + ' · rotation'; doc.params.theme = th.id; doc.params.symbols = th.keys.slice(); }
   Object.assign(doc, { order: id, createdAt: now, version: 1, versionAt: now });
   await db.doc('strategies/' + id).set(doc);
   logHist('create', doc, doc.benchmark ? 'benchmark' : doc.preset ? 'allocation preset' : '');
@@ -1274,6 +1350,238 @@ $('resetBtn').addEventListener('click', async () => {
 });
 
 
+
+/* ---------- discover: themes ranked by heat ---------- */
+const themes = () => (st.cfg && st.cfg.themes) || E.THEMES;
+const BUZZ_CLS = { quiet: 'dim', normal: '', elevated: 'up', viral: 'up' };
+st.news = {}; st.scan = null; st.scanPrev = null; st.nlp = null; st.scanlog = []; st.scanBusy = false; st.theme = null; st.openRow = null; st.checks = {};
+const symOf = (k) => E.parseKey(k).sym, clsOf = (k) => E.parseKey(k).cls;
+const curDisc = () => { const ts = themes(); return ts.find((t) => t.id === st.theme) || ts[0]; };
+function heatBar(h) {
+  const w = Math.min(100, Math.abs(h) / 2 * 100);
+  return `<span class="hbar ${h >= 0 ? 'pos' : 'neg'}" aria-hidden="true"><i style="width:${w.toFixed(0)}%"></i></span><b class="${h >= 0.5 ? 'up' : h <= -0.5 ? 'dn' : ''}">${h >= 0 ? '+' : ''}${h.toFixed(2)}</b>`;
+}
+function newsCell(r) {
+  if (r.n7 == null) return '<span class="dim">—</span>';
+  const tone = r.bull != null && (r.bull || r.bear) ? `${r.bull ? `<span class="chip up">${r.bull}▲</span>` : ''}${r.bear ? `<span class="chip dn">${r.bear}▼</span>` : ''}` : '';
+  const idx = typeof r.sent === 'number' && !(r.bull || r.bear) && r.idxNote ? `<span class="chip ${r.sent > 0.15 ? 'up' : r.sent < -0.15 ? 'dn' : ''}">${r.sent > 0.15 ? 'positive' : r.sent < -0.15 ? 'negative' : 'mixed'}</span>` : '';
+  return `${r.n7}${tone || idx ? ' ' + tone + idx : ''}`;
+}
+function renderDiscover() {
+  const ts = themes(); if (!st.theme || !ts.some((t) => t.id === st.theme)) st.theme = ts[0] && ts[0].id;
+  $('themeSeg').innerHTML = ts.map((t) => `<button data-v="${esc(t.id)}" aria-pressed="${t.id === st.theme}">${esc(t.name)}</button>`).join('');
+  const sc = st.scan;
+  // heating up, across themes
+  if (!sc) { $('hotList').innerHTML = `<p class="empty">${st.scanBusy ? 'Scanning…' : 'No scan yet. Press Scan now, or wait for the morning cloud run.'}</p>`; $('hotNote').textContent = ''; }
+  else {
+    const hot = (sc.hot || []).filter((h) => ts.some((t) => t.id === h.theme)).slice(0, 14);
+    $('hotNote').textContent = st.scanBusy ? st.scanMsg || 'Scanning…' : `${hot.length} names · ${sc.source === 'page' ? 'scanned here' : 'cloud scan'}${sc.nlpAt ? ' · news read ' + when(sc.nlpAt) : ''}`;
+    $('hotList').innerHTML = hot.length ? `<div class="hots">${hot.map((h) => `<button class="hot" data-th="${esc(h.theme)}" data-k="${esc(h.key)}"><b>${esc(symOf(h.key))}</b> <span class="sm dim">${esc((ts.find((t) => t.id === h.theme) || {}).name || h.theme)}</span><span class="hv up">+${h.heat.toFixed(2)}</span><span class="sm ${h.why === 'rising fast' ? 'warn' : 'dim'}">${esc(h.why)}${h.delta != null && h.why === 'rising fast' ? ' ▲' + h.delta.toFixed(2) : ''}</span></button>`).join('')}</div>` : '<p class="empty">Nothing stands out right now: no name is far above its theme or rising fast.</p>';
+  }
+  // theme table
+  const th = curDisc(), t = sc && sc.themes && sc.themes[th.id];
+  $('themeTitle').textContent = th.name;
+  $('themeCov').textContent = t ? `price ${t.coverage.price}/${t.coverage.of} · news ${t.coverage.news}/${t.coverage.of} · web ${t.coverage.web}/${t.coverage.of}` : sc ? 'not in the last scan' : '';
+  const rows = t ? t.rows.slice() : [];
+  const seen = new Set(rows.map((r) => r.key)); for (const k of th.keys) if (!seen.has(k)) rows.push({ key: k, missing: true });
+  $('heatT').innerHTML = `<thead><tr><th>Name</th><th>Heat</th><th class="c-dl">Change</th><th>1M</th><th class="c-m3">3M</th><th class="c-hi">Off high</th><th class="c-act">Activity</th><th>News 7d</th><th class="c-web">Web &amp; social</th></tr></thead><tbody>${rows.map((r) => {
+    if (r.missing) return `<tr class="miss"><td class="c-nm"><b>${esc(symOf(r.key))}</b> <span class="sm dim">${esc(clsOf(r.key))}</span></td><td colspan="8" class="dim sm">${sc ? 'no data in the last scan' : 'not scanned yet'}</td></tr>`;
+    const open = st.openRow === r.key;
+    return `<tr data-k="${esc(r.key)}" class="${open ? 'on' : ''}"><td class="c-nm"><b>${esc(symOf(r.key))}</b> <span class="sm dim">${esc(clsOf(r.key))}</span>${r.hotWhy ? ` <span class="chip up">${esc(r.hotWhy)}</span>` : ''}<span class="psub">1M ${pc(r.m1)} · 3M ${pc(r.m3)}${r.n7 != null ? ` · ${r.n7} news${r.bull || r.bear ? ` (${r.bull || 0}▲ ${r.bear || 0}▼)` : ''}` : ''}${r.webBuzz ? ' · web ' + esc(r.webBuzz) : ''}${r.delta != null && Math.abs(r.delta) >= 0.05 ? ` · ${r.delta > 0 ? '▲' : '▼'}${Math.abs(r.delta).toFixed(2)}` : ''}</span></td>
+      <td class="c-heat">${heatBar(r.heat)}</td><td class="c-dl">${r.delta == null ? '<span class="dim">—</span>' : `<span class="${r.delta > 0 ? 'up' : r.delta < 0 ? 'dn' : 'dim'}">${r.delta > 0 ? '▲' : r.delta < 0 ? '▼' : ''}${Math.abs(r.delta).toFixed(2)}</span>`}</td>
+      <td class="${cls(r.m1)}">${pc(r.m1)}</td><td class="c-m3 ${cls(r.m3)}">${pc(r.m3)}</td><td class="c-hi">${pc(r.nearHi - 1)}</td>
+      <td class="c-act">${r.act == null ? '—' : `<span class="${r.act > 0.2 ? 'up' : ''}">${pc(Math.exp(r.act) - 1)}</span> <span class="sm dim">${r.actKind === 'volume' ? 'vol' : 'range'}</span>`}</td>
+      <td class="c-news">${newsCell(r)}</td><td class="c-web">${r.webBuzz ? `<span class="chip ${BUZZ_CLS[r.webBuzz] || ''}">${esc(r.webBuzz)}</span>` : '<span class="dim">—</span>'}</td></tr>${open ? detailRow(r) : ''}`;
+  }).join('')}</tbody>`;
+  renderRotCard(th); renderCheckCard(th);
+}
+function detailRow(r) {
+  const heads = (r.heads || []).map((h) => `<li><span class="chip ${/bull|pos/.test(h.s || '') ? 'up' : /bear|neg/.test(h.s || '') ? 'dn' : ''}">${esc(h.s || 'news')}</span> ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.t)}</a>` : esc(h.t)} <span class="sm dim">${esc(h.pub || '')}${h.pub ? ' · ' : ''}${esc(when(h.ts))}</span></li>`).join('');
+  const parts = [['Price', r.price], ['News', r.news], ['Web & social', r.web]].map(([l, v]) => `<span><span class="dim">${l}</span> ${v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2)}</span>`).join('');
+  const baskets = universe().filter((b) => !b.keys.includes(r.key));
+  return `<tr class="xrow"><td colspan="9"><div class="xd">
+    <div class="parts">${parts}<span class="sm dim">· each part is relative to the theme; heat blends them</span></div>
+    ${heads ? `<ul class="heads">${heads}</ul>` : '<p class="sm dim">No Pluang news in the last two weeks.</p>'}
+    ${r.idxNote ? `<p class="sm"><b>Indonesian news read:</b> ${esc(r.idxNote)}</p>` : ''}
+    ${r.webNote ? `<p class="sm"><b>Web &amp; social:</b> ${esc(r.webNote)}${(r.webSources || []).length ? ' · ' + r.webSources.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">source ${i + 1}</a>`).join(' ') : ''}</p>` : ''}
+    <div class="acts" style="justify-content:flex-start">${baskets.length ? `<select id="addBk" aria-label="Basket">${baskets.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select><button data-addbk="${esc(r.key)}">Add to basket</button>` : '<span class="sm dim">In every basket already</span>'}</div>
+  </div></td></tr>`;
+}
+function rotStratFor(id) { return st.strats.find((s) => s.type === 'theme' && s.params && s.params.theme === id); }
+function renderRotCard(th) {
+  const s = rotStratFor(th.id), el = $('rotCard');
+  if (!s) { el.innerHTML = `<div class="hd"><h3>Paper rotation</h3></div><div class="bd"><p class="sm">No strategy trades this theme yet. A rotation holds its three hottest names on paper and re-ranks weekly, so you can see whether heat pays.</p><div class="acts" style="justify-content:flex-start"><button class="pri" data-mkrot="${esc(th.id)}">Create paper rotation</button></div></div>`; return; }
+  const r = btRes(s.id), p = paperRes(s.id), ew = eqwRes(th);
+  const line = (l, v, sub) => `<div class="kv"><span class="dim">${l}</span><b class="${cls(v)}">${v == null ? '—' : pc(v)}</b>${sub ? `<span class="sm dim">${sub}</span>` : ''}</div>`;
+  el.innerHTML = `<div class="hd"><h3>Paper rotation</h3><button class="ghost" data-open="${esc(s.id)}">Open</button></div><div class="bd">
+    <p class="sm" style="margin-top:0"><b>${esc(s.name)}</b> · ${s.enabled ? 'active' : 'paused'} · top ${esc(s.params.topK)} of ${th.keys.length}, re-ranked ${esc(s.params.every || 'weekly')}</p>
+    ${line('Paper since start', p && p.ret)}
+    ${line(`${st.bt ? st.bt.months : st.btPeriod}M backtest`, r && r.all && r.all.ret, r && r.all ? 'DD ' + pc(r.all.maxDD) : st.btBusy || !st.bt ? 'loading…' : '')}
+    ${line('Holding the whole theme', ew && ew.all && ew.all.ret, ew && ew.all ? 'DD ' + pc(ew.all.maxDD) : '')}
+    <p class="cap">Backtests use price heat only: news and web scores have no history yet, so they start counting from today’s scans.</p></div>`;
+}
+function eqwRes(th) {
+  if (!st.bt) return null;
+  const s = { id: 'eqw-' + th.id, name: 'Equal-weight ' + th.name, type: 'rebalance', enabled: true, capital: 15e6, params: { targets: Object.fromEntries(th.keys.map((k) => [k, 1 / th.keys.length])), driftPct: 1000, minTradeIDR: 0 } };
+  const r = btOne(s); return r && !r.pending ? r : null;
+}
+function renderCheckCard(th) {
+  const el = $('checkCard'), have = th.keys.filter((k) => st.hist[k] && st.hist[k].dates.length > 100).length;
+  let html = `<div class="hd"><h3>Does heat pick winners?</h3></div><div class="bd">`;
+  if (have < th.keys.length * 0.8) html += `<p class="sm">Checks the past year: every week, did this theme’s three hottest names beat the theme over the next five sessions?</p><div class="acts" style="justify-content:flex-start"><button data-check="${esc(th.id)}" ${st.checkBusy ? 'disabled' : ''}>${st.checkBusy ? 'Loading history…' : 'Run the check'}</button></div>`;
+  else {
+    const c = st.checks[th.id] = st.checks[th.id] || E.heatCheck(st.hist, th.keys);
+    if (!c.n) html += '<p class="sm dim">Not enough history to check.</p>';
+    else html += `<div class="kv"><span class="dim">Top 3 by price heat</span><b class="${cls(c.topAvg)}">${pc(c.topAvg)}</b><span class="sm dim">per 5 sessions</span></div>
+      <div class="kv"><span class="dim">Whole theme</span><b class="${cls(c.allAvg)}">${pc(c.allAvg)}</b></div>
+      <div class="kv"><span class="dim">Edge</span><b class="${cls(c.spread)}">${(c.spread * 100 >= 0 ? '+' : '') + (c.spread * 100).toFixed(2)} pts</b><span class="sm dim">beat the theme ${(c.hit * 100).toFixed(0)}% of ${c.n} weeks · t ${c.t != null ? c.t.toFixed(2) : '—'}</span></div>
+      <p class="sm ${c.t != null && c.t >= 2 ? 'up' : 'dim'}" style="margin:6px 0 0">${c.t == null ? '' : c.t >= 2 ? 'A steady edge so far: unlikely to be luck alone.' : c.spread > 0 ? 'Leans the right way, but too noisy to call it an edge yet (t under 2).' : 'No edge: the hottest names did not beat the theme.'}</p>`;
+    const logs = st.scanlog.filter((l) => l.t && l.t[th.id]).map((l) => ({ date: jDate(l.at), order: Object.entries(l.t[th.id]).sort((a, b) => b[1][0] - a[1][0]).map(([k]) => k) }));
+    const fc = E.forwardCheck(logs, st.hist);
+    html += `<p class="cap">Full heat, news and web included: ${st.scanlog.length} daily scan${st.scanlog.length === 1 ? '' : 's'} logged${fc.n >= 4 ? `, top 3 ${(fc.spread * 100 >= 0 ? '+' : '') + (fc.spread * 100).toFixed(2)} pts vs theme over ${fc.n} checks` : '. Its own check starts once a few weeks of scans have five sessions of follow-up'}.</p>`;
+  }
+  el.innerHTML = html + '</div>';
+}
+async function runCheck(id) {
+  const th = themes().find((t) => t.id === id); if (!th || !mcp) return;
+  st.checkBusy = true; renderDiscover();
+  try { await loadHist(th.keys, isoAgo(420)); delete st.checks[id]; } finally { st.checkBusy = false; renderDiscover(); }
+}
+const isoAgo = (days) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+async function scanNow() {
+  if (st.scanBusy || !mcp) return;
+  st.scanBusy = true; updateStamps(); renderDiscover();
+  const ts = themes(), keys = [...new Set(ts.flatMap((t) => t.keys))];
+  const msg = (m) => { st.scanMsg = m; $('hotNote').textContent = m; };
+  try {
+    msg(`Loading price history for ${keys.length} names…`);
+    await loadHist(keys, isoAgo(420));
+    let n = 0;
+    await pool(keys.map((k) => async () => {
+      const { cls, sym } = E.parseKey(k);
+      try { const p = await call(TOOLS.news[cls], { symbol: sym, limit: cls === 'idx' ? 20 : 50 }, { cache: { staleTime: 30 * 60e3 } }); st.news[k] = (p && p.data) || []; }
+      catch (e) { /* no news is not an error */ }
+      msg(`Reading Pluang news… ${++n} of ${keys.length}`);
+    }), 4);
+    const nlp = st.nlp && Date.now() - Date.parse(st.nlp.at || 0) < 36 * 3600e3 ? st.nlp : null;
+    const old = st.scan && Date.now() - Date.parse(st.scan.generatedAt) > 12 * 3600e3;
+    const prev = old ? st.scan : st.scanPrev;
+    const scan = E.scanThemes({ themes: ts, series: st.hist, news: st.news, nlp, prev, now: new Date().toISOString() });
+    scan.source = 'page';
+    if (db) {
+      if (old) await db.doc('scan/prev').set(st.scan);
+      await db.doc('scan/latest').set(scan);
+      await db.doc('scanlog/' + jDate(scan.generatedAt)).set(E.scanLog(scan));
+    }
+    st.scan = scan; st.checks = {};
+    toast(`Scanned ${keys.length} names${nlp ? '' : ' · Indonesian news and web reads come from the morning cloud run'}`);
+  } catch (e) { toast('Scan failed: ' + errMsg(e)); }
+  finally { st.scanBusy = false; st.scanMsg = ''; updateStamps(); renderDiscover(); }
+}
+async function createRotation(id) {
+  const th = themes().find((t) => t.id === id); if (!th || !db) return;
+  const sid = 't-' + id + '-' + Date.now().toString(36).slice(-4), now = new Date().toISOString();
+  const doc = { id: sid, name: th.name + ' · rotation', type: 'theme', enabled: true, capital: 15e6, order: sid, createdAt: now, version: 1, versionAt: now,
+    params: { ...JSON.parse(JSON.stringify(E.TEMPLATES.theme.params)), theme: th.id, symbols: th.keys.slice() } };
+  await db.doc('strategies/' + sid).set(doc); logHist('create', doc, 'theme rotation for ' + th.name);
+  toast('Paper rotation created — the next run buys its top names');
+}
+
+/* ---------- list editor: baskets and themes ---------- */
+const CLS_OF = { us_stocks: 'us', indo_stocks: 'idx', crypto: 'cx' };
+let LE = null;
+function openListEditor(o) {
+  LE = { ...o, keys: o.keys.slice() };
+  $('listT').textContent = o.title; $('listName').value = o.name || ''; $('listQ').value = ''; $('listRes').innerHTML = ''; $('listErr').textContent = '';
+  $('listDel').hidden = !o.onDelete; $('listCap').textContent = o.cap ? `Up to ${o.cap} names. ${o.hint || ''}` : o.hint || '';
+  renderListKeys(); $('listDlg').showModal(); setTimeout(() => $('listName').focus(), 30);
+}
+function renderListKeys() {
+  $('listKeys').innerHTML = LE.keys.length ? LE.keys.map((k) => `<span class="kchip"><b>${esc(symOf(k))}</b> <i>${esc(clsOf(k))}</i><button type="button" data-rm="${esc(k)}" aria-label="Remove ${esc(symOf(k))}">×</button></span>`).join('') : '<span class="sm dim">No names yet — search below.</span>';
+}
+let searchT = 0;
+$('listQ').addEventListener('input', () => {
+  clearTimeout(searchT); const q = $('listQ').value.trim();
+  if (q.length < 2) { $('listRes').innerHTML = ''; return; }
+  searchT = setTimeout(async () => {
+    $('listRes').innerHTML = '<p class="sm dim">Searching Pluang…</p>';
+    try {
+      const p = await call('search_assets', { query: q, limit: 12 }, { cache: { staleTime: 3600e3 } });
+      const rows = ((p && p.data) || []).filter((r) => CLS_OF[r.assetClass]);
+      if ($('listQ').value.trim() !== q) return;
+      $('listRes').innerHTML = rows.length ? rows.map((r) => { const k = CLS_OF[r.assetClass] + ':' + r.symbol, has = LE.keys.includes(k);
+        return `<button type="button" class="res" data-add="${esc(k)}" ${has ? 'disabled' : ''}><b>${esc(r.symbol)}</b> <span class="sm dim">${esc({ us: 'US', idx: 'IDX', cx: 'crypto' }[CLS_OF[r.assetClass]])}</span> <span class="sm">${esc(r.name || '')}</span><span class="sm ${has ? 'dim' : 'up'}" style="margin-left:auto">${has ? 'added' : 'Add'}</span></button>`; }).join('')
+        + (p && p.needsConfirmation ? '<p class="sm warn">This ticker exists in more than one market: pick the right one.</p>' : '') : '<p class="sm dim">Nothing on Pluang matches.</p>';
+    } catch (e) { $('listRes').innerHTML = `<p class="sm warn">Search failed: ${esc(errMsg(e))}</p>`; }
+  }, 350);
+});
+$('listDlg').addEventListener('click', async (e) => {
+  const rm = e.target.closest('[data-rm]'); if (rm) { LE.keys = LE.keys.filter((k) => k !== rm.dataset.rm); renderListKeys(); return; }
+  const ad = e.target.closest('[data-add]');
+  if (ad) { if (LE.cap && LE.keys.length >= LE.cap) { $('listErr').textContent = `Up to ${LE.cap} names.`; return; } LE.keys.push(ad.dataset.add); ad.disabled = true; ad.lastElementChild.textContent = 'added'; renderListKeys(); return; }
+  if (e.target.id === 'listSave') {
+    const name = $('listName').value.trim();
+    if (!name) { $('listErr').textContent = 'Give it a name.'; return; }
+    if (LE.keys.length < (LE.min || 1)) { $('listErr').textContent = `Add at least ${LE.min || 1} name${(LE.min || 1) > 1 ? 's' : ''}.`; return; }
+    e.target.disabled = true;
+    try { await LE.onSave(name, LE.keys); $('listDlg').close(); } catch (er) { $('listErr').textContent = 'Save failed: ' + errMsg(er); } finally { e.target.disabled = false; }
+  }
+  if (e.target.id === 'listDel' && LE.onDelete) { $('listDlg').close(); await LE.onDelete(); }
+});
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'list';
+function editBasket(id) {
+  const u = universe(), b = u.find((x) => x.id === id);
+  openListEditor({ title: b ? 'Edit basket' : 'New basket', name: b ? b.name : '', keys: b ? b.keys : [], cap: 25, hint: 'US stocks, IDX stocks and crypto can share a basket.',
+    onSave: async (name, keys) => {
+      const nb = { id: b ? b.id : slug(name) + '-' + Date.now().toString(36).slice(-3), name, keys };
+      const next = b ? u.map((x) => (x.id === b.id ? nb : x)) : u.concat([nb]);
+      await db.doc('cfg/main').update({ universe: next }); logHist('mode', null, `${b ? 'Edited' : 'Added'} basket ${name}`);
+      const miss = keys.filter((k) => !st.prices[k]); if (miss.length) { loadPrices(miss).then(() => schedule(renderMarkets)); loadOhlc(miss).then(() => schedule(renderMarkets)); }
+    },
+    onDelete: b && u.length > 1 ? async () => { if (await ask(`Delete the basket “${b.name}”?`, '<p>Strategies keep their own symbols; only the Markets view changes.</p>', 'Delete')) { await db.doc('cfg/main').update({ universe: u.filter((x) => x.id !== b.id) }); logHist('mode', null, 'Deleted basket ' + b.name); } } : null });
+}
+function editTheme(id) {
+  const ts = themes(), t = ts.find((x) => x.id === id);
+  openListEditor({ title: t ? 'Edit theme' : 'New theme', name: t ? t.name : '', keys: t ? t.keys : [], cap: 30, min: 5, hint: 'Heat compares names within a theme, so it needs at least 5. Each name costs a little scan time.',
+    onSave: async (name, keys) => {
+      const nt = { id: t ? t.id : slug(name), name, keys };
+      if (!t && ts.some((x) => x.id === nt.id)) nt.id += '-' + Date.now().toString(36).slice(-3);
+      const next = t ? ts.map((x) => (x.id === t.id ? nt : x)) : ts.concat([nt]);
+      await db.doc('cfg/main').update({ themes: next });
+      for (const s of st.strats.filter((x) => x.type === 'theme' && x.params.theme === nt.id)) {
+        const ns = { ...s, params: { ...s.params, symbols: keys.slice() }, version: (s.version || 1) + 1, updatedAt: new Date().toISOString() }; ns.versionAt = ns.updatedAt;
+        await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, `theme ${name} now has ${keys.length} names`);
+      }
+      logHist('mode', null, `${t ? 'Edited' : 'Added'} theme ${name}`); st.theme = nt.id; st.checks = {};
+      toast(t ? 'Theme saved — the next scan ranks the new names' : 'Theme added — press Scan now to rank it');
+    },
+    onDelete: t && ts.length > 1 ? async () => {
+      if (rotStratFor(t.id)) return toast('Delete or retarget its rotation strategy first');
+      if (await ask(`Delete the theme “${t.name}”?`, '<p>It stops being scanned. Past scans keep it in their log.</p>', 'Delete')) { await db.doc('cfg/main').update({ themes: ts.filter((x) => x.id !== t.id) }); logHist('mode', null, 'Deleted theme ' + t.name); }
+    } : null });
+}
+
+/* events */
+$('scanBtn').addEventListener('click', scanNow);
+$('themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.theme = b.dataset.v; st.openRow = null; renderDiscover(); });
+$('editTheme').addEventListener('click', () => { if (!db) return toast('Database not connected'); editTheme(curDisc().id); });
+$('newTheme').addEventListener('click', () => { if (!db) return toast('Database not connected'); editTheme(null); });
+$('hotList').addEventListener('click', (e) => { const b = e.target.closest('.hot'); if (!b) return; st.theme = b.dataset.th; st.openRow = b.dataset.k; renderDiscover(); const r = $('heatT').querySelector(`tr[data-k="${CSS.escape(b.dataset.k)}"]`); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+$('heatT').addEventListener('click', async (e) => {
+  const ab = e.target.closest('[data-addbk]');
+  if (ab) { const bid = $('addBk').value, u = universe(), k = ab.dataset.addbk; await db.doc('cfg/main').update({ universe: u.map((b) => (b.id === bid ? { ...b, keys: b.keys.concat([k]) } : b)) }); toast(`${symOf(k)} added to ${(u.find((b) => b.id === bid) || {}).name}`); loadPrices([k]).then(() => schedule(renderMarkets)); return; }
+  if (e.target.closest('a, select, button, .xrow, th')) return;
+  const tr = e.target.closest('tr[data-k]'); if (!tr) return;
+  st.openRow = st.openRow === tr.dataset.k ? null : tr.dataset.k; renderDiscover();
+});
+$('discover').addEventListener('click', (e) => {
+  const mk = e.target.closest('[data-mkrot]'); if (mk) return createRotation(mk.dataset.mkrot);
+  const op = e.target.closest('[data-open]'); if (op) { st.sel = op.dataset.open; st.dtab = 'overview'; st.showCmp = false; st.sheet = narrow(); location.hash = '#strategies'; return; }
+  const ck = e.target.closest('[data-check]'); if (ck) return runCheck(ck.dataset.check);
+});
+$('mkTables').addEventListener('click', (e) => { const b = e.target.closest('[data-editbk]'); if (b) { if (!db) return toast('Database not connected'); editBasket(b.dataset.editbk); } });
+$('newBasket').addEventListener('click', () => { if (!db) return toast('Database not connected'); editBasket(null); });
+
 /* ---------- glossary: tap a header or title to see what it means ---------- */
 const BT = () => `Replays these rules over the past ${st.bt ? st.bt.months : st.btPeriod} months of real daily prices, with fees, as if the strategy had been running. A record of the past, not a forecast.`;
 const GL = [
@@ -1299,6 +1607,7 @@ const GL = [
   [/^trend following$/i, 'Trend following', 'Owns an asset while it is trending up (price above a fast average, fast above slow) and sells when the trend breaks.'],
   [/^mean reversion$/i, 'Mean reversion', 'Buys after sharp drops (low RSI) betting on a bounce, sells on recovery, a stop-loss or a take-profit.'],
   [/^dca schedule$/i, 'DCA schedule', 'Dollar-cost averaging: buys fixed amounts on a schedule regardless of price, smoothing out entry timing.'],
+  [/^theme rotation$/i, 'Theme rotation', 'Holds the hottest few names of a Discover theme and re-ranks them weekly, so you can see whether heat pays. Backtests use the price part of heat only.'],
   [/^ml model$/i, 'ML model', 'Holds the assets a trained model expects to do best over the next few days, ranked by risk-adjusted forecast.'],
   [/^allocation( preset)?$/i, 'Allocation preset', 'A well-known portfolio recipe (60/40, All Weather and so on), held at fixed weights. Useful as a benchmark.'],
   [/^v\d+$/, 'Version', 'Each saved change to the rules bumps the version, so the history shows what changed and when.'],
@@ -1312,6 +1621,17 @@ const GL = [
   [/^rsi 12$/i, 'RSI 12', 'Relative Strength Index over 12 sessions, from 0 to 100. Below 30 means it fell hard (oversold), above 70 means it rose hard (overbought).'],
   [/^sma 50 \/ 200$/i, 'SMA 50 / 200', 'Whether the price is above (▲) or below (▼) its 50- and 200-day simple moving averages. Above both is the classic uptrend.'],
   [/^markets$/i, 'Markets', 'Prices and signals for everything the strategies can trade, grouped into baskets.'],
+  // discover
+  [/^discover$/i, 'Discover', 'Themes of candidates beyond your baskets, ranked by heat. Edit a theme to add any Pluang ticker.'],
+  [/^heat$/i, 'Heat', 'How a name compares with the rest of its theme right now. 0 is the theme average, +1 is well above it. It blends price momentum and activity (60%), Pluang news sentiment and buzz (30%) and the cloud run’s web and social read (10%); missing parts are left out.'],
+  [/^change$/i, 'Change', 'Heat now minus heat in the previous day’s scan. A fast rise flags a name as heating up even before it tops its theme.'],
+  [/^off high$/i, 'Off high', 'How far the price sits below its highest close of the past year. Near 0% means it is at or close to a new high.'],
+  [/^activity$/i, 'Activity', 'Trading over the last 5 days against the 20 before: share volume for IDX and crypto, daily price range for US stocks (Pluang’s US candles carry no volume).'],
+  [/^news 7d$/i, 'News, 7 days', 'Articles in Pluang’s feed over the last week, with Pluang’s bullish ▲ and bearish ▼ counts for US names. Indonesian articles carry no sentiment, so the morning cloud run reads and scores them.'],
+  [/^web & social$/i, 'Web & social', 'The morning cloud run searches news sites and public posts for the top names and rates the buzz: quiet, normal, elevated or viral. Best effort: it can miss things and has no direct feed from X or Reddit.'],
+  [/^heating up$/i, 'Heating up', 'Names at heat 1 or more, or whose heat jumped by at least 0.5 since the previous scan. A lead to look into, not a buy signal on its own.'],
+  [/^paper rotation$/i, 'Paper rotation', 'A theme rotation strategy trading this theme on paper. Compare it with holding the whole theme to judge whether picking by heat helps.'],
+  [/^does heat pick winners\?$/i, 'Does heat pick winners?', 'Every week over the past year, the three names with the highest price heat are compared with the theme over the next five sessions. The t-value measures how steady that edge is: 2 or more is the usual bar for “probably not luck”.'],
   // live
   [/^live$/i, 'Live', 'In live mode, runs write order tickets instead of paper fills. You place each ticket yourself in the Pluang app, then mark it executed here.'],
   [/^order tickets$/i, 'Order tickets', 'Orders the live runs want placed. Nothing is sent to Pluang: you place each one in the app, then mark it executed or dismiss it.'],
@@ -1388,6 +1708,7 @@ function describeStrategy(s) {
   if (s.type === 'trend') return `Splits ${cap} equally across ${list(p.symbols)}. Owns each one while its price is above the ${String(p.fast).replace('_', ' ')} and that is above the ${String(p.slow).replace('_', ' ')}, and sells when this breaks.`;
   if (s.type === 'meanrev') return `Splits ${cap} across ${list(p.symbols)}. Buys a ${p.slicePct}% slice when ${String(p.rsiKey).replace('_', ' ')} drops to ${p.buyBelow} or lower, adds more while it stays low (up to its equal share), and sells when it reaches ${p.sellAbove}, gains ${p.takeProfitPct}%, or loses ${p.stopLossPct}%.`;
   if (s.type === 'model') return `Ranks ${list(p.symbols)} by the ${E.MODELS[p.model] || p.model} forecast (adjusted for each asset’s volatility). Holds the top ${p.topK} equally from ${cap}, only when the forecast is at least ${p.minEdgePct}%, and keeps a holding while it stays in the top ${p.keepTop}.`;
+  if (s.type === 'theme') { const th = themes().find((t) => t.id === p.theme); return `Ranks the ${(th ? th.name : p.theme)} theme (${(p.symbols || []).length} names) by heat ${p.every === 'daily' ? 'every day' : 'once a week'} and holds the top ${p.topK} equally from ${cap}, buying only at heat ${p.minHeat} or more. Keeps a holding while it stays in the top ${p.keepTop}; between re-ranks it sells only if heat turns clearly negative.`; }
   if (s.type === 'dca') {
     const when = p.every === 'daily' ? 'every day' : p.every === 'weekly' ? `every ${['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][p.weekday || 1]}` : `on day ${p.dom || 1} of each month`;
     return `Buys ${(p.legs || []).map((l) => `${rpS(l.amountIDR || 0)} of ${sym(l.key)}`).join(' and ')} ${when}, whatever the price, until its ${cap} runs out.`;
@@ -1474,7 +1795,8 @@ function updateStamps() {
   for (const el of document.querySelectorAll('[data-stamp]')) {
     const id = el.dataset.stamp;
     let k, t;
-    if (id === 'acct') [k, t] = st.acctBusy ? ['busy', 'loading…'] : st.acctAt ? [Date.now() - st.acctAt > 4 * 3600e3 ? 'stale' : Date.now() - st.acctAt > 3600e3 ? 'aging' : 'fresh', ago(st.acctAt)] : ['none', 'not loaded'];
+    if (id === 'scan') { const at = st.scan && Date.parse(st.scan.generatedAt); [k, t] = st.scanBusy ? ['busy', 'scanning…'] : at ? [Date.now() - at > 26 * 3600e3 ? 'stale' : Date.now() - at > 12 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'scanned')] : ['none', 'not scanned']; }
+    else if (id === 'acct') [k, t] = st.acctBusy ? ['busy', 'loading…'] : st.acctAt ? [Date.now() - st.acctAt > 4 * 3600e3 ? 'stale' : Date.now() - st.acctAt > 3600e3 ? 'aging' : 'fresh', ago(st.acctAt)] : ['none', 'not loaded'];
     else if (id === 'all') [k, t] = stampFor([...new Set(universe().flatMap((b) => b.keys))], st.techBusy.has('all'));
     else { const b = universe().find((x) => x.id === id); if (!b) continue; [k, t] = stampFor(b.keys, st.techBusy.has(id) || st.techBusy.has('all')); }
     const cl = 'stamp ' + k;

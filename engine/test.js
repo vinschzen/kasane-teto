@@ -82,3 +82,34 @@ console.log(`ok — ${r.orders.length} paper orders, equity Rp${Math.round(eq).t
   assert.strictEqual(b.snapshot.byStrat.m1.funded, 10e6, 'snapshot carries funded capital');
 }
 console.log('ok — model strategy');
+
+// 8. heat + theme rotation: rising names rank above falling ones; re-ranks once per ISO week
+{
+  const mkSer = (drift, n = 300, v = true) => { const dates = [], close = [], high = [], low = [], vol = []; let p = 100;
+    for (let i = 0; i < n; i++) { p *= 1 + drift + 0.004 * Math.sin(i * 1.7); dates.push(new Date(Date.UTC(2026, 0, 1) + i * 864e5).toISOString().slice(0, 10)); close.push(p); high.push(p * 1.01); low.push(p * 0.99); vol.push(1e6 * (i > n - 6 && drift > 0 ? 3 : 1)); }
+    return { dates, close, high, low, vol: v ? vol : undefined }; };
+  const series = { 'us:UP1': mkSer(0.004), 'us:UP2': mkSer(0.003), 'us:FLAT': mkSer(0), 'us:DN1': mkSer(-0.002), 'us:DN2': mkSer(-0.003) };
+  assert.strictEqual(E.heatFeatures({ close: [1, 2, 3] }), null, 'short series has no features');
+  const theme = { id: 't1', name: 'test', keys: Object.keys(series) };
+  const now = '2026-10-27T05:00:00Z';
+  const news = { 'us:UP1': [{ title: 'x', timeStamp: '3 hours ago', sentiment: 'Bullish' }, { title: 'y', timeStamp: '1 day ago', sentiment: 'Bullish' }], 'us:DN1': [{ title: 'z', timeStamp: '2 days ago', sentiment: 'Bearish' }] };
+  const scan = E.scanThemes({ themes: [theme], series, news, now, nlp: { web: { 'us:FLAT': { sent: 0.8, buzz: 'viral', note: 'test' } } } });
+  const rows = scan.themes.t1.rows;
+  assert.strictEqual(rows[0].key, 'us:UP1', 'strongest riser ranks first');
+  assert.ok(rows.findIndex((r) => r.key === 'us:DN2') > rows.findIndex((r) => r.key === 'us:UP2'), 'fallers rank below risers');
+  assert.ok(rows.find((r) => r.key === 'us:FLAT').web > 1, 'web buzz counted');
+  assert.strictEqual(scan.themes.t1.coverage.news, 2);
+  const scan2 = E.scanThemes({ themes: [theme], series, news, now, prev: scan });
+  assert.strictEqual(scan2.themes.t1.rows[0].delta != null, true, 'delta vs previous scan');
+  const ts = [{ id: 'th', name: 'rot', type: 'theme', enabled: true, capital: 9e6, params: { theme: 't1', topK: 2, keepTop: 3, minHeat: 0, every: 'weekly', symbols: theme.keys } }];
+  assert.deepStrictEqual(E.requiredData(ts, []).heat, ['t1']);
+  const mk = {}; for (const [k, s] of Object.entries(series)) mk[k] = { price: s.close.at(-1) };
+  E.mergeHeat(mk, scan);
+  const a = E.run({ now, mode: 'paper', fx: 16000, strategies: ts, book: null, market: mk });
+  assert.deepStrictEqual(a.orders.filter((o) => o.side === 'BUY').map((o) => o.key).sort(), [rows[0].key, rows[1].key].sort(), 'buys the top 2');
+  const b = E.run({ now: '2026-10-28T05:00:00Z', mode: 'paper', fx: 16000, strategies: ts, book: a.book, market: mk });
+  assert.strictEqual(b.orders.length, 0, 'no re-rank mid-week');
+  const bt = E.backtest({ series, strategies: ts, start: '2026-07-01', end: '2026-10-27', fx: 16000 });
+  assert.ok(bt.results.th.all.ret > 0, 'rotation into risers makes money on synthetic trends');
+}
+console.log('ok — heat scan + theme rotation');

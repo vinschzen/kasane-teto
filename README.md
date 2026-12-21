@@ -67,3 +67,12 @@ IDX orders are whole lots of 100 shares; US is fractional to 4 dp; crypto to 8 d
 
 Config, strategies, books, fills, tickets, runs and equity snapshots live in the dashboard's private store,
 not in this repo.
+
+## Discover: themes and heat
+`engine.js` holds four starter themes (`THEMES`: big tech/AI & chips, oil/gas & energy, up-and-coming growth, IDX beyond
+blue chips), editable from the page. A scan (`scanThemes`, or `node engine/run.js scan <dir>`) ranks each theme's names
+by **heat**: a within-theme z-score blending price momentum, distance from the 52-week high and activity (volume for
+IDX/crypto, range for US) at 60%, Pluang news sentiment and buzz at 30%, and the cloud run's web/social read at 10%.
+The morning cloud run scores Indonesian articles and searches the web for the top names (`runner/RUNNER.md`, step 3b).
+`theme` strategies rotate into each theme's top names weekly; their backtests use the price part only, because news
+scores have no history yet. `heatCheck` and `forwardCheck` test whether heat picked winners.

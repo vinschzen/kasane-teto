@@ -6,10 +6,18 @@
  *   node engine/run.js market  <dir> [out.json]        -> build market map from raw tool payload files in <dir>
  *   node engine/run.js run     <input.json> [out.json] -> evaluate strategies, print result
  *   node engine/run.js backtest <bt.json> [out.json]     -> replay strategies over history
+ *   node engine/run.js scan    <dir> [out.json]        -> discovery scan: heat per theme candidate
+ *   node engine/run.js scanlog <scan.json> [out]       -> compact daily log line for scanlog/<date>
+ *   node engine/run.js slim    <scan.json> [out]       -> smaller scan (1 headline each) if a db write is too large
+ *   node engine/run.js themes  [out]                   -> the default discovery themes
+ *        <dir>: ohlc-<cls>-<SYM>.json (daily, ~400 days), news-<cls>-<SYM>.json (raw Pluang news),
+ *               themes.json (optional, else engine THEMES), nlp.json (optional: {at, idx:{key:{score,note}},
+ *               web:{key:{sent,buzz,note,sources}}}), prev-scan.json (optional, for the change since last scan)
  *        bt.json: { ohlcDir, strategies, start, end, fx, fees, ml (path to predictor output, optional) }
  *
  * state.json : { strategies:[...], books:[paperBook, liveBook] }
- * <dir> files: prices-us.json, prices-idx.json, prices-cx.json, tech-<cls>-<SYM>.json, ml.json (optional)
+ * <dir> files: prices-us.json, prices-idx.json, prices-cx.json, tech-<cls>-<SYM>.json, ml.json (optional),
+ *              scan.json (optional: the latest discovery scan, gives theme strategies their heat)
  *              (each = the raw JSON a Pluang price/technicals tool returned)
  * input.json : { now, mode, fx, fees, strategies, book, market }
  */
@@ -55,6 +63,8 @@ function market(dir) {
   }
   const mlf = path.join(dir, 'ml.json');
   if (fs.existsSync(mlf)) E.mergeSignals(m, read(mlf));
+  const scf = path.join(dir, 'scan.json');
+  if (fs.existsSync(scf)) E.mergeHeat(m, read(scf));
   if (missing.length) m._missing = missing;
   return m;
 }
@@ -70,9 +80,11 @@ function loadSeries(dir) {
     const m = /^ohlc-(us|idx|cx)-(.+)\.json$/.exec(f); if (!m) continue;
     const rows = (read(path.join(dir, f)).data || []).filter((r) => r.c > 0);
     const byDate = new Map();
-    for (const r of rows) byDate.set(new Date(Date.parse(r.st) + 7 * 3600e3).toISOString().slice(0, 10), r.c);
-    const dates = [...byDate.keys()].sort();
-    series[`${m[1]}:${m[2]}`] = { dates, close: dates.map((d) => byDate.get(d)) };
+    for (const r of rows) byDate.set(new Date(Date.parse(r.st) + 7 * 3600e3).toISOString().slice(0, 10), r);
+    const dates = [...byDate.keys()].sort(), col = (f) => dates.map((d) => (byDate.get(d)[f] ?? null));
+    const ser = { dates, close: col('c'), high: col('h'), low: col('l') };
+    if (rows.some((r) => r.v != null)) ser.vol = col('v');
+    series[`${m[1]}:${m[2]}`] = ser;
   }
   return series;
 }
@@ -83,12 +95,27 @@ function backtest(file) {
   return E.backtest({ ...bt, series: loadSeries(bt.ohlcDir), mlHistory: ml });
 }
 
+function scan(dir) {
+  const opt = (f) => (fs.existsSync(path.join(dir, f)) ? read(path.join(dir, f)) : null);
+  const news = {};
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^news-(us|idx|cx)-(.+)\.json$/.exec(f); if (!m) continue;
+    const p = read(path.join(dir, f)); news[`${m[1]}:${m[2]}`] = Array.isArray(p) ? p : p.data || [];
+  }
+  const themes = opt('themes.json') || E.THEMES;
+  return E.scanThemes({ themes: Array.isArray(themes) ? themes : themes.themes, series: loadSeries(dir), news, nlp: opt('nlp.json'), prev: opt('prev-scan.json') });
+}
+
 try {
   if (cmd === 'needs') out(needs(a));
+  else if (cmd === 'scanlog') out(E.scanLog(read(a)), b);
+  else if (cmd === 'slim') { const sc = read(a); for (const t of Object.values(sc.themes)) for (const r of t.rows) { r.heads = (r.heads || []).slice(0, 1).map((h) => ({ ...h, t: h.t.slice(0, 100) })); r.webSources = r.webSources ? r.webSources.slice(0, 1) : null; } fs.writeFileSync(b || a, JSON.stringify(sc)); console.log('slimmed', JSON.stringify(sc).length, 'bytes'); }
+  else if (cmd === 'themes') out(E.THEMES, b);
+  else if (cmd === 'scan') { const r = scan(a); fs.writeFileSync(b || 'scan.json', JSON.stringify(r)); console.log(JSON.stringify({ generatedAt: r.generatedAt, hot: r.hot.slice(0, 10), coverage: Object.fromEntries(Object.entries(r.themes).map(([k, t]) => [k, t.coverage])) }, null, 1)); }
   else if (cmd === 'market') out(market(a), b);
   else if (cmd === 'run') out(run(a), b);
   else if (cmd === 'backtest') { const r = backtest(a); if (b) fs.writeFileSync(b, JSON.stringify(r)); else out(r); }
-  else { console.error('usage: run.js needs|market|run|backtest <file|dir> [out]'); process.exit(2); }
+  else { console.error('usage: run.js needs|market|run|backtest|scan|scanlog|slim|themes <file|dir> [out]'); process.exit(2); }
 } catch (e) {
   console.error('error:', e.message);
   process.exit(1);
