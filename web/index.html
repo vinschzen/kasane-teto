@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>kasane-teto</title>
-<meta name="claude:search" content="A personal portfolio dashboard that watches US index ETFs, IDX blue chips, sector baskets and crypto side by side. You tune allocation, trend, mean-reversion and DCA strategies, run them against a paper book, or switch to live mode where they write order tickets to execute by hand. Dark-academia look: walnut and parchment, Garamond type, ochre, rust and olive accents, a light/dark toggle, ruled tables with numbered captions, and a bottom tab bar on phones.">
+<meta name="claude:search" content="A personal portfolio dashboard that watches US index ETFs, IDX blue chips, sector baskets and crypto side by side. You tune allocation, trend, mean-reversion and DCA strategies, run them against a paper book, or switch to live mode where they write order tickets to execute by hand. One ranked table of strategies with a detail panel for charts against a benchmark, rules with live backtests, trades and history; tick several to compare. Dark-academia look with a light/dark toggle and a bottom tab bar on phones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <script>{let t=null;try{t=localStorage.getItem('kt-theme')}catch(e){}const h=document.documentElement,host=h.dataset.theme;h.classList.add('kt-'+(t||(host==='light'||host==='dark'?host:'dark')))}</script>
@@ -42,314 +42,248 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--grp2
  .stack td.empty{padding-inline-start:0}.stack td.empty::before{content:none}
 }
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-
 <style>
-header{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:.5px solid var(--sep);padding-top:env(safe-area-inset-top)}
-header .wrap{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding-block:8px}
-.brand{font-family:var(--disp);font-size:23px;font-weight:600;font-style:italic;margin-right:auto}
-.seg{display:inline-flex;background:var(--grp2);border-radius:10px;padding:2px;gap:2px}
-.seg button{background:none;box-shadow:none;border-radius:8px;min-height:34px;padding:3px 14px;color:var(--ink);font-weight:500;font-size:16px}
-.seg button[aria-pressed=true]{background:var(--grp);box-shadow:0 1px 3px rgba(40,20,5,.18)}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:.5px solid var(--sep);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;gap:10px 14px;padding-block:8px}
+.brand{font-family:var(--disp);font-size:23px;font-weight:600;font-style:italic}
+.tot{margin-left:auto;text-align:right;line-height:1.15}.tot .v{font-family:var(--disp);font-size:22px;font-weight:600}.tot .d{font-size:13px;color:var(--dim)}
+.seg{display:inline-flex;background:var(--grp2);border-radius:10px;padding:2px;gap:2px;flex:none}
+.seg button,.seg a{background:none;box-shadow:none;border-radius:8px;min-height:34px;padding:3px 13px;color:var(--ink);font-weight:500;font-size:15px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-pressed=true],.seg a[aria-current=page]{background:var(--grp);box-shadow:0 1px 3px rgba(40,20,5,.18)}
 .seg.live button[aria-pressed=true][data-v=live]{background:var(--live);color:#f8efe0}
-#themeBtn{min-height:38px;width:38px;padding:0;display:grid;place-items:center;border-radius:50%}
-#themeBtn svg{width:19px;height:19px}
-.stat{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:14px;color:var(--dim);align-items:center;width:100%;order:9}
-.stat b{color:var(--ink);font-weight:500}
+.icon{min-height:38px;width:38px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}.icon svg{width:19px;height:19px}
+.status{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13px;color:var(--dim);padding:0 0 7px}.status b{color:var(--ink);font-weight:500}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:1px}.dot.ok{background:var(--up)}.dot.bad{background:var(--dn)}
-#refreshBtn{min-height:30px;padding:2px 8px;font-size:14px;margin-left:auto}
-@media(min-width:900px){.stat{width:auto;order:0;margin-left:8px}.brand{margin-right:0}header .wrap{flex-wrap:nowrap}}
-@media(max-width:640px){.stat .opt{display:none}.stat{font-size:13px;gap:4px 12px}#refreshBtn{margin-left:0}}
+#liveBanner{display:none;background:var(--live);color:#f8efe0;text-decoration:none}#liveBanner.on{display:block}
+#liveBanner .wrap{display:flex;gap:10px;align-items:center;padding-block:9px;font-size:16px}#liveBanner b{font-family:var(--disp);font-size:20px}
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--live);color:#f8efe0;font-size:12px;font-style:normal}
+nav.tabs{padding:12px 0 6px}nav.tabs .wrap{display:flex}
+nav.tabs svg{display:none;width:22px;height:22px}
+main section{display:none;padding:6px 0 80px}main section.on{display:block}
+@media(max-width:640px){
+ .brand{font-size:20px}.tot .v{font-size:18px}.status .opt{display:none}
+ nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:25;padding:6px 0 calc(6px + var(--safe));border-top:.5px solid var(--sep);background:color-mix(in srgb,var(--grp) 94%,transparent);backdrop-filter:blur(16px)}
+ nav.tabs .seg{background:none;width:100%;justify-content:space-around;padding:0}
+ nav.tabs a{flex-direction:column;gap:1px;font-size:11px;color:var(--dim);min-width:64px;padding:4px 6px;position:relative}nav.tabs a svg{display:block}
+ nav.tabs a[aria-current=page]{background:none;box-shadow:none;color:var(--acc)}
+ nav.tabs .badge{position:absolute;top:0;right:12px}
+ main{padding-bottom:calc(70px + var(--safe))}
+}
 </style>
-<header><div class="wrap">
-  <span class="brand">kasane-teto</span>
-  <div class="stat">
+<header>
+  <div class="wrap">
+    <span class="brand">kasane-teto</span>
+    <div class="tot"><div class="v" id="totV">—</div><div class="d" id="totD">paper book</div></div>
+    <div class="seg" id="modeSeg" role="group" aria-label="Mode"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button></div>
+    <button class="icon ghost" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button class="icon" id="themeBtn" aria-label="Switch light or dark"></button>
+  </div>
+  <div class="wrap status">
     <span><span class="dot" id="conDot"></span><span id="conTxt">Connecting…</span></span>
     <span>USD/IDR <b id="fxTxt">—</b></span>
     <span class="opt">Last run <b id="lastRun">—</b></span>
     <span class="opt">Scheduled <b id="schedTxt">—</b></span>
-    <button class="ghost" id="refreshBtn">Refresh</button>
   </div>
-  <div class="seg" id="modeSeg" role="group" aria-label="Mode">
-    <button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button>
-  </div>
-  <button id="themeBtn" aria-label="Switch light or dark"></button>
-</div></header>
+</header>
+<a id="liveBanner" href="#live"><div class="wrap"><b id="lbN">0</b><span id="lbT">tickets to place in Pluang</span><span style="margin-left:auto">Open ›</span></div></a>
 
-<style>
-.hero{padding:30px 0 4px}
-.kicker{font-size:15px;color:var(--acc);font-style:italic;margin:0 0 4px}
-.hero h1{font-size:clamp(38px,6vw,58px)}
-.hero .sub{color:var(--dim);margin:10px 0 22px;max-width:62ch}
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--grp);border-radius:14px;overflow:hidden;margin-bottom:18px;box-shadow:inset 0 0 0 .5px var(--sep)}
-.fig{padding:14px 18px;border-right:.5px solid var(--sep)}.fig:last-child{border-right:0}
-.fig .l{font-size:14px;color:var(--dim);font-style:italic}.fig .v{font-family:var(--disp);font-size:clamp(26px,3.2vw,36px);font-weight:600;margin-top:2px;line-height:1.1}.fig .d{font-size:14px;margin-top:2px}
-.baskets{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.bk{background:var(--grp);box-shadow:inset 0 0 0 .5px var(--sep);border-radius:14px;padding:13px 16px 11px;text-align:left;display:block;width:100%;color:var(--ink);font-weight:400}
-.bk:hover{background:var(--grp);box-shadow:inset 0 0 0 1px var(--acc)}
-.bk .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bk .nm{font-weight:600}
-.bk .ix{font-family:var(--disp);font-size:32px;font-weight:600;margin-top:2px;line-height:1.1}
-.bk svg{display:block;width:100%;height:46px;margin-top:6px}
-.bk .syms{font-size:13px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-figcaption,.cap{font-size:14px;color:var(--dim);margin:10px 2px 0;max-width:80ch;line-height:1.45}
-figcaption b,.cap b{color:var(--ink);font-weight:600;font-style:italic}
-figure{margin:0}
-@media(max-width:640px){
- .hero{padding-top:20px}.hero .sub{font-size:16px;margin-bottom:16px}
- .figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{padding:12px 14px;border-bottom:.5px solid var(--sep)}.fig:nth-child(2n){border-right:0}.fig:nth-child(n+3){border-bottom:0}
- .fig .v{font-size:26px}.fig .d{font-size:13px}
- .baskets{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .bk{padding:11px 12px 9px}.bk .top{display:block}.bk .top .sm{display:block;font-size:13px}.bk .ix{font-size:26px}.bk .ix .sm{display:block;font-size:13px;font-family:var(--serif)}.bk svg{height:36px}.bk .syms{font-size:12px}
-}
-</style>
-<section class="hero"><div class="wrap">
-  <p class="kicker" id="heroKick">Paper mode</p>
-  <h1 id="heroTitle">Portfolio overview</h1>
-  <p class="sub" id="heroSub">Your strategies trade simulated capital against live Pluang prices, side by side. Switch to Live and they write order tickets for you to place yourself.</p>
-  <div class="figs">
-    <div class="fig"><div class="l">Paper book</div><div class="v" id="fPaper">—</div><div class="d dim" id="fPaperD">&nbsp;</div></div>
-    <div class="fig"><div class="l">Live book</div><div class="v" id="fLive">—</div><div class="d dim" id="fLiveD">&nbsp;</div></div>
-    <div class="fig"><div class="l">Pluang account</div><div class="v" id="fAcct">—</div><div class="d dim" id="fAcctD">&nbsp;</div></div>
-    <div class="fig"><div class="l">Pending tickets</div><div class="v" id="fTix">—</div><div class="d dim" id="fTixD">&nbsp;</div></div>
-  </div>
-  <figure>
-    <div class="baskets" id="baskets"></div>
-    <figcaption><b>Figure 1.</b> Basket indices. Each basket is the equal-weighted average of its members’ prices over the last 30 trading sessions, rebased so the first session equals 100. “Today” is the members’ average one-session change.</figcaption>
-  </figure>
-</div></section>
-
-<style>
-nav.tabs{position:sticky;top:51px;z-index:5;padding:14px 0 10px;margin-top:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-nav.tabs .wrap{display:flex;justify-content:center}
-nav.tabs a{flex:none;color:var(--ink);text-decoration:none;padding:5px 16px;border-radius:8px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:1px}
-nav.tabs a[aria-current=page]{background:var(--grp);box-shadow:0 1px 3px rgba(40,20,5,.18)}
-nav.tabs a svg{display:none;width:22px;height:22px}
-main section{display:none;padding:8px 0 72px}main section.on{display:block}
-@media(max-width:640px){
- nav.tabs{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;padding:6px 0 calc(6px + var(--safe));border-top:.5px solid var(--sep);background:color-mix(in srgb,var(--grp) 92%,transparent)}
- nav.tabs .wrap{padding:0 6px}nav.tabs .seg{background:none;width:100%;justify-content:space-around;padding:0}
- nav.tabs a{padding:4px 6px;font-size:11px;color:var(--dim);min-width:58px;border-radius:8px}nav.tabs a svg{display:block}
- nav.tabs a[aria-current=page]{background:none;box-shadow:none;color:var(--acc)}
- main{padding-bottom:calc(64px + var(--safe))}
- header{position:static}
-}
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin:18px 0 4px}
-.bar h2{font-size:38px}
-.lede{color:var(--dim);margin:0 0 16px;max-width:70ch}
-.card{background:var(--grp);border-radius:14px;margin-bottom:12px;box-shadow:inset 0 0 0 .5px var(--sep)}
-.card>.hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;justify-content:space-between;padding:14px 18px 4px}
-.card>.hd h3{font-size:25px}
-.card>.bd{padding:8px 18px 16px}
-.glabel{font-size:15px;color:var(--dim);font-style:italic;margin:22px 4px 6px}
-.chip{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;background:var(--grp2);color:var(--dim);font-style:italic}
-.chip.BULLISH,.chip.BUY,.chip.up{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
-.chip.BEARISH,.chip.SELL,.chip.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 14%,transparent)}
-.chip.live{color:#f8efe0;background:var(--live);font-style:normal}
-.empty{color:var(--dim);padding:14px 0;font-style:italic}
-.note{font-size:14px;color:var(--dim);margin:10px 2px 0;max-width:80ch}
-td svg{display:block;width:90px;height:24px;margin-left:auto}
-dl.gloss{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:8px 18px;margin:0}
-dl.gloss dt{font-weight:600;font-style:italic}dl.gloss dd{margin:0;color:var(--dim)}
-details.help{background:var(--grp);border-radius:14px;padding:12px 18px;margin-bottom:12px;box-shadow:inset 0 0 0 .5px var(--sep)}
-details.help summary{cursor:pointer;color:var(--acc);font-weight:500;min-height:28px}
-details.help[open] summary{margin-bottom:10px}
-/* market rows: a compact two-line list on phones */
-@media(max-width:640px){
- .bar h2{font-size:32px}.card>.hd{padding:12px 14px 2px}.card>.bd{padding:6px 14px 14px}
- dl.gloss{grid-template-columns:1fr;gap:0}dl.gloss dd{margin-bottom:10px}
- table.mk thead{display:none}
- table.mk tr{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(84px,auto);grid-template-areas:"sym spk px" "sig spk d1";gap:0 10px;align-items:center;padding:9px 0;border-bottom:.5px solid var(--sep)}
- table.mk tbody tr:last-child{border-bottom:1.5px solid var(--rule)}
- table.mk td{border:0;padding:0}.mk .c-sym{grid-area:sym}.mk .c-px{grid-area:px;font-weight:600}.mk .c-d1{grid-area:d1;font-size:14px}.mk .c-spk{grid-area:spk}.mk .c-spk svg{width:64px;height:30px}
- .mk .c-sig{grid-area:sig;text-align:left;font-size:14px}.mk .c-d30,.mk .c-ma{display:none}.mk .c-rsi{display:none}
- .mk .c-sig .rsi{display:inline}
-}
-.mk .c-sig .rsi{display:none;color:var(--dim);margin-left:6px}
-</style>
 <nav class="tabs" aria-label="Sections"><div class="wrap"><div class="seg" id="tabs">
+  <a href="#strategies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Strategies</a>
   <a href="#markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M5 15l4-5 4 3 6-7"/></svg>Markets</a>
-  <a href="#strategies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Strategies</a>
-  <a href="#lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</a>
-  <a href="#book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>Book</a>
-  <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h4"/></svg>Live</a>
-
+  <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h4"/></svg>Live<span class="badge" id="tabBadge" hidden>0</span></a>
+  <a href="#activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Activity</a>
 </div></div></nav>
 
-<main class="wrap">
-
-<section id="markets">
-  <div class="bar"><h2>Markets</h2><button id="sigAll">Load signals</button></div>
-  <p class="lede">What each instrument is doing, using Pluang’s own prices and indicators, which are what your orders are priced against.</p>
-  <details class="help"><summary>How to read this table</summary>
-    <dl class="gloss">
-      <dt>1D</dt><dd>Change versus the previous session’s close. For US stocks this is the last regular session; crypto trades around the clock.</dd>
-      <dt>30D</dt><dd>Change versus the close 30 sessions ago, about six weeks.</dd>
-      <dt>Trend, 30 sessions</dt><dd>A small line of the last 30 daily closes: olive if it ended above where it started, rust if below.</dd>
-      <dt>Pluang signal</dt><dd>Pluang’s vote across its moving averages and oscillators: bullish, bearish or neutral. A summary of other indicators, not a forecast. For US and crypto it covers the last 24 hours.</dd>
-      <dt>RSI 12</dt><dd>Relative Strength Index over 12 days, from 0 to 100. Under 30 usually reads as oversold (fell fast), over 70 as overbought (rose fast).</dd>
-      <dt>SMA 50 / 200</dt><dd>The mean close of the last 50 or 200 days. ▲ means the price is above that average, ▼ below. Above both is the classic long-term uptrend.</dd>
-    </dl>
-    <p class="note">On a phone each row shows price, 1D, the 30-session line, and the signal with its RSI once signals are loaded.</p>
-  </details>
-  <div id="mkTables"></div>
-  <p class="note">US prices are USD mid references; IDX is the last trade per share in IDR; crypto is the IDR mid. A real order fills at Pluang’s quoted price, spread included.</p>
-</section>
-
 <style>
-.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px 14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:4px 0 10px}
+.toolbar .grow{flex:1}
+.toolbar select{width:auto}
+#btStatus{font-size:14px;color:var(--dim);font-style:italic;margin:0 0 8px}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--grp);border-radius:14px;box-shadow:inset 0 0 0 .5px var(--sep)}
+.list{padding:6px 14px 10px}
+#stT th{cursor:pointer;user-select:none}#stT th.c-ck{cursor:default}
+#stT th[aria-sort]::after{content:' ↓';color:var(--acc)}#stT th[aria-sort=ascending]::after{content:' ↑'}
+#stT td,#stT th{padding:9px 8px}
+#stT tbody tr{cursor:pointer}#stT tbody tr:hover td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+#stT tbody tr.on td{background:color-mix(in srgb,var(--acc) 13%,transparent)}
+#stT .c-ck{width:34px;padding-right:0}#stT input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);margin:0;vertical-align:middle}
+#stT .c-nm b{font-weight:600}#stT .sub{display:block;font-size:13px;color:var(--dim);font-style:italic}
+#stT .psub{display:none}
+#stT th.c-nm,#stT td.c-nm{text-align:left}
+.panel.list{overflow:hidden}
+#stT.nopaper .c-live{display:none}
+@media (max-width:1399px) and (min-width:1000px){#stT .c-spk{display:none}}
+@media (max-width:1199px) and (min-width:1000px){#stT .c-sh{display:none}}
+.brand{white-space:nowrap}
+.tot.empty .v{display:none}
+@media (max-width:999px){.tot.empty{display:none}}
+#stT tr.bench .c-nm b{font-style:italic;font-weight:500}
+.cmpbar{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px;padding:10px 2px 2px;min-height:44px}
+.detail{position:sticky;top:96px;max-height:calc(100vh - 110px);overflow:auto;padding:16px 18px 20px}
+.detail .close{display:none}
+.dempty{color:var(--dim);font-style:italic;padding:30px 4px;text-align:center}
+.dhd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-bottom:10px}
+.dhd h2{font-size:30px}
+.chip,.type{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;background:var(--grp2);color:var(--dim);font-style:italic}
+.chip.up{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}.chip.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 14%,transparent)}
+.chip.BULLISH{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}.chip.BEARISH{color:var(--dn);background:color-mix(in srgb,var(--dn) 14%,transparent)}
+.chip.live{color:#f8efe0;background:var(--live);font-style:normal}
+.dtabs{margin:4px 0 14px}
+.chart{width:100%;height:210px;display:block}
+.bsel{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim);font-style:italic;margin-bottom:6px}.bsel select{width:auto;max-width:240px;font-style:normal;padding:6px 10px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:6px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:16px;height:3px;border-radius:2px;display:inline-block}.legend i.dash{background:repeating-linear-gradient(90deg,var(--dim) 0 5px,transparent 5px 9px)!important}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--sep);border-radius:12px;overflow:hidden;margin:14px 0}
+.tile{background:var(--grp);padding:10px 12px}.tile .l{font-size:13px;color:var(--dim);font-style:italic}.tile .v{font-family:var(--disp);font-size:26px;font-weight:600;line-height:1.15}.tile .b{font-size:13px;color:var(--dim)}
+.mk-b{font-style:normal}.mk-b.up{color:var(--up)}.mk-b.dn{color:var(--dn)}
+.ba{background:var(--grp2);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.ba .nums{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline}
+.ba .n .l{font-size:13px;color:var(--dim);font-style:italic}.ba .n .v{font-family:var(--disp);font-size:28px;font-weight:600;line-height:1.1}.ba .n .s{font-size:13px;color:var(--dim)}
+.ba .warn{display:block;margin-top:8px;font-size:14px}
+.ba svg{width:100%;height:70px;display:block;margin-top:8px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 14px}
 .sgrid label{display:block;font-size:14px;color:var(--dim);font-style:italic;margin-bottom:4px}
 .full{grid-column:1/-1}
-textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+textarea{min-height:100px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
 .tog{display:inline-flex;gap:8px;align-items:center;min-height:44px}.tog input{width:22px;height:22px;accent-color:var(--acc2)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .dirty{color:var(--warn);font-size:14px;font-style:italic}
-.type{font-size:13px;color:var(--dim);background:var(--grp2);border-radius:6px;padding:1px 8px;font-style:italic}
+.tl{list-style:none;margin:0;padding:0}
+.tl .day{font-family:var(--disp);font-size:19px;font-weight:600;margin:14px 0 4px}
+.tl li.ev{display:grid;grid-template-columns:48px 12px minmax(0,1fr);gap:0 10px;padding:5px 0;align-items:start}
+.tl .t{font-size:14px;color:var(--dim);text-align:right;padding-top:2px}
+.tl .k{width:9px;height:9px;border-radius:50%;margin-top:8px;background:var(--dim)}
+.tl .k.edit{background:var(--acc)}.tl .k.run{background:var(--sep);box-shadow:inset 0 0 0 1.5px var(--dim)}.tl .k.create,.tl .k.buy{background:var(--up)}.tl .k.delete,.tl .k.sell{background:var(--dn)}.tl .k.mode{background:var(--live)}.tl .k.model{background:var(--acc2)}
+.tl .x .sm{display:block}
+table.cmpT td,table.cmpT th{text-align:right}table.cmpT th:first-child,table.cmpT td:first-child{text-align:left}
+table.cmpT td.best{color:var(--acc);font-weight:600}
+table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+@media(max-width:999px){
+ .split{display:block}
+ .detail{display:none;position:fixed;inset:0;z-index:40;max-height:none;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 18px calc(30px + var(--safe));background:var(--bg);box-shadow:none}
+ .detail.open{display:block}
+ .detail .close{display:inline-flex;margin:0 0 6px -8px}
+}
 @media(max-width:640px){
- .sgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- #strategies .bar .acts{width:100%;display:grid;grid-template-columns:1fr 1fr}#strategies .bar .acts select,#runBtn{grid-column:1/-1}
- .acts button{flex:1 1 auto}
+ .list{padding:2px 10px 8px}
+ #stT thead{display:none}
+ #stT tr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"ck nm bt" "ck nm spk";gap:0 10px;align-items:center;padding:10px 0;border-bottom:.5px solid var(--sep)}
+ #stT td{border:0!important;padding:0!important;background:none!important}
+ #stT .c-ck{grid-area:ck}#stT .c-nm{grid-area:nm}#stT .c-bt{grid-area:bt;font-weight:600;text-align:right}#stT .c-spk{grid-area:spk}#stT .c-spk svg{width:72px;height:22px;margin-left:auto}
+ #stT .c-live,#stT .c-dd,#stT .c-sh,#stT .c-h3{display:none}#stT .psub{display:block;font-size:13px;color:var(--dim)}
+ #stT tbody tr.on{background:color-mix(in srgb,var(--acc) 13%,transparent)}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.dhd h2{font-size:26px}
+ .toolbar .grow{display:none}
+ .cmpbar{position:fixed;left:10px;right:10px;bottom:calc(66px + var(--safe));z-index:24;background:var(--grp);border-radius:12px;padding:8px 12px;box-shadow:0 6px 24px rgba(20,10,0,.3)}
+ .cmpbar:empty{display:none}
 }
 </style>
+<main class="wrap">
 <section id="strategies">
-  <div class="bar"><h2>Strategies</h2>
-    <div class="acts" style="margin:0">
-      <select id="newType" aria-label="New strategy type" style="width:auto"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option><optgroup label="Classic allocations"><option value="preset:sixty40">60/40</option><option value="preset:allweather">All Weather</option><option value="preset:permanent">Permanent Portfolio</option><option value="preset:butterfly">Golden Butterfly</option><option value="preset:threefund">Three-fund</option><option value="preset:idtilt">Rupiah-tilted global</option></optgroup></select>
-      <button id="addStrat">Add</button>
-      <button id="previewBtn">Preview</button>
-      <button class="pri" id="runBtn">Run now</button>
-    </div>
+  <div class="toolbar">
+    <div class="seg" id="filterSeg" role="group" aria-label="Show"><button data-v="all" aria-pressed="true">All</button><button data-v="active" aria-pressed="false">Active</button><button data-v="paused" aria-pressed="false">Paused</button><button data-v="bench" aria-pressed="false">Benchmarks</button></div>
+    <div class="seg" id="btSeg" role="group" aria-label="Backtest period"><button data-v="3" aria-pressed="false">3M</button><button data-v="6" aria-pressed="false">6M</button><button data-v="12" aria-pressed="true">12M</button><button data-v="24" aria-pressed="false">2Y</button></div>
+    <span class="grow"></span>
+    <select id="newType" aria-label="New strategy type"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option><optgroup label="Classic allocations"><option value="preset:sixty40">60/40</option><option value="preset:allweather">All Weather</option><option value="preset:permanent">Permanent Portfolio</option><option value="preset:butterfly">Golden Butterfly</option><option value="preset:threefund">Three-fund</option><option value="preset:idtilt">Rupiah-tilted global</option></optgroup></select>
+    <button id="addStrat">Add</button>
+    <button class="pri" id="runBtn">Run now</button>
   </div>
-  <p class="lede">Each strategy is a rule with its own pool of capital, called a sleeve. On every run, scheduled or “Run now”, each enabled rule reads prices and indicators and decides what it wants to hold.</p>
-  <details class="help"><summary>The four rule types</summary>
-    <dl class="gloss">
-      <dt>Allocation + rebalance</dt><dd>You set target weights (say 30% SPY). When a holding drifts more than the threshold from its target, it trades back.</dd>
-      <dt>Trend following</dt><dd>Holds a symbol only while price &gt; fast average &gt; slow average; sells when that order breaks.</dd>
-      <dt>Mean reversion</dt><dd>Buys a slice when RSI falls to “buy at”; sells on RSI reaching “sell at”, or on the stop-loss or take-profit.</dd>
-      <dt>DCA schedule</dt><dd>Buys fixed rupiah amounts once a day, week or month, whatever the price.</dd>
-    </dl>
-  </details>
+  <p id="btStatus">Loading backtests…</p>
   <div id="previewOut"></div>
-  <div id="stratList"></div>
-  <p class="glabel">Paper fill assumptions</p>
-  <div class="card"><div class="bd" style="padding-top:16px"><div class="sgrid">
-      <div><label for="feeUs">US stocks (bps)</label><input id="feeUs" type="number" min="0" step="1"></div>
-      <div><label for="feeIdxB">IDX buy (bps)</label><input id="feeIdxB" type="number" min="0" step="1"></div>
-      <div><label for="feeIdxS">IDX sell (bps)</label><input id="feeIdxS" type="number" min="0" step="1"></div>
-      <div><label for="feeCx">Crypto (bps)</label><input id="feeCx" type="number" min="0" step="1"></div>
-    </div><div class="acts"><button id="saveFees">Save fees</button></div></div></div>
-  <p class="note">1 bp = 0.01%. These fees apply to paper fills only and the defaults are placeholders, so set them to your real Pluang fees. Asset keys: <code>us:SPY</code> (US, USD), <code>idx:BBCA</code> (IDX, whole lots of 100), <code>cx:BTC</code> (crypto, IDR).</p>
-</section>
-
-<style>
-.curve{width:100%;height:220px;display:block}
-@media(max-width:640px){.curve{height:180px}}
-</style>
-<section id="book">
-  <div class="bar"><h2>Book</h2>
-    <div class="acts" style="margin:0">
-      <div class="seg" id="bookSeg" role="group" aria-label="Book"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button></div>
-      <button class="ghost" id="resetBtn">Reset paper</button>
-    </div>
+  <div class="split">
+    <div class="panel list"><table id="stT"></table><div class="cmpbar" id="cmpBar"></div></div>
+    <aside class="panel detail" id="detail" aria-live="polite"><div class="dempty">Pick a strategy to see its chart, rules, trades and history. Tick two to four to compare them.</div></aside>
   </div>
-  <p class="lede">A book is a ledger: what each strategy holds, its cash, and every trade it made. The paper book is simulated; the live book records only tickets you’ve confirmed you placed.</p>
-  <div class="card"><div class="hd"><h3 id="curveTitle">Equity</h3><span class="sm dim" id="curveNote"></span></div><div class="bd"><svg class="curve" id="curve" role="img" aria-label="Equity curve"></svg>
-    <p class="cap"><b>Figure 2.</b> Total book value (cash plus holdings at the latest Pluang price) after each run, in rupiah.</p></div></div>
-  <div class="card"><div class="hd"><h3>Sleeves</h3></div><div class="bd scroll"><table id="sleeveT" class="stack"></table>
-    <p class="cap"><b>Table 1.</b> One row per strategy. Capital is what you allotted; equity is what it’s worth now; return compares the two.</p></div></div>
-  <div class="card"><div class="hd"><h3>Positions</h3></div><div class="bd scroll"><table id="posT" class="stack"></table>
-    <p class="cap"><b>Table 2.</b> Open holdings, marked to the latest Pluang price. Avg is the average purchase price; P&amp;L is the unrealised change from it.</p></div></div>
-  <div class="card"><div class="hd"><h3>Fills</h3></div><div class="bd scroll"><table id="fillT" class="stack"></table>
-    <p class="cap"><b>Table 3.</b> Executed trades, newest first. A fill is a trade that happened, simulated in paper or confirmed by you in live.</p></div></div>
-</section>
-
-<section id="live">
-  <div class="bar"><h2>Live</h2><span class="chip live">You place every order in the Pluang app</span></div>
-  <p class="lede">In Live mode runs don’t trade; they write tickets, such as “buy 4 lots of BBNI at about 3,280”. You place the order in Pluang, then tap Executed with the real fill, and the live book updates.</p>
-  <div class="card"><div class="hd"><h3>Order tickets</h3></div><div class="bd scroll"><table id="tixT" class="stack"></table>
-    <p class="cap"><b>Table 4.</b> Tickets from live runs. Pending tickets expire when the next live run writes fresh ones. Quote is Pluang’s read-only price check, fees included.</p></div></div>
-  <div class="card"><div class="hd"><h3>Pluang holdings</h3><button class="ghost" id="acctBtn">Reload</button></div><div class="bd scroll" id="holdBox"></div></div>
-  <div class="card"><div class="hd"><h3>Wallets</h3></div><div class="bd scroll" id="walBox"></div></div>
-  <div class="card"><div class="hd"><h3>Open orders at Pluang</h3></div><div class="bd scroll" id="openBox"></div></div>
-  <p class="note">Holdings, wallets and open orders are your real Pluang account, read-only. The live book can differ from them if you trade outside your tickets.</p>
 </section>
 
 <style>
-.lb-name b{font-weight:600}.lb-name .type{margin-left:6px}.bench td{font-style:italic;color:var(--dim)}.bench td b{color:var(--dim)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:8px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
-.cmp{width:100%;height:240px;display:block}
-.btctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.btlive{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--grp2);font-size:15px}
-.btlive .row{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}.btlive .row b{font-weight:600}
-.btlive svg{width:100%;height:52px;display:block;margin-top:8px}
-.btlive .warn{display:block;margin-top:6px;font-size:14px}
-#btLog .ev .x{font-size:15px}
-#btT tr.sel td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
-.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:8px}
+.bk{background:var(--grp);box-shadow:inset 0 0 0 .5px var(--sep);border-radius:14px;padding:13px 16px 11px;text-align:left;display:block;width:100%;color:var(--ink);font-weight:400}
+.bk:hover{background:var(--grp);box-shadow:inset 0 0 0 1px var(--acc)}
+.bk .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bk .nm{font-weight:600}
+.bk .ix{font-family:var(--disp);font-size:30px;font-weight:600;margin-top:2px;line-height:1.1}
+.bk svg{display:block;width:100%;height:44px;margin-top:6px}
+.bk .syms{font-size:13px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{background:var(--grp);border-radius:14px;margin-bottom:12px;box-shadow:inset 0 0 0 .5px var(--sep)}
+.card>.hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;justify-content:space-between;padding:14px 18px 4px}
+.card>.hd h3{font-size:24px}
+.card>.bd{padding:8px 18px 16px}
+.cap{font-size:14px;color:var(--dim);margin:10px 2px 0;max-width:80ch}.cap b{color:var(--ink);font-style:italic}
+.note{font-size:14px;color:var(--dim);margin:10px 2px 0;max-width:80ch}
+.empty{color:var(--dim);padding:14px 0;font-style:italic}
+.glabel{font-size:15px;color:var(--dim);font-style:italic;margin:20px 4px 6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:12px 0 10px}.bar h2{font-size:34px}
+td svg{display:block;width:90px;height:24px;margin-left:auto}
+.mk .c-sig .rsi{display:none;color:var(--dim);margin-left:6px}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .mcard{background:var(--grp);border-radius:14px;padding:14px 18px;box-shadow:inset 0 0 0 .5px var(--sep)}
 .mcard h3{font-size:22px}.mcard .org{font-size:14px;color:var(--dim);font-style:italic}
 .mcard dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:10px 0 0;font-size:15px}.mcard dt{color:var(--dim)}.mcard dd{margin:0;text-align:right}
 .mcard.locked{opacity:.78}
-.tl{list-style:none;margin:0;padding:0}
-.tl .day{font-family:var(--disp);font-size:20px;font-weight:600;margin:16px 0 4px}
-.tl li.ev{display:grid;grid-template-columns:52px 14px minmax(0,1fr);gap:0 10px;padding:6px 0;align-items:start}
-.tl .t{font-size:14px;color:var(--dim);text-align:right;padding-top:2px}
-.tl .k{width:9px;height:9px;border-radius:50%;margin-top:8px;background:var(--dim)}
-.tl .k.edit{background:var(--acc)}.tl .k.run{background:var(--sep);box-shadow:inset 0 0 0 1.5px var(--dim)}.tl .k.create{background:var(--up)}.tl .k.delete{background:var(--dn)}.tl .k.mode{background:var(--live)}.tl .k.model{background:var(--acc2)}
-.tl .x .sm{display:block}
-.lb .sub{display:none}
 @media(max-width:640px){
- table.lb thead{display:none}
- table.lb tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm ret" "nm spk";gap:2px 12px;align-items:center;padding:10px 0;border-bottom:.5px solid var(--sep)}
- table.lb td{border:0!important;padding:0;white-space:normal}.lb .c-nm{grid-area:nm}.lb .c-ret{grid-area:ret;font-weight:600;text-align:right}.lb .c-spk{grid-area:spk}.lb .c-spk svg{width:80px;height:22px}
- .lb .c-x{display:none}.lb .sub{display:block;font-size:13px;color:var(--dim);font-style:italic}
+ .hgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .bk{padding:11px 12px 9px}.bk .top{display:block}.bk .top .sm{display:block;font-size:13px}.bk .ix{font-size:26px}.bk .ix .sm{display:block;font-size:13px;font-family:var(--serif)}.bk svg{height:34px}
+ .card>.hd{padding:12px 14px 2px}.card>.bd{padding:6px 14px 14px}.bar h2{font-size:30px}
+ table.mk thead{display:none}
+ table.mk tr{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(84px,auto);grid-template-areas:"sym spk px" "sig spk d1";gap:0 10px;align-items:center;padding:9px 0;border-bottom:.5px solid var(--sep)}
+ table.mk td{border:0!important;padding:0}.mk .c-sym{grid-area:sym}.mk .c-px{grid-area:px;font-weight:600}.mk .c-d1{grid-area:d1;font-size:14px}.mk .c-spk{grid-area:spk}.mk .c-spk svg{width:64px;height:30px}
+ .mk .c-sig{grid-area:sig;text-align:left;font-size:14px}.mk .c-d30,.mk .c-ma,.mk .c-rsi{display:none}.mk .c-sig .rsi{display:inline}
+ .models{grid-template-columns:1fr}
 }
-@media(max-width:640px){.cmp{height:200px}.models{grid-template-columns:1fr}}
 </style>
-<section id="lab">
-  <div class="bar"><h2>Lab</h2><div class="seg" id="labSeg" role="group" aria-label="Period"><button data-v="all" aria-pressed="true">All time</button><button data-v="ver" aria-pressed="false">Since last edit</button></div></div>
-  <p class="lede">Every enabled strategy runs side by side on paper. This is where you see which ones earn their keep against the benchmarks, how the models are scoring, and what changed when.</p>
-  <details class="help"><summary>How the leaderboard is scored</summary>
-    <dl class="gloss">
-      <dt>Return</dt><dd>Time-weighted: adding or removing capital doesn’t count as performance. Fees are included.</dd>
-      <dt>Max drawdown</dt><dd>The worst fall from a previous high, in percent. Smaller is better.</dd>
-      <dt>Sharpe</dt><dd>Average daily return divided by its volatility, annualised. Shown once a strategy has 20 days of history; before that it’s mostly noise.</dd>
-      <dt>Version</dt><dd>Goes up each time you change a strategy’s rules or capital. “Since last edit” scores only the current version.</dd>
-      <dt>Benchmarks</dt><dd>Plain buy-and-hold sleeves. A strategy that can’t beat them after fees isn’t adding anything.</dd>
-    </dl>
-  </details>
-  <div class="card" id="btCard"><div class="hd"><h3>Backtest</h3><div class="btctl">
-      <div class="seg" id="btSeg" role="group" aria-label="Backtest period"><button data-v="3" aria-pressed="false">3M</button><button data-v="6" aria-pressed="false">6M</button><button data-v="12" aria-pressed="true">12M</button><button data-v="24" aria-pressed="false">2Y</button></div>
-      <label class="tog"><input type="checkbox" id="btPaused" checked> Include paused</label><button class="pri" id="btRun">Run backtest</button></div></div>
-    <div class="bd"><p class="sm dim" id="btStatus">Replays every strategy day by day over the chosen period with the same engine the scheduled runs use, on Pluang daily closes. Edit a strategy afterwards and its card shows the new result live.</p>
-      <div class="scroll"><table id="btT" class="lb"></table></div>
-      <svg class="cmp" id="btChart" role="img" aria-label="Backtest comparison chart"></svg><div class="legend" id="btLeg"></div>
-      <p class="cap" id="btCap"></p>
-      <div id="btAdj" hidden><p class="glabel" style="margin-left:0">How it adjusted</p><select id="btWho" aria-label="Strategy to inspect" style="max-width:360px"></select><ul class="tl" id="btLog"></ul></div></div></div>
-  <div class="card"><div class="hd"><h3>Leaderboard · live paper</h3><span class="sm dim" id="lbNote"></span></div><div class="bd scroll"><table id="lbT" class="lb"></table>
-    <p class="cap"><b>Table 5.</b> Paper strategies ranked by return over the selected period. Benchmarks in italics.</p></div></div>
-  <div class="card"><div class="hd"><h3>Side by side</h3></div><div class="bd"><svg class="cmp" id="cmp" role="img" aria-label="Strategy comparison chart"></svg><div class="legend" id="cmpLeg"></div>
-    <p class="cap"><b>Figure 3.</b> Each strategy’s time-weighted value, starting at 100 when it began (or at its last edit).</p></div></div>
+<section id="markets">
+  <div class="bar"><h2>Markets</h2><button id="sigAll">Load signals</button></div>
+  <div class="hgrid" id="baskets"></div>
+  <p class="cap"><b>Figure 1.</b> Equal-weight basket indices over the last 30 sessions, rebased to 100. Tap a basket for its members.</p>
+  <div id="mkTables" style="margin-top:16px"></div>
+  <p class="note">Signal is Pluang’s vote across its indicators (for US and crypto, over the last 24 hours). RSI 12 under 30 reads as oversold, over 70 as overbought. ▲/▼ show price above or below the 50- and 200-day averages.</p>
+</section>
+
+<section id="live">
+  <div class="bar"><h2>Live</h2><span class="chip live">You place every order in the Pluang app</span></div>
+  <div class="card"><div class="hd"><h3>Order tickets</h3></div><div class="bd scroll"><table id="tixT" class="stack"></table>
+    <p class="cap"><b>Tickets</b> come from live-mode runs. Place the order in Pluang, then mark it executed with the real fill; pending ones expire at the next live run.</p></div></div>
+  <div class="card"><div class="hd"><h3>Pluang holdings</h3><button class="ghost" id="acctBtn">Reload</button></div><div class="bd scroll" id="holdBox"></div></div>
+  <div class="card"><div class="hd"><h3>Wallets</h3></div><div class="bd scroll" id="walBox"></div></div>
+  <div class="card"><div class="hd"><h3>Open orders at Pluang</h3></div><div class="bd scroll" id="openBox"></div></div>
+</section>
+
+<section id="activity">
+  <div class="bar"><h2>Activity</h2><div class="seg" id="bookSeg" role="group" aria-label="Book"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button></div></div>
+  <div class="card"><div class="hd"><h3 id="curveTitle">Paper book</h3><span class="sm dim" id="curveNote"></span></div><div class="bd"><svg class="chart" id="curve" role="img" aria-label="Book equity"></svg>
+    <div class="scroll"><table id="posT" class="stack"></table></div></div></div>
   <p class="glabel">Models</p>
   <div class="models" id="modelCards"></div>
   <p class="note" id="modelNote"></p>
   <p class="glabel">Timeline</p>
   <div class="card"><div class="bd"><ul class="tl" id="timeline"></ul></div></div>
   <p class="glabel">Runs</p>
-  <div class="card"><div class="bd scroll" style="padding-top:16px"><table id="runT" class="stack"></table></div></div>
+  <div class="card"><div class="bd scroll" style="padding-top:14px"><table id="runT" class="stack"></table></div></div>
 </section>
 </main>
 
 <style>
-dialog{background:var(--grp);color:var(--ink);border:0;border-radius:16px;max-width:min(460px,92vw);padding:22px;box-shadow:0 20px 60px rgba(20,10,0,.35)}
+dialog{background:var(--grp);color:var(--ink);border:0;border-radius:16px;max-width:min(480px,92vw);padding:22px;box-shadow:0 20px 60px rgba(20,10,0,.35)}
 dialog::backdrop{background:rgba(20,12,4,.45);backdrop-filter:blur(2px)}
 dialog h3{font-size:26px;margin-bottom:8px}
 dialog .acts{justify-content:flex-end}
-#toast{position:fixed;left:50%;bottom:calc(22px + var(--safe));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:15px;display:none;z-index:20;max-width:90vw}
+#toast{position:fixed;left:50%;bottom:calc(22px + var(--safe));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:15px;display:none;z-index:60;max-width:90vw}
 @media(max-width:640px){#toast{bottom:calc(78px + var(--safe))}dialog{padding:18px}}
 </style>
 <dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="acts"><button value="cancel" class="ghost" id="dlgNo">Cancel</button><button value="ok" class="pri" id="dlgOk">Confirm</button></div></form></dialog>
+<dialog id="setDlg"><form method="dialog"><h3>Settings</h3>
+  <p class="glabel" style="margin-left:0">Paper fill fees (basis points, 1 bp = 0.01%)</p>
+  <div class="sgrid">
+    <div><label for="feeUs">US stocks</label><input id="feeUs" type="number" min="0" step="1"></div>
+    <div><label for="feeIdxB">IDX buy</label><input id="feeIdxB" type="number" min="0" step="1"></div>
+    <div><label for="feeIdxS">IDX sell</label><input id="feeIdxS" type="number" min="0" step="1"></div>
+    <div><label for="feeCx">Crypto</label><input id="feeCx" type="number" min="0" step="1"></div>
+  </div>
+  <p class="note">Defaults are placeholders; set them to your real Pluang fees. They apply to paper fills and backtests.</p>
+  <div class="acts"><button type="button" class="ghost" id="resetBtn">Reset paper book</button><button type="button" id="saveFees">Save fees</button><button value="close" class="pri">Done</button></div>
+</form></dialog>
 <div id="toast" role="status"></div>
 
 <script src="engine.js"></script>
@@ -367,7 +301,7 @@ const TOOLS = {
 const TYPE_LABEL = { rebalance: 'Allocation + rebalance', trend: 'Trend following', meanrev: 'Mean reversion', dca: 'DCA schedule', model: 'ML model' };
 const MA_KEYS = ['SMA_5', 'SMA_10', 'SMA_20', 'SMA_50', 'SMA_100', 'SMA_200', 'EMA_5', 'EMA_10', 'EMA_20', 'EMA_50', 'EMA_100', 'EMA_200'];
 
-const st = { cfg: null, strats: [], books: { paper: null, live: null }, tickets: [], runs: [], snaps: [], fills: [], history: [], signals: null, labPeriod: 'all', hist: {}, bt: null, btPeriod: 12, btWho: null, btBusy: false, sigHist: null,
+const st = { cfg: null, strats: [], books: { paper: null, live: null }, tickets: [], runs: [], snaps: [], fills: [], history: [], signals: null, hist: {}, bt: null, btPeriod: 12, btBusy: false, sigHist: null, sel: null, cmp: new Set(), showCmp: false, filter: 'all', sort: { k: 'bt', d: -1 }, dtab: 'overview', benchId: null, ovView: 'bt', trView: 'bt', sheet: false,
   prices: {}, ohlc: {}, tech: {}, fx: null, usStatus: null, acct: null, wallet: null, open: null, bookView: 'paper', tab: 'markets' };
 let db = null, mcp = null, sid = null, drafts = {};
 
@@ -492,45 +426,6 @@ function spark(vals, w = 240, h = 54) {
 /* ---------- render ---------- */
 const pending = new Set();
 function schedule(fn) { if (pending.has(fn)) return; pending.add(fn); requestAnimationFrame(() => { pending.delete(fn); fn(); }); }
-
-function renderHeader() {
-  const m = mode();
-  $('modeSeg').classList.toggle('live', m === 'live');
-  for (const b of $('modeSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === m));
-  $('fxTxt').textContent = fx() ? 'Rp' + fx().toLocaleString('en-US') + '/$' : '—';
-  const lr = st.runs[0];
-  $('lastRun').textContent = lr ? `${when(lr.ts)} · ${lr.source || 'cloud'}` : 'never';
-  $('schedTxt').textContent = (st.cfg && st.cfg.scheduleText) || 'not set';
-  $('heroKick').textContent = m === 'live' ? 'Live mode · runs write tickets, you place orders' : 'Paper mode · simulated fills';
-}
-function setCon(ok, txt) { $('conDot').className = 'dot ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); $('conTxt').textContent = txt; }
-
-function renderFigs() {
-  const f = fx();
-  for (const [b, el] of [['paper', 'fPaper'], ['live', 'fLive']]) {
-    const book = st.books[b];
-    if (!book || !f) { $(el).textContent = book ? '—' : 'Empty'; $(el + 'D').textContent = book ? 'waiting for FX' : (b === 'paper' ? 'first run funds it' : 'no confirmed tickets'); continue; }
-    const v = E.valueBook(book, st.prices, f);
-    const cap = Object.values(book.sleeves || {}).reduce((a, s) => a + (s.funded || 0), 0);
-    $(el).textContent = rpS(v.equityIDR);
-    const r = cap ? v.equityIDR / cap - 1 : null;
-    $(el + 'D').innerHTML = cap ? `<span class="${cls(r)}">${pc(r)}</span> on ${rpS(cap)} · cash ${rpS(v.cashIDR)}` : 'no capital yet';
-  }
-  const a = st.acct;
-  if (!a) { $('fAcct').textContent = '—'; $('fAcctD').textContent = 'loading'; }
-  else if (a._err) { $('fAcct').textContent = '—'; $('fAcctD').textContent = a._err; }
-  else if (!a.data) { $('fAcct').textContent = 'No holdings'; $('fAcctD').textContent = 'stocks + crypto at Pluang'; }
-  else {
-    const t = a.data.reportedTotals || {};
-    const nav = t.netAssetValue ?? t.nav ?? (t.totalValue && t.totalValue.amount);
-    $('fAcct').textContent = nav != null ? rpS(+nav) : 'See Live tab';
-    $('fAcctD').textContent = 'US, IDX + crypto only, excludes cash';
-  }
-  const pend = st.tickets.filter((t) => t.status === 'pending');
-  $('fTix').textContent = String(pend.length);
-  $('fTixD').textContent = pend.length ? `oldest ${when(pend[pend.length - 1].ts)}` : mode() === 'live' ? 'nothing to place' : 'paper mode';
-}
-
 function renderMarkets() {
   // hero baskets
   $('baskets').innerHTML = universe().map((b) => {
@@ -569,39 +464,6 @@ function field(id, label, val, type = 'number', extra = '') { return `<div><labe
 function sel(id, label, val, opts) { return `<div><label for="${id}">${label}</label><select id="${id}" data-f="${id.split('__')[1]}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`; }
 function area(id, label, val, ph) { return `<div class="full"><label for="${id}">${label}</label><textarea id="${id}" data-f="${id.split('__')[1]}" placeholder="${esc(ph)}">${esc(val)}</textarea></div>`; }
 
-function stratCard(s) {
-  const d = drafts[s.id] || { name: s.name, enabled: !!s.enabled, capital: s.capital, ...paramsToForm(s) };
-  const i = (f) => `s-${s.id}__${f}`;
-  let body = '';
-  if (s.type === 'rebalance') body = field(i('driftPct'), 'Rebalance when off target by (%)', d.driftPct, 'number', 'min="0.5" step="0.5"') + field(i('minTradeIDR'), 'Smallest trade (IDR)', d.minTradeIDR, 'number', 'min="0" step="50000"') + area(i('targets'), 'Targets — one per line: key weight%', d.targets, 'us:SPY 30\nidx:BBCA 15\ncx:BTC 10');
-  else if (s.type === 'trend') body = sel(i('fast'), 'Fast average', d.fast, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + sel(i('slow'), 'Slow average', d.slow, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'us:QQQ, idx:BMRI, cx:SOL');
-  else if (s.type === 'meanrev') body = sel(i('rsiKey'), 'RSI', d.rsiKey, [['RSI_6', 'RSI 6'], ['RSI_12', 'RSI 12']]) + field(i('buyBelow'), 'Buy at or below', d.buyBelow) + field(i('sellAbove'), 'Sell at or above', d.sellAbove) + field(i('slicePct'), 'Slice per entry (%)', d.slicePct) + field(i('stopLossPct'), 'Stop-loss (%)', d.stopLossPct) + field(i('takeProfitPct'), 'Take-profit (%)', d.takeProfitPct) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'idx:BBCA, idx:BBRI');
-  else if (s.type === 'model') body = sel(i('model'), 'Model', d.model, Object.entries(E.MODELS)) + field(i('topK'), 'Hold the top', d.topK, 'number', 'min="1" max="10" step="1"') + field(i('keepTop'), 'Keep while in top', d.keepTop, 'number', 'min="1" max="21" step="1"') + field(i('minEdgePct'), 'Only if forecast ≥ (%)', d.minEdgePct, 'number', 'step="0.1"') + area(i('symbols'), 'Candidates — comma separated', d.symbols, 'us:SPY, idx:BBCA, cx:BTC');
-  else body = sel(i('every'), 'Every', d.every, [['daily', 'Day'], ['weekly', 'Week'], ['monthly', 'Month']]) + sel(i('weekday'), 'Weekly on', d.weekday, [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [7, 'Sunday']]) + field(i('dom'), 'Monthly on day', d.dom, 'number', 'min="1" max="28"') + area(i('legs'), 'Buys — one per line: key amountIDR', d.legs, 'us:SPY 300000\ncx:BTC 200000');
-  const v = st.books[mode()] && fx() ? E.sleeveEquity(st.books[mode()], s.id, st.prices, fx()) : null;
-  return `<div class="card" id="card-${esc(s.id)}" data-id="${esc(s.id)}"><div class="hd"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3>${esc(d.name || s.name)}</h3><span class="type">${esc(s.benchmark ? 'Benchmark' : s.preset ? 'Allocation preset' : TYPE_LABEL[s.type])}</span><span class="type">v${esc(s.version || 1)}</span>${drafts[s.id] ? '<span class="dirty">unsaved</span>' : ''}</div>
-    <div class="sm dim">${v ? `${mode()} sleeve ${rpS(v.equity)} · cash ${rpS(v.cash)}` : ''}</div></div><div class="bd">${s.note ? `<p class="note" style="margin:0 0 10px">${esc(s.note)}</p>` : ''}<div class="sgrid">
-    <div class="full" style="display:flex;gap:16px;flex-wrap:wrap;align-items:end"><div style="flex:1 1 200px"><label for="${i('name')}" class="sm dim">Name</label><input id="${i('name')}" data-f="name" value="${esc(d.name)}"></div>
-    <div style="flex:1 1 160px"><label for="${i('capital')}" class="sm dim">Capital (IDR)</label><input id="${i('capital')}" data-f="capital" type="number" min="0" step="1000000" value="${esc(d.capital)}"></div>
-    <label class="tog"><input type="checkbox" id="${i('enabled')}" data-f="enabled" ${d.enabled ? 'checked' : ''}> Enabled</label></div>
-    ${body}</div><div class="acts"><button class="pri" data-act="save">Save</button>${drafts[s.id] ? '<button data-act="discard">Discard changes</button>' : ''}<button data-act="dup">Duplicate</button><button class="ghost" data-act="del">Delete</button></div><div class="note warn" data-err></div><div class="btlive" id="bt-${esc(s.id)}"></div></div></div>`;
-}
-function renderStrats() {
-  const list = $('stratList');
-  if (!st.strats.length) { list.innerHTML = `<div class="empty">${db ? 'No strategies yet — add one above.' : 'Strategies load once the page database connects.'}</div>`; return; }
-  const ae = document.activeElement, focusId = ae && list.contains(ae) ? ae.id : null;
-  const have = new Set();
-  for (const s of st.strats) {
-    have.add('card-' + s.id);
-    const old = $('card-' + s.id);
-    if (old && (drafts[s.id] || (focusId && old.contains(ae)))) continue; // never rebuild a card being edited
-    const tmp = document.createElement('div'); tmp.innerHTML = stratCard(s);
-    if (old) old.replaceWith(tmp.firstElementChild); else list.appendChild(tmp.firstElementChild);
-  }
-  for (const c of [...list.querySelectorAll('.card')]) if (!have.has(c.id)) c.remove();
-  if (list.querySelector('.empty')) list.querySelector('.empty').remove();
-  for (const s of st.strats) if (!drafts[s.id]) cardBt(s.id);
-}
 function readCard(card) { const o = {}; for (const el of card.querySelectorAll('[data-f]')) o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; return o; }
 function formToStrategy(s, d) {
   const errs = [];
@@ -628,7 +490,6 @@ function formToStrategy(s, d) {
   out.params = p; out.updatedAt = new Date().toISOString();
   return { s: out, errs };
 }
-
 /* ---------- runs (page side) ---------- */
 async function marketFor(strats, books) {
   const need = E.requiredData(strats, books);
@@ -684,46 +545,6 @@ async function applyRun(r, source) {
   for (const f of r.fills) await db.doc('fills/' + f.id).set(f);
   await db.doc('snaps/' + r.runId + '-' + r.mode).set(r.snapshot);
   await db.doc('runs/' + r.runId).set({ id: r.runId, ts: r.now, source, mode: r.mode, orders: r.orders.length, warnings: r.warnings, equityIDR: r.snapshot.equityIDR, ok: true });
-}
-
-/* ---------- book ---------- */
-function renderBook() {
-  const b = st.bookView, book = st.books[b], f = fx();
-  for (const x of $('bookSeg').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x.dataset.v === b));
-  const names = Object.fromEntries(st.strats.map((s) => [s.id, s.name]));
-  // curve
-  const snaps = st.snaps.filter((s) => s.mode === b);
-  const svg = $('curve'), w = svg.clientWidth || 600, h = 220;
-  $('curveTitle').textContent = (b === 'paper' ? 'Paper' : 'Live') + ' equity';
-  if (snaps.length < 2) { svg.innerHTML = `<text x="12" y="30" fill="var(--dim)" font-size="14">${snaps.length ? 'One run so far — the curve starts after the next.' : 'No runs yet.'}</text>`; $('curveNote').textContent = ''; }
-  else {
-    const v = snaps.map((s) => s.equityIDR), lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
-    const X = (i) => 50 + (i / (v.length - 1)) * (w - 60), Y = (x) => 14 + (1 - (x - lo) / r) * (h - 40);
-    const d = v.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1)).join('');
-    const col = v[v.length - 1] >= v[0] ? 'var(--up)' : 'var(--dn)';
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.innerHTML = `<text x="0" y="${Y(hi) + 4}" fill="var(--dim)" font-size="12">${esc(rpS(hi))}</text><text x="0" y="${Y(lo) + 4}" fill="var(--dim)" font-size="12">${esc(rpS(lo))}</text>
-      <path d="${d}L${X(v.length - 1)} ${h - 24}L${X(0)} ${h - 24}Z" fill="${col}" opacity=".1"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>
-      <text x="50" y="${h - 6}" fill="var(--dim)" font-size="12">${esc(when(snaps[0].ts))}</text><text x="${w - 10}" y="${h - 6}" fill="var(--dim)" font-size="12" text-anchor="end">${esc(when(snaps[snaps.length - 1].ts))}</text>`;
-    $('curveNote').textContent = `${snaps.length} runs · ${pc(v[v.length - 1] / v[0] - 1)}`;
-  }
-  // sleeves
-  if (!book || !f) { $('sleeveT').innerHTML = `<tr><td class="empty">${book ? 'Waiting for FX.' : 'Empty book.'}</td></tr>`; $('posT').innerHTML = ''; }
-  else {
-    const v = E.valueBook(book, st.prices, f);
-    $('sleeveT').innerHTML = `<thead><tr><th>Strategy</th><th>Capital</th><th>Cash</th><th>Invested</th><th>Equity</th><th>Return</th></tr></thead><tbody>${Object.entries(v.byStrat).map(([id, s]) => {
-      const cap = book.sleeves[id].funded || 0, r = cap ? s.equity / cap - 1 : null;
-      return `<tr><td>${esc(names[id] || id)}</td><td>${rpS(cap)}</td><td>${rpS(s.cash)}</td><td>${rpS(s.invested)}</td><td><b>${rpS(s.equity)}</b></td><td class="${cls(r)}">${pc(r)}</td></tr>`;
-    }).join('')}</tbody>`;
-    const pos = Object.values(book.positions || {}).filter((p) => p.qty > 0);
-    $('posT').innerHTML = pos.length ? `<thead><tr><th>Symbol</th><th>Strategy</th><th>Qty</th><th>Avg</th><th>Last</th><th>Value</th><th>P&amp;L</th></tr></thead><tbody>${pos.map((p) => {
-      const last = (st.prices[p.key] && st.prices[p.key].price) || p.last || p.avg, r = last / p.avg - 1;
-      return `<tr><td><b>${esc(p.sym)}</b> <span class="sm dim">${esc(p.cls)}</span></td><td>${esc(names[p.strat] || p.strat)}</td><td>${qtyF(p.qty, p.cls)}</td><td>${px(p.avg, p.ccy)}</td><td>${px(last, p.ccy)}</td><td>${rpS(p.qty * last * (p.ccy === 'USD' ? f : 1))}</td><td class="${cls(r)}">${pc(r)}</td></tr>`;
-    }).join('')}</tbody>` : '<tr><td class="empty">No open positions.</td></tr>';
-  }
-  const fl = st.fills.filter((x) => (x.book || 'paper') === b);
-  $('fillT').innerHTML = fl.length ? `<thead><tr><th>Time</th><th>Strategy</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Value</th><th>Fee</th></tr></thead><tbody>${fl.map((x) =>
-    `<tr><td>${esc(when(x.ts))}</td><td>${esc(x.stratName || names[x.strat] || x.strat)}</td><td class="${x.side === 'BUY' ? 'up' : 'dn'}">${esc(x.side)}</td><td><b>${esc(x.sym)}</b></td><td>${qtyF(x.qty, x.cls)}</td><td>${px(x.price, x.ccy)}</td><td>${rpS(x.grossIDR)}</td><td>${rpS(x.feeIDR)}</td></tr>`).join('')}</tbody>` : '<tr><td class="empty">No fills yet.</td></tr>';
 }
 
 /* ---------- live ---------- */
@@ -810,46 +631,6 @@ function metrics(series) {
   if (rets.length >= 20) { const m = rets.reduce((a, x) => a + x, 0) / rets.length, sd = Math.sqrt(rets.reduce((a, x) => a + (x - m) ** 2, 0) / (rets.length - 1)); sharpe = sd > 0 ? (m / sd) * Math.sqrt(252) : null; }
   return { ret: series[series.length - 1].v / 100 - 1, dd, sharpe, days: daily.size, from: series[0].ts };
 }
-function renderLab() {
-  if (st.tab !== 'lab') return;
-  for (const b of $('labSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.labPeriod));
-  const book = st.books.paper;
-  const ids = new Set([...Object.keys((book && book.sleeves) || {}), ...st.strats.filter((s) => s.enabled).map((s) => s.id)]);
-  const rows = [...ids].map((id) => {
-    const s = st.strats.find((x) => x.id === id) || {};
-    const since = st.labPeriod === 'ver' ? (s.versionAt || s.createdAt || null) : null;
-    const ser = seriesFor(id, since), m = metrics(ser);
-    const trades = st.fills.filter((f) => f.strat === id && (f.book || 'paper') === 'paper' && (!since || f.ts >= since)).length;
-    return { id, s, ser, m, trades };
-  }).sort((a, b) => (b.m ? b.m.ret : -9) - (a.m ? a.m.ret : -9));
-  rows.forEach((r, i) => (r.col = LINE[i % LINE.length]));
-  $('lbNote').textContent = st.labPeriod === 'ver' ? 'each strategy since its current version' : 'since each strategy started';
-  $('lbT').innerHTML = rows.length ? `<thead><tr><th>Strategy</th><th>Ver.</th><th>Since</th><th>Return</th><th>Max drawdown</th><th>Sharpe</th><th>Trades</th><th>Path</th></tr></thead><tbody>${rows.map((r, i) => {
-    const m = r.m, s = r.s;
-    const shp = m && m.sharpe != null ? m.sharpe.toFixed(2) : null;
-    const sub = `v${s.version || 1}${m ? ` · since ${when(m.from)} · DD ${pc(m.dd)} · Sharpe ${shp ?? m.days + 'd of 20'}` : ''} · ${r.trades} trades`;
-    return `<tr class="${s.benchmark ? 'bench' : ''}"><td class="lb-name c-nm"><span class="dim">${i + 1}.</span> <b>${esc(s.name || stratName(r.id))}</b>${s.enabled === false ? ' <span class="type">paused</span>' : ''}<span class="sub">${esc(sub)}</span></td>
-      <td class="c-x">v${esc(s.version || 1)}</td><td class="c-x">${m ? esc(when(m.from)) : '—'}</td><td class="c-ret ${cls(m && m.ret)}">${m ? pc(m.ret) : 'not started'}</td>
-      <td class="c-x">${m ? (m.dd < 0 ? `<span class="dn">${pc(m.dd)}</span>` : '0.00%') : '—'}</td><td class="c-x">${shp ?? `<span class="dim sm">${m ? m.days + 'd of 20' : '—'}</span>`}</td>
-      <td class="c-x">${r.trades}</td><td class="c-spk">${spark(r.ser.map((p) => p.v), 90, 24)}</td></tr>`;
-  }).join('')}</tbody>` : '<tr><td class="empty">No paper strategies have run yet.</td></tr>';
-  // comparison chart
-  const svg = $('cmp'), w = svg.clientWidth || 600, h = svg.clientHeight || 240;
-  const all = rows.filter((r) => r.ser.length >= 2);
-  if (!all.length) { svg.innerHTML = `<text x="8" y="28" fill="var(--dim)" font-size="15" font-style="italic">The comparison starts after the next run.</text>`; $('cmpLeg').innerHTML = ''; }
-  else {
-    const t0 = Math.min(...all.map((r) => Date.parse(r.ser[0].ts))), t1 = Math.max(...all.map((r) => Date.parse(r.ser[r.ser.length - 1].ts)));
-    const vs = all.flatMap((r) => r.ser.map((p) => p.v)), lo = Math.min(99.5, ...vs), hi = Math.max(100.5, ...vs);
-    const X = (t) => 44 + ((t - t0) / Math.max(1, t1 - t0)) * (w - 54), Y = (v) => 10 + (1 - (v - lo) / (hi - lo)) * (h - 34);
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.innerHTML = `<line x1="44" x2="${w - 10}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--sep)" stroke-dasharray="3 4"/>
-      <text x="0" y="${Y(hi) + 5}" fill="var(--dim)" font-size="13">${hi.toFixed(1)}</text><text x="0" y="${Y(100) + 4}" fill="var(--dim)" font-size="13">100</text><text x="0" y="${Y(lo)}" fill="var(--dim)" font-size="13">${lo.toFixed(1)}</text>
-      ${all.map((r) => `<path d="${r.ser.map((p, i) => (i ? 'L' : 'M') + X(Date.parse(p.ts)).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join('')}" fill="none" stroke="${r.col}" stroke-width="${r.s.benchmark ? 1.4 : 2}" ${r.s.benchmark ? 'stroke-dasharray="5 4"' : ''}/>`).join('')}
-      <text x="44" y="${h - 4}" fill="var(--dim)" font-size="13">${esc(when(new Date(t0).toISOString()))}</text><text x="${w - 10}" y="${h - 4}" fill="var(--dim)" font-size="13" text-anchor="end">now</text>`;
-    $('cmpLeg').innerHTML = all.map((r) => `<span><i style="background:${r.col}"></i>${esc(r.s.name || stratName(r.id))}</span>`).join('');
-  }
-  renderModels(); renderTimeline();
-}
 function renderModels() {
   const sg = st.signals;
   if (!sg) { $('modelCards').innerHTML = '<div class="empty">No model signals yet — the scheduled run trains the models and writes them here.</div>'; $('modelNote').textContent = ''; return; }
@@ -924,233 +705,21 @@ async function loadSigHist() {
   // the scheduled run ships the out-of-sample forecast history as a file beside this page
   try { const r = await fetch('ml-history.json', { cache: 'no-cache' }); st.sigHist = r.ok ? await r.json() : false; } catch (e) { st.sigHist = false; }
 }
-async function runBacktest() {
-  if (st.btBusy) return;
-  st.btBusy = true; $('btRun').disabled = true;
-  try {
-    if (!mcp) throw new Error('Pluang connector not available in this view');
-    if (!fx()) await loadFx();
-    const strats = st.strats.filter((s) => s.enabled || $('btPaused').checked);
-    if (!strats.length) throw new Error('No strategies to test');
-    const { start, end } = btRange(st.btPeriod);
-    btStatus('Loading price history…');
-    await Promise.all([loadHist(strats.flatMap((s) => E.strategyKeys(s)), btSince(start)), loadSigHist()]);
-    btStatus('Replaying…'); await new Promise((r) => setTimeout(r, 30));
-    const t0 = performance.now();
-    const res = E.backtest({ series: st.hist, strategies: strats, start, end, fx: fx(), fees: fees(), mlHistory: st.sigHist || null, holdout: 63 });
-    btCache.clear();
-    st.bt = { ...res, start, end, months: st.btPeriod, ids: strats.map((s) => s.id), ms: Math.round(performance.now() - t0) };
-    if (!$('btWho').value || !st.bt.ids.includes($('btWho').value)) st.btWho = strats[0].id;
-    renderBt(); renderAllCardBt(); renderModels();
-  } catch (e) { btStatus('Backtest failed: ' + errMsg(e)); }
-  finally { st.btBusy = false; $('btRun').disabled = false; }
-}
-function btRows() {
-  return st.bt.ids.map((id) => ({ id, s: st.strats.find((x) => x.id === id) || { name: stratName(id) }, r: st.bt.results[id] }))
-    .filter((x) => x.r && x.r.all).sort((a, b) => b.r.all.ret - a.r.all.ret);
-}
 function linePath(vals, X, Y) { let d = '', on = false; vals.forEach((v, i) => { if (v == null) { on = false; return; } d += (on ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); on = true; }); return d; }
-function renderBt() {
-  const bt = st.bt; if (!bt) return;
-  for (const b of $('btSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.v === st.btPeriod));
-  const rows = btRows(); rows.forEach((x, i) => (x.col = LINE[i % LINE.length]));
-  const sh = (m) => (m && m.sharpe != null ? m.sharpe.toFixed(2) : '—');
-  $('btT').innerHTML = `<thead><tr><th>Strategy</th><th>Return</th><th>Annual</th><th>Max drawdown</th><th>Sharpe</th><th>Trades</th><th>First part</th><th>Last 3 months</th><th>Path</th></tr></thead><tbody>${rows.map((x, i) => {
-    const a = x.r.all, sub = `${pc(a.annRet)}/yr · DD ${pc(a.maxDD)} · Sharpe ${sh(a)} · ${x.r.trades} trades · last 3M ${pc(x.r.holdout && x.r.holdout.ret)}`;
-    return `<tr class="${x.s.benchmark ? 'bench' : ''} ${x.id === st.btWho ? 'sel' : ''}" data-id="${esc(x.id)}"><td class="lb-name c-nm"><span class="dim">${i + 1}.</span> <b>${esc(x.s.name)}</b>${x.s.enabled === false ? ' <span class="type">paused</span>' : ''}<span class="sub">${esc(sub)}</span></td>
-      <td class="c-ret ${cls(a.ret)}">${pc(a.ret)}</td><td class="c-x">${pc(a.annRet)}</td><td class="c-x"><span class="dn">${pc(a.maxDD)}</span></td><td class="c-x">${sh(a)}</td><td class="c-x">${x.r.trades}</td>
-      <td class="c-x ${cls(x.r.fit && x.r.fit.ret)}">${pc(x.r.fit && x.r.fit.ret)}</td><td class="c-x ${cls(x.r.holdout && x.r.holdout.ret)}">${pc(x.r.holdout && x.r.holdout.ret)}</td><td class="c-spk">${spark(x.r.index.filter((v) => v != null), 90, 24)}</td></tr>`;
-  }).join('')}</tbody>`;
-  const svg = $('btChart'), w = svg.clientWidth || 600, h = svg.clientHeight || 240, n = bt.dates.length;
-  const vs = rows.flatMap((x) => x.r.index.filter((v) => v != null)), lo = Math.min(99, ...vs), hi = Math.max(101, ...vs);
-  const X = (i) => 44 + (i / Math.max(1, n - 1)) * (w - 54), Y = (v) => 10 + (1 - (v - lo) / (hi - lo)) * (h - 34), hx = X(Math.max(0, n - bt.holdout));
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.innerHTML = `<rect x="${hx}" y="6" width="${w - 10 - hx}" height="${h - 30}" fill="var(--grp2)"/><text x="${w - 12}" y="20" fill="var(--dim)" font-size="12" text-anchor="end" font-style="italic">last 3 months</text>
-    <line x1="44" x2="${w - 10}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--sep)" stroke-dasharray="3 4"/>
-    <text x="0" y="${Y(hi) + 5}" fill="var(--dim)" font-size="13">${hi.toFixed(0)}</text><text x="0" y="${Y(100) + 4}" fill="var(--dim)" font-size="13">100</text><text x="0" y="${Y(lo)}" fill="var(--dim)" font-size="13">${lo.toFixed(0)}</text>
-    ${rows.map((x) => `<path d="${linePath(x.r.index, X, Y)}" fill="none" stroke="${x.col}" stroke-width="${x.id === st.btWho ? 3 : x.s.benchmark ? 1.3 : 1.6}" ${x.s.benchmark ? 'stroke-dasharray="5 4"' : ''} opacity="${x.id === st.btWho ? 1 : 0.75}"/>`).join('')}
-    <text x="44" y="${h - 4}" fill="var(--dim)" font-size="13">${esc(bt.start)}</text><text x="${w - 10}" y="${h - 4}" fill="var(--dim)" font-size="13" text-anchor="end">${esc(bt.end)}</text>`;
-  $('btLeg').innerHTML = rows.map((x) => `<span><i style="background:${x.col}"></i>${esc(x.s.name)}</span>`).join('');
-  const sh0 = st.sigHist && st.sigHist.dates ? st.sigHist.dates[0] : null;
-  $('btCap').innerHTML = `<b>Figure 4.</b> ${esc(String(n))} days, ${esc(bt.start)} to ${esc(bt.end)}, computed in ${esc(String(bt.ms))} ms. Each line is time-weighted value from 100; the shaded band is the last three months, kept apart so you can check that an edit which helped earlier still helps recently. Fills at daily closes with your fee settings; IDX in whole lots; USD at today’s rate, so currency moves are excluded; moving averages and RSI computed from closes, close to Pluang’s. ${sh0 ? `ML strategies use out-of-sample forecasts from ${esc(sh0)}; before that they hold cash.` : 'No ML forecast history yet, so ML strategies hold cash.'}`;
-  btStatus(`Ranked by total return. Tap a row to see how that strategy traded.`);
-  $('btAdj').hidden = false;
-  $('btWho').innerHTML = rows.map((x) => `<option value="${esc(x.id)}" ${x.id === st.btWho ? 'selected' : ''}>${esc(x.s.name)}</option>`).join('');
-  renderBtLog();
-}
-function renderBtLog() {
-  const id = st.btWho, os = st.bt.orders.filter((o) => o.strat === id);
-  if (!os.length) { $('btLog').innerHTML = '<li class="empty">No trades in this period.</li>'; return; }
-  let day = '', html = ''; const show = os.slice(-150).reverse();
-  for (const o of show) {
-    if (o.date !== day) { day = o.date; html += `<li class="day">${esc(new Date(o.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</li>`; }
-    const { cls: c, sym } = E.parseKey(o.key);
-    html += `<li class="ev"><span class="t ${o.side === 'BUY' ? 'up' : 'dn'}">${esc(o.side.toLowerCase())}</span><span class="k ${o.side === 'BUY' ? 'create' : 'delete'}"></span><span class="x"><b>${esc(sym)}</b> ${esc(qtyF(o.qty, c))} · ${esc(rpS(o.valueIDR))}<span class="sm dim">${esc(o.reason)}</span></span></li>`;
-  }
-  if (os.length > 150) html += `<li class="empty">… ${os.length - 150} earlier trades</li>`;
-  $('btLog').innerHTML = html;
-}
 function btOne(strategy) {
   const bt = st.bt, key = JSON.stringify([strategy.type, strategy.capital, strategy.params, bt.start, bt.end, fees()]);
   if (btCache.has(key)) return btCache.get(key);
   const missing = E.strategyKeys(strategy).filter((k) => !st.hist[k]);
   if (missing.length) { loadHist(missing, btSince(bt.start)).then(() => cardBt(strategy.id)); return { pending: true }; }
   const r = E.backtest({ series: st.hist, strategies: [{ ...strategy }], start: bt.start, end: bt.end, fx: fx(), fees: fees(), mlHistory: st.sigHist || null, holdout: 63 });
-  const out = r.results[strategy.id]; btCache.set(key, out); return out;
+  const out = r.results[strategy.id] && { ...r.results[strategy.id], orders: r.orders.filter((o) => o.strat === strategy.id) }; btCache.set(key, out); return out;
 }
 function rankOf(id, ret) { const others = st.bt.ids.filter((x) => x !== id).map((x) => st.bt.results[x]).filter((r) => r && r.all).map((r) => r.all.ret); return { rank: 1 + others.filter((x) => x > ret).length, of: others.length + 1 }; }
-const cardTimers = {};
-function cardBt(id) {
-  const el = $('bt-' + id); if (!el) return;
-  const s = st.strats.find((x) => x.id === id); if (!s) return;
-  if (!st.bt) { el.innerHTML = `<div class="row"><button class="ghost" data-act="bt" style="padding-left:0">Backtest ${esc(String(st.btPeriod))} months</button><span class="sm dim">see how this would have traded, then tweak it live</span></div>`; return; }
-  const saved = st.bt.results[id] || btOne(s);
-  let draft = null, note = '';
-  if (drafts[id]) { const { s: ns, errs } = formToStrategy(s, drafts[id]); if (errs.length) note = 'Fix the highlighted values to see the edit’s result.'; else draft = btOne(ns); }
-  if ((saved && saved.pending) || (draft && draft.pending)) { el.innerHTML = '<span class="sm dim">Loading history for new symbols…</span>'; return; }
-  if (!saved || !saved.all) { el.innerHTML = '<span class="sm dim">Not enough history to test this strategy.</span>'; return; }
-  const line = (lbl, r) => { const rk = rankOf(id, r.all.ret); return `<div class="row"><span class="dim">${lbl}</span><b class="${cls(r.all.ret)}">${pc(r.all.ret)}</b><span>DD ${pc(r.all.maxDD)}</span><span>Sharpe ${r.all.sharpe != null ? r.all.sharpe.toFixed(2) : '—'}</span><span>${r.trades} trades</span><span>rank ${rk.rank} of ${rk.of}</span><span class="dim">last 3M ${pc(r.holdout && r.holdout.ret)}</span></div>`; };
-  let html = `<div class="row"><b>Backtest · ${esc(String(st.bt.months))} months</b><span class="dim sm">${esc(st.bt.start)} → ${esc(st.bt.end)}</span></div>` + line(`Saved v${s.version || 1}`, saved);
-  if (draft && draft.all) {
-    html += line('Your edit', draft);
-    const fitUp = (draft.fit && saved.fit) ? draft.fit.ret - saved.fit.ret : 0, holdDn = (draft.holdout && saved.holdout) ? draft.holdout.ret - saved.holdout.ret : 0;
-    if (fitUp > 0.002 && holdDn < -0.002) html += `<span class="warn">Better in the first part but worse in the last 3 months: the classic sign of fitting to the past. Be wary of saving this.</span>`;
-  } else if (note) html += `<span class="warn">${esc(note)}</span>`;
-  const n = st.bt.dates.length, vals = [...saved.index, ...(draft && draft.index ? draft.index : [])].filter((v) => v != null);
-  const lo = Math.min(...vals), hi = Math.max(...vals), w = 600, h = 52, X = (i) => (i / Math.max(1, n - 1)) * w, Y = (v) => 3 + (1 - (v - lo) / Math.max(1e-9, hi - lo)) * (h - 6);
-  html += `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${linePath(saved.index, X, Y)}" fill="none" stroke="var(--dim)" stroke-width="1.4" stroke-dasharray="${draft ? '4 4' : '0'}" vector-effect="non-scaling-stroke"/>${draft && draft.index ? `<path d="${linePath(draft.index, X, Y)}" fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/>` : ''}</svg>`;
-  el.innerHTML = html;
-}
-function renderAllCardBt() { for (const s of st.strats) cardBt(s.id); }
-
 /* ---------- log ---------- */
 function renderLog() {
   $('runT').innerHTML = st.runs.length ? `<thead><tr><th>Time</th><th>Source</th><th>Mode</th><th>Orders</th><th>Equity</th><th style="text-align:left">Notes</th></tr></thead><tbody>${st.runs.map((r) =>
     `<tr><td>${esc(when(r.ts))}</td><td>${esc(r.source || 'cloud')}</td><td>${esc(r.mode)}</td><td>${esc(r.orders)}</td><td>${rpS(r.equityIDR)}</td><td class="sm ${r.ok === false ? 'warn' : 'dim'}" style="white-space:normal;text-align:left;min-width:220px">${esc(r.error || (r.warnings || []).slice(0, 4).join(' · ') || '')}</td></tr>`).join('')}</tbody>` : '<tr><td class="empty">No runs yet.</td></tr>';
 }
-
-/* ---------- tabs ---------- */
-function showTab() {
-  const t = (location.hash || '#markets').slice(1);
-  st.tab = ['markets', 'strategies', 'lab', 'book', 'live'].includes(t) ? t : 'markets';
-  for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === st.tab);
-  for (const a of document.querySelectorAll('#tabs a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + st.tab ? 'page' : 'false');
-  if (st.tab === 'book') renderBook();
-  if (st.tab === 'lab') renderLab();
-}
-addEventListener('hashchange', showTab);
-
-/* ---------- db wiring ---------- */
-function renderAll() { renderHeader(); renderFigs(); renderStrats(); renderTickets(); renderLog(); if (st.tab === 'book') renderBook(); schedule(renderLab); }
-function wireDb() {
-  const timer = setTimeout(() => setCon(false, 'Saved data not reachable yet'), 10000);
-  const done = () => clearTimeout(timer);
-  const err = (e) => { done(); setCon(false, 'Saved data: ' + (e.code || 'error')); };
-  db.doc('cfg/main').onSnapshot((s) => {
-    if (!s.metadata.fromCache) done();
-    st.cfg = s.exists ? s.data() : null;
-    if (st.cfg) { const f = st.cfg.fees || E.DEFAULT_FEES; if (document.activeElement && !document.activeElement.id.startsWith('fee')) { $('feeUs').value = f.us; $('feeIdxB').value = f.idxBuy; $('feeIdxS').value = f.idxSell; $('feeCx').value = f.cx; } }
-    renderAll(); schedule(renderMarkets);
-  }, err);
-  db.collection('strategies').onSnapshot((s) => { st.strats = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.order ?? a.id).localeCompare(String(b.order ?? b.id))); renderStrats(); schedule(renderLab); }, err);
-  for (const b of ['paper', 'live']) db.doc('books/' + b).onSnapshot((s) => { st.books[b] = s.exists ? s.data() : null; renderFigs(); renderStrats(); if (st.tab === 'book') renderBook(); }, err);
-  db.collection('tickets').orderBy('ts', 'desc').limit(100).onSnapshot((s) => { st.tickets = s.docs.map((d) => d.data()); renderTickets(); renderFigs(); }, err);
-  db.collection('runs').orderBy('ts', 'desc').limit(40).onSnapshot((s) => { st.runs = s.docs.map((d) => d.data()); renderLog(); renderHeader(); schedule(renderLab); }, err);
-  db.collection('snaps').orderBy('ts', 'desc').limit(600).onSnapshot((s) => { st.snaps = s.docs.map((d) => d.data()).reverse(); if (st.tab === 'book') renderBook(); schedule(renderLab); }, err);
-  db.collection('fills').orderBy('ts', 'desc').limit(500).onSnapshot((s) => { st.fills = s.docs.map((d) => d.data()); if (st.tab === 'book') renderBook(); schedule(renderLab); }, err);
-  db.collection('history').orderBy('ts', 'desc').limit(200).onSnapshot((s) => { st.history = s.docs.map((d) => d.data()); schedule(renderLab); }, err);
-  db.doc('signals/latest').onSnapshot((s) => { st.signals = s.exists ? s.data() : null; schedule(renderLab); }, err);
-}
-
-/* ---------- events ---------- */
-$('modeSeg').addEventListener('click', async (e) => {
-  const v = e.target.closest('button') && e.target.closest('button').dataset.v;
-  if (!v || v === mode() || !db) return;
-  if (v === 'live') {
-    const ok = await ask('Switch to live mode?', '<p>Runs, from this page and from the cloud task, will write <b>order tickets</b> instead of paper fills. You place each one yourself in the Pluang app, then mark it executed here. Nothing is ever ordered automatically.</p><p class="sm dim">The paper book keeps its history and picks up again when you switch back.</p>', 'Switch to live');
-    if (!ok) return;
-  }
-  await db.doc('cfg/main').update({ mode: v, modeChangedAt: new Date().toISOString() });
-  logHist('mode', null, v === 'live' ? 'Switched to live mode' : 'Switched to paper mode');
-});
-$('btRun').addEventListener('click', runBacktest);
-$('btSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.btPeriod = +b.dataset.v; for (const x of $('btSeg').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); if (st.bt) runBacktest(); });
-$('btWho').addEventListener('change', () => { st.btWho = $('btWho').value; renderBt(); });
-$('btT').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; st.btWho = tr.dataset.id; renderBt(); $('btAdj').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-$('labSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.labPeriod = b.dataset.v; renderLab(); });
-$('bookSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.bookView = b.dataset.v; renderBook(); });
-$('baskets').addEventListener('click', (e) => { const b = e.target.closest('.bk'); if (!b) return; location.hash = '#markets'; showTab(); const c = $('mk-' + b.dataset.b); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-$('mkTables').addEventListener('click', (e) => { const b = e.target.closest('.sigBtn'); if (!b) return; const bk = universe().find((x) => x.id === b.dataset.b); b.disabled = true; loadTech(bk.keys).finally(() => (b.disabled = false)); });
-$('sigAll').addEventListener('click', () => { $('sigAll').disabled = true; loadTech([...new Set(universe().flatMap((b) => b.keys))]).finally(() => ($('sigAll').disabled = false)); });
-$('refreshBtn').addEventListener('click', () => { st.ohlc = {}; boot(true); });
-$('acctBtn').addEventListener('click', loadAccount);
-$('previewBtn').addEventListener('click', preview);
-$('runBtn').addEventListener('click', runNow);
-$('previewOut').addEventListener('click', (e) => { if (e.target.id === 'closePrev') $('previewOut').innerHTML = ''; });
-$('addStrat').addEventListener('click', async () => {
-  if (!db) return toast('Database not connected');
-  const pick = $('newType').value, id = 's' + Date.now().toString(36), now = new Date().toISOString();
-  const pr = pick.startsWith('preset:') ? E.PRESETS.find((x) => x.id === pick.slice(7)) : null;
-  const doc = pr ? { id, name: pr.name, type: 'rebalance', preset: true, note: pr.note, enabled: false, capital: 20e6, params: { targets: { ...pr.targets }, driftPct: 5, minTradeIDR: 100000 } }
-    : pick === 'bench'
-    ? { id, name: 'Benchmark · S&P 500 hold', type: 'rebalance', benchmark: true, enabled: false, capital: 10e6, params: { targets: { 'us:SPY': 1 }, driftPct: 1000, minTradeIDR: 0 } }
-    : { id, name: TYPE_LABEL[pick], type: pick, enabled: false, capital: E.TEMPLATES[pick].capital, params: JSON.parse(JSON.stringify(E.TEMPLATES[pick].params)) };
-  Object.assign(doc, { order: id, createdAt: now, version: 1, versionAt: now });
-  await db.doc('strategies/' + id).set(doc);
-  logHist('create', doc, doc.benchmark ? 'benchmark' : doc.preset ? 'allocation preset' : '');
-  toast('Added — disabled until you enable and save it');
-});
-$('stratList').addEventListener('input', (e) => { const c = e.target.closest('.card'); if (!c) return; const id = c.dataset.id; const first = !drafts[id]; drafts[id] = readCard(c); if (first) { const h = c.querySelector('.hd > div'); if (h && !h.querySelector('.dirty')) h.insertAdjacentHTML('beforeend', '<span class="dirty">unsaved</span>'); const sv = c.querySelector('button[data-act=save]'); if (sv && !c.querySelector('button[data-act=discard]')) sv.insertAdjacentHTML('afterend', '<button data-act="discard">Discard changes</button>'); } window.claude?.hot?.snapshot?.(() => ({ drafts })); clearTimeout(cardTimers[id]); cardTimers[id] = setTimeout(() => cardBt(id), 350); });
-$('stratList').addEventListener('click', async (e) => {
-  const btn = e.target.closest('button[data-act]'); if (!btn) return;
-  const card = btn.closest('.card'), id = card.dataset.id, s = st.strats.find((x) => x.id === id);
-  if (btn.dataset.act === 'bt') { btn.disabled = true; $('bt-' + id).insertAdjacentHTML('beforeend', '<span class="sm dim"> loading history…</span>'); await runBacktest(); return; }
-  if (btn.dataset.act === 'save') {
-    const { s: ns, errs } = formToStrategy(s, readCard(card));
-    card.querySelector('[data-err]').textContent = errs.join(' · ');
-    if (errs.length) return;
-    btn.disabled = true;
-    const changed = JSON.stringify(s.params) !== JSON.stringify(ns.params) || s.capital !== ns.capital;
-    if (changed) { ns.version = (s.version || 1) + 1; ns.versionAt = ns.updatedAt; }
-    const kind = changed || s.name !== ns.name ? 'edit' : s.enabled !== ns.enabled ? (ns.enabled ? 'enable' : 'disable') : null;
-    if (st.bt) { const r = btOne(ns); if (r && r.all) st.bt.results[id] = r; }
-    try { await db.doc('strategies/' + id).set(ns); if (kind) logHist(kind, ns, kind === 'edit' ? diffSummary(s, ns) + (s.enabled !== ns.enabled ? (ns.enabled ? '; enabled' : '; paused') : '') : ''); delete drafts[id]; card.remove(); renderStrats(); toast('Saved'); } catch (er) { card.querySelector('[data-err]').textContent = 'Save failed: ' + errMsg(er); btn.disabled = false; }
-  } else if (btn.dataset.act === 'discard') { delete drafts[id]; card.remove(); renderStrats(); cardBt(id); }
-  else if (btn.dataset.act === 'del') {
-    const ok = await ask(`Delete “${s.name}”?`, '<p>Its sleeve stays in the books until you reset them, so open positions are still counted.</p>', 'Delete');
-    if (ok) { await db.doc('strategies/' + id).delete(); delete drafts[id]; logHist('delete', s, ''); }
-  } else if (btn.dataset.act === 'dup') {
-    const nid = 's' + Date.now().toString(36), now = new Date().toISOString();
-    const doc = { ...JSON.parse(JSON.stringify(s)), id: nid, name: s.name + ' · variant', enabled: false, order: nid, createdAt: now, version: 1, versionAt: now };
-    delete doc.updatedAt;
-    await db.doc('strategies/' + nid).set(doc);
-    logHist('create', doc, `duplicated from ${s.name} v${s.version || 1}`);
-    toast('Duplicated — change what you want to test, then enable and save');
-  }
-});
-$('saveFees').addEventListener('click', async () => {
-  if (!db) return;
-  const f = { us: +$('feeUs').value || 0, idxBuy: +$('feeIdxB').value || 0, idxSell: +$('feeIdxS').value || 0, cx: +$('feeCx').value || 0 };
-  await db.doc('cfg/main').update({ fees: f }); toast('Fees saved');
-});
-$('tixT').addEventListener('click', async (e) => {
-  const b = e.target.closest('button[data-tx]'); if (!b) return;
-  const t = st.tickets.find((x) => x.id === b.dataset.tx); if (!t) return;
-  if (b.dataset.a === 'dismiss') await db.doc('tickets/' + t.id).update({ status: 'dismissed' });
-  else await execTicket(t);
-});
-$('resetBtn').addEventListener('click', async () => {
-  if (!db) return;
-  const ok = await ask('Reset the paper book?', '<p>Clears paper positions, cash, fills and equity history. Strategies and settings stay. The next run re-funds every enabled strategy from its capital.</p>', 'Reset');
-  if (!ok) return;
-  await db.doc('books/paper').set({ sleeves: {}, positions: {}, meta: {}, resetAt: new Date().toISOString() });
-  for (const col of ['fills', 'snaps']) {
-    const q = await db.collection(col).where(col === 'fills' ? 'book' : 'mode', '==', 'paper').limit(500).get();
-    for (const d of q.docs) await db.doc(col + '/' + d.id).delete();
-  }
-  logHist('mode', null, 'Paper book reset');
-  toast('Paper book reset');
-});
 
 /* ---------- theme ---------- */
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -1169,20 +738,529 @@ try { st.themeChosen = !!localStorage.getItem('kt-theme'); } catch (e) { st.them
 new MutationObserver(() => { const t = document.documentElement.dataset.theme; if (!st.themeChosen && (t === 'light' || t === 'dark') && t !== curTheme()) setTheme(t); paintThemeBtn(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 paintThemeBtn();
 
+
+/* ---------- header, totals, live banner ---------- */
+function renderHeader() {
+  const m = mode();
+  $('modeSeg').classList.toggle('live', m === 'live');
+  for (const b of $('modeSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === m));
+  $('fxTxt').textContent = fx() ? 'Rp' + fx().toLocaleString('en-US') + '/$' : '—';
+  const lr = st.runs[0];
+  $('lastRun').textContent = lr ? `${when(lr.ts)} · ${lr.source || 'cloud'}` : 'never';
+  $('schedTxt').textContent = (st.cfg && st.cfg.scheduleText) || 'not set';
+}
+function setCon(ok, txt) { $('conDot').className = 'dot ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); $('conTxt').textContent = txt; }
+function renderFigs() {
+  const m = mode(), book = st.books[m], f = fx();
+  if (book && f && Object.keys(book.sleeves || {}).length) {
+    const v = E.valueBook(book, st.prices, f), cap = Object.values(book.sleeves).reduce((a, s) => a + (s.funded || 0), 0), r = cap ? v.equityIDR / cap - 1 : null;
+    $('totV').textContent = rpS(v.equityIDR);
+    $('totD').innerHTML = `${esc(m)} book <span class="${cls(r)}">${pc(r)}</span>`;
+  } else { $('totV').textContent = ''; $('totD').textContent = m === 'live' ? 'live book empty' : 'paper book · first run funds it'; }
+  $('totV').closest('.tot').classList.toggle('empty', !$('totV').textContent);
+  const pend = st.tickets.filter((t) => t.status === 'pending').length;
+  $('liveBanner').classList.toggle('on', pend > 0);
+  $('lbN').textContent = String(pend);
+  $('lbT').textContent = pend === 1 ? 'ticket to place in Pluang' : 'tickets to place in Pluang';
+  $('tabBadge').hidden = !pend; $('tabBadge').textContent = String(pend);
+}
+
+/* ---------- strategy table ---------- */
+const narrow = () => !matchMedia('(min-width: 1000px)').matches;
+const isBench = (s) => !!(s && (s.benchmark || s.preset));
+function benchId() {
+  if (st.benchId && st.strats.some((s) => s.id === st.benchId)) return st.benchId;
+  const spy = st.strats.find((s) => s.benchmark && /S&P/.test(s.name));
+  return (spy || st.strats.find(isBench) || {}).id || null;
+}
+function btRes(id) {
+  if (!st.bt) return null;
+  if (st.bt.results[id]) return st.bt.results[id];
+  const s = st.strats.find((x) => x.id === id); if (!s) return null;
+  const r = btOne(s);                      // strategy added after the last full run
+  if (r && r.all) { st.bt.results[id] = r; if (!st.bt.ids.includes(id)) st.bt.ids.push(id); return r; }
+  return null;
+}
+const paperRes = (id) => metrics(seriesFor(id, null));
+function shownStrats() {
+  const f = st.filter;
+  return st.strats.filter((s) => f === 'all' || (f === 'active' && s.enabled) || (f === 'paused' && !s.enabled) || (f === 'bench' && isBench(s)));
+}
+function sortKey(s, k) {
+  if (k === 'name') return s.name.toLowerCase();
+  if (k === 'live') { const m = paperRes(s.id); return m ? m.ret : -1e9; }
+  const r = btRes(s.id); if (!r || !r.all) return -1e9;
+  return { bt: r.all.ret, dd: r.all.maxDD, sharpe: r.all.sharpe ?? -1e9, h3: r.holdout ? r.holdout.ret : -1e9 }[k] ?? -1e9;
+}
+function renderTable() {
+  for (const b of $('filterSeg').querySelectorAll('button')) {
+    const v = b.dataset.v, n = st.strats.filter((s) => v === 'all' || (v === 'active' && s.enabled) || (v === 'paused' && !s.enabled) || (v === 'bench' && isBench(s))).length;
+    b.setAttribute('aria-pressed', String(v === st.filter)); b.textContent = `${({ all: 'All', active: 'Active', paused: 'Paused', bench: 'Benchmarks' })[v]} ${n}`;
+  }
+  for (const b of $('btSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.v === st.btPeriod));
+  const rows = shownStrats().slice().sort((a, b) => { const x = sortKey(a, st.sort.k), y = sortKey(b, st.sort.k); return (x < y ? -1 : x > y ? 1 : 0) * st.sort.d; });
+  const th = (k, label) => `<th data-sort="${k}" class="${({ name: 'c-nm', live: 'c-live', bt: 'c-bt', dd: 'c-dd', sharpe: 'c-sh', h3: 'c-h3' })[k]}"${st.sort.k === k ? ` aria-sort="${st.sort.d > 0 ? 'ascending' : 'descending'}"` : ''}>${label}</th>`;
+  if (!st.strats.length) { $('stT').innerHTML = `<tbody><tr><td class="empty">${db ? 'No strategies yet — add one above.' : 'Strategies load once the page database connects.'}</td></tr></tbody>`; return; }
+  $('stT').classList.toggle('nopaper', !st.strats.some((x) => paperRes(x.id)));
+  $('stT').innerHTML = `<thead><tr><th class="c-ck"><span class="sr" style="position:absolute;left:-9999px">Compare</span></th>${th('name', 'Strategy')}${th('live', 'Paper')}${th('bt', st.btPeriod + 'M backtest')}${th('dd', 'Max DD')}${th('sharpe', 'Sharpe')}${th('h3', 'Last 3M')}<th class="c-spk">Path</th></tr></thead><tbody>${rows.map((s) => {
+    const r = btRes(s.id), a = r && r.all, p = paperRes(s.id);
+    const kind = s.benchmark ? 'benchmark' : s.preset ? 'allocation' : TYPE_LABEL[s.type];
+    const sub = `${kind} · v${s.version || 1}${s.enabled ? '' : ' · paused'}`;
+    const psub = a ? `DD ${pc(a.maxDD)} · last 3M ${pc(r.holdout && r.holdout.ret)}${p ? ' · paper ' + pc(p.ret) : ''}` : (st.btBusy ? 'backtesting…' : '');
+    return `<tr data-id="${esc(s.id)}" class="${s.id === st.sel && st.cmp.size < 2 ? 'on' : ''} ${isBench(s) ? 'bench' : ''}">
+      <td class="c-ck"><input type="checkbox" data-ck aria-label="Compare ${esc(s.name)}" ${st.cmp.has(s.id) ? 'checked' : ''}></td>
+      <td class="c-nm"><b>${esc(s.name)}</b><span class="sub">${esc(sub)}</span><span class="psub">${esc(psub)}</span></td>
+      <td class="c-live ${cls(p && p.ret)}">${p ? pc(p.ret) : '<span class="dim">—</span>'}</td>
+      <td class="c-bt ${cls(a && a.ret)}">${a ? pc(a.ret) : `<span class="dim">${st.btBusy || !st.bt ? '…' : '—'}</span>`}</td>
+      <td class="c-dd">${a ? `<span class="dn">${pc(a.maxDD)}</span>` : ''}</td>
+      <td class="c-sh">${a && a.sharpe != null ? a.sharpe.toFixed(2) : ''}</td>
+      <td class="c-h3 ${cls(r && r.holdout && r.holdout.ret)}">${r && r.holdout ? pc(r.holdout.ret) : ''}</td>
+      <td class="c-spk">${r ? spark(r.index.filter((v) => v != null), 90, 24) : ''}</td></tr>`;
+  }).join('')}</tbody>`;
+  const n = st.cmp.size;
+  $('cmpBar').innerHTML = n === 0 ? '' : n === 1 ? `<span class="dim">Tick one more to compare</span><button class="ghost" data-cmp="clear">Clear</button>`
+    : `<span><b>${n}</b> ticked</span><span><button class="pri" data-cmp="show">Compare</button> <button class="ghost" data-cmp="clear">Clear</button></span>`;
+}
+
+/* ---------- charts ---------- */
+function drawLines(svg, n, lines, o = {}) {
+  if (!svg) return;
+  const w = svg.clientWidth || 560, h = svg.clientHeight || (o.mini ? 70 : 210);
+  const vs = lines.flatMap((l) => l.vals.filter((v) => v != null));
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  if (!vs.length || n < 2) { svg.innerHTML = `<text x="6" y="24" fill="var(--dim)" font-size="15" font-style="italic">${esc(o.empty || 'Not enough data yet.')}</text>`; return; }
+  const lo = Math.min(o.mini ? Infinity : 99, ...vs), hi = Math.max(o.mini ? -Infinity : 101, ...vs), L = o.mini ? 2 : 40;
+  const X = (i) => L + (i / (n - 1)) * (w - L - (o.mini ? 2 : 10)), Y = (v) => (o.mini ? 4 : 8) + (1 - (v - lo) / Math.max(1e-9, hi - lo)) * (h - (o.mini ? 8 : 30));
+  const hx = o.holdout ? X(Math.max(0, n - o.holdout)) : null;
+  svg.innerHTML = (hx != null ? `<rect x="${hx}" y="2" width="${w - (o.mini ? 2 : 10) - hx}" height="${h - (o.mini ? 4 : 24)}" fill="var(--grp2)" opacity="${o.mini ? 0.9 : 1}"/>${o.mini ? '' : `<text x="${w - 12}" y="16" fill="var(--dim)" font-size="12" text-anchor="end" font-style="italic">last 3 months</text>`}` : '') +
+    (o.mini ? '' : `<line x1="${L}" x2="${w - 10}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--sep)" stroke-dasharray="3 4"/>${Math.abs(Y(hi) - Y(100)) > 16 ? `<text x="0" y="${Y(hi) + 5}" fill="var(--dim)" font-size="12">${hi.toFixed(0)}</text>` : ''}<text x="0" y="${Y(100) + 4}" fill="var(--dim)" font-size="12">100</text>${Math.abs(Y(lo) - Y(100)) > 16 ? `<text x="0" y="${Y(lo)}" fill="var(--dim)" font-size="12">${lo.toFixed(0)}</text>` : ''}`) +
+    lines.map((l) => `<path d="${linePath(l.vals, X, Y)}" fill="none" stroke="${l.col}" stroke-width="${l.w || 2}" ${l.dash ? 'stroke-dasharray="5 4"' : ''} opacity="${l.op ?? 1}" vector-effect="non-scaling-stroke"/>`).join('') +
+    (o.mini ? '' : `<text x="${L}" y="${h - 3}" fill="var(--dim)" font-size="12">${esc(o.start || '')}</text><text x="${w - 10}" y="${h - 3}" fill="var(--dim)" font-size="12" text-anchor="end">${esc(o.end || '')}</text>`);
+}
+function benchOptions(excl) {
+  const b = benchId();
+  const list = st.strats.filter((x) => x.id !== excl).sort((a, c) => isBench(c) - isBench(a));
+  return list.map((x) => `<option value="${esc(x.id)}" ${x.id === b ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+}
+
+/* ---------- detail panel ---------- */
+function renderDetail() {
+  const el = $('detail');
+  el.classList.toggle('open', st.sheet);
+  if (st.cmp.size >= 2 && st.showCmp) { el.innerHTML = compareHtml(); drawCompare(); return; }
+  const s = st.strats.find((x) => x.id === st.sel);
+  if (!s) { el.innerHTML = '<div class="dempty">Pick a strategy to see its chart, rules, trades and history. Tick two to four to compare them.</div>'; return; }
+  const focus = document.activeElement && el.contains(document.activeElement) && document.activeElement.closest('#rulesForm');
+  if (focus && st.dtab === 'rules' && el.dataset.id === s.id) { renderBA(s); return; } // never rebuild a form being typed in
+  el.dataset.id = s.id;
+  const kind = s.benchmark ? 'Benchmark' : s.preset ? 'Allocation preset' : TYPE_LABEL[s.type];
+  let body = '';
+  if (st.dtab === 'rules') body = rulesHtml(s);
+  else if (st.dtab === 'trades') body = tradesHtml(s);
+  else if (st.dtab === 'history') body = historyHtml(s);
+  else body = overviewHtml(s);
+  el.innerHTML = `<button class="ghost close" data-d="close">‹ Strategies</button>
+    <div class="dhd"><h2>${esc(s.name)}</h2><span class="type">${esc(kind)}</span><span class="type">v${esc(s.version || 1)}</span>
+      <label class="tog" style="min-height:0;margin-left:auto;font-size:16px"><input type="checkbox" data-d="enable" ${s.enabled ? 'checked' : ''}> Active</label></div>
+    ${s.note ? `<p class="note" style="margin:0 0 10px">${esc(s.note)}</p>` : ''}
+    <div class="seg dtabs" role="group" aria-label="Strategy detail">${['overview', 'rules', 'trades', 'history'].map((t) => `<button data-dt="${t}" aria-pressed="${st.dtab === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
+    ${body}`;
+  if (st.dtab === 'overview') drawOverview(s);
+  if (st.dtab === 'rules') renderBA(s);
+}
+function tileRow(label, v, bv, fmt, mark = true) {
+  const f = (x) => x == null ? '—' : fmt === 'num' ? x.toFixed(2) : fmt === 'int' ? String(x) : pc(x);
+  const better = mark && v != null && bv != null ? (v > bv ? 'up' : v < bv ? 'dn' : '') : '';
+  return `<div class="tile"><div class="l">${label}</div><div class="v ${fmt === 'pct' || !fmt ? cls(v) : ''}">${f(v)}</div><div class="b">${bv != null ? `<span class="mk-b ${better}">${better === 'up' ? '▲' : better === 'dn' ? '▼' : '·'}</span> bench ${f(bv)}` : '&nbsp;'}</div></div>`;
+}
+function overviewHtml(s) {
+  const b = benchId(), bs = st.strats.find((x) => x.id === b && x.id !== s.id);
+  const hasPaper = seriesFor(s.id, null).length >= 2, view = hasPaper ? st.ovView : 'bt';
+  let html = `<div class="bsel">Against <select id="dBench" aria-label="Benchmark">${benchOptions(s.id)}</select>${hasPaper ? `<span class="seg" id="ovSeg" style="margin-left:auto"><button data-v="bt" aria-pressed="${view === 'bt'}">Backtest</button><button data-v="paper" aria-pressed="${view === 'paper'}">Paper</button></span>` : ''}</div>
+    <svg class="chart" id="dChart" role="img" aria-label="Strategy against benchmark"></svg>
+    <div class="legend"><span><i style="background:var(--acc)"></i>${esc(s.name)}</span>${bs ? `<span><i class="dash"></i>${esc(bs.name)}</span>` : ''}</div>`;
+  if (view === 'paper') {
+    const m = paperRes(s.id), mb = bs ? paperRes(bs.id) : null;
+    html += `<div class="tiles">${tileRow('Paper return', m && m.ret, mb && mb.ret, 'pct')}${tileRow('Max drawdown', m && m.dd, mb && mb.dd, 'pct')}${tileRow('Sharpe', m && m.sharpe, mb && mb.sharpe, 'num')}</div>`;
+  } else {
+    const r = btRes(s.id), rb = bs ? btRes(bs.id) : null;
+    if (!r || !r.all) html += `<p class="empty">${st.btBusy || !st.bt ? 'Backtest running…' : 'Not enough history to backtest this strategy.'}</p>`;
+    else html += `<div class="tiles">${tileRow(st.bt.months + '-month return', r.all.ret, rb && rb.all && rb.all.ret, 'pct')}${tileRow('Per year', r.all.annRet, rb && rb.all && rb.all.annRet, 'pct')}${tileRow('Max drawdown', r.all.maxDD, rb && rb.all && rb.all.maxDD, 'pct')}
+      ${tileRow('Sharpe', r.all.sharpe, rb && rb.all && rb.all.sharpe, 'num')}${tileRow('Last 3 months', r.holdout && r.holdout.ret, rb && rb.holdout && rb.holdout.ret, 'pct')}${tileRow('Trades', r.trades, rb && rb.trades, 'int', false)}</div>`;
+  }
+  const book = st.books.paper, f = fx();
+  const pos = book ? Object.values(book.positions || {}).filter((p) => p.strat === s.id && p.qty > 0) : [];
+  html += `<p class="glabel" style="margin-left:0">Holding now · paper</p>` + (pos.length ? `<table class="stack"><thead><tr><th>Symbol</th><th>Qty</th><th>Value</th><th>P&amp;L</th></tr></thead><tbody>${pos.map((p) => {
+    const last = (st.prices[p.key] && st.prices[p.key].price) || p.last || p.avg, r = last / p.avg - 1;
+    return `<tr><td><b>${esc(p.sym)}</b> <span class="sm dim">${esc(p.cls)}</span></td><td>${qtyF(p.qty, p.cls)}</td><td>${f ? rpS(p.qty * last * (p.ccy === 'USD' ? f : 1)) : '—'}</td><td class="${cls(r)}">${pc(r)}</td></tr>`;
+  }).join('')}</tbody></table>` : `<p class="empty">${s.enabled ? 'Nothing yet — the next run funds it.' : 'Paused, so it holds nothing on paper.'}</p>`);
+  return html;
+}
+function drawOverview(s) {
+  const svg = $('dChart'); if (!svg) return;
+  const b = benchId(), bid = b && b !== s.id ? b : null;
+  if (st.ovView === 'paper' && seriesFor(s.id, null).length >= 2) {
+    const a = seriesFor(s.id, null), bm = bid ? new Map(seriesFor(bid, null).map((p) => [p.ts, p.v])) : new Map();
+    drawLines(svg, a.length, [bid && { vals: a.map((p) => bm.get(p.ts) ?? null), col: 'var(--dim)', dash: true, w: 1.5 }, { vals: a.map((p) => p.v), col: 'var(--acc)', w: 2.4 }].filter(Boolean), { start: when(a[0].ts), end: 'now' });
+  } else if (st.bt) {
+    const r = btRes(s.id), rb = bid ? btRes(bid) : null;
+    drawLines(svg, st.bt.dates.length, [rb && { vals: rb.index, col: 'var(--dim)', dash: true, w: 1.5 }, r && { vals: r.index, col: 'var(--acc)', w: 2.4 }].filter(Boolean), { holdout: st.bt.holdout, start: st.bt.start, end: st.bt.end, empty: 'No backtest for this strategy.' });
+  } else drawLines(svg, 0, [], { empty: 'Backtest running…' });
+}
+
+/* rules: form + before/after */
+function typeFields(s, d) {
+  const i = (f) => `s-${s.id}__${f}`;
+  if (s.type === 'rebalance') return field(i('driftPct'), 'Rebalance when off target by (%)', d.driftPct, 'number', 'min="0.5" step="0.5"') + field(i('minTradeIDR'), 'Smallest trade (IDR)', d.minTradeIDR, 'number', 'min="0" step="50000"') + area(i('targets'), 'Targets — one per line: key weight%', d.targets, 'us:SPY 30\nidx:BBCA 15\ncx:BTC 10');
+  if (s.type === 'trend') return sel(i('fast'), 'Fast average', d.fast, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + sel(i('slow'), 'Slow average', d.slow, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'us:QQQ, idx:BMRI, cx:SOL');
+  if (s.type === 'meanrev') return sel(i('rsiKey'), 'RSI', d.rsiKey, [['RSI_6', 'RSI 6'], ['RSI_12', 'RSI 12']]) + field(i('buyBelow'), 'Buy at or below', d.buyBelow) + field(i('sellAbove'), 'Sell at or above', d.sellAbove) + field(i('slicePct'), 'Slice per entry (%)', d.slicePct) + field(i('stopLossPct'), 'Stop-loss (%)', d.stopLossPct) + field(i('takeProfitPct'), 'Take-profit (%)', d.takeProfitPct) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'idx:BBCA, idx:BBRI');
+  if (s.type === 'model') return sel(i('model'), 'Model', d.model, Object.entries(E.MODELS)) + field(i('topK'), 'Hold the top', d.topK, 'number', 'min="1" max="10" step="1"') + field(i('keepTop'), 'Keep while in top', d.keepTop, 'number', 'min="1" max="21" step="1"') + field(i('minEdgePct'), 'Only if forecast ≥ (%)', d.minEdgePct, 'number', 'step="0.1"') + area(i('symbols'), 'Candidates — comma separated', d.symbols, 'us:SPY, idx:BBCA, cx:BTC');
+  return sel(i('every'), 'Every', d.every, [['daily', 'Day'], ['weekly', 'Week'], ['monthly', 'Month']]) + sel(i('weekday'), 'Weekly on', d.weekday, [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [7, 'Sunday']]) + field(i('dom'), 'Monthly on day', d.dom, 'number', 'min="1" max="28"') + area(i('legs'), 'Buys — one per line: key amountIDR', d.legs, 'us:SPY 300000\ncx:BTC 200000');
+}
+function rulesHtml(s) {
+  const d = drafts[s.id] || { name: s.name, capital: s.capital, ...paramsToForm(s) }, i = (f) => `s-${s.id}__${f}`;
+  return `<div class="ba" id="ba"></div>
+    <form id="rulesForm" data-id="${esc(s.id)}"><div class="sgrid">
+      <div class="full" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px"><div><label for="${i('name')}">Name</label><input id="${i('name')}" data-f="name" value="${esc(d.name)}"></div>
+      <div><label for="${i('capital')}">Capital (IDR)</label><input id="${i('capital')}" data-f="capital" type="number" min="0" step="1000000" value="${esc(d.capital)}"></div></div>
+      ${typeFields(s, d)}</div></form>
+    <div class="acts"><button class="pri" data-d="save">Save as v${(s.version || 1) + 1}</button><button data-d="discard" ${drafts[s.id] ? '' : 'hidden'}>Discard edits</button><button data-d="dup">Duplicate</button><button class="ghost" data-d="del">Delete</button></div>
+    <p class="note warn" id="ruleErr"></p>`;
+}
+function renderBA(s) {
+  const el = $('ba'); if (!el) return;
+  if (!st.bt) { el.innerHTML = '<span class="sm dim">Backtest loading… once it’s ready, every change below shows its effect here as you type.</span>'; return; }
+  const saved = btRes(s.id) || btOne(s);
+  let draft = null, note = '';
+  if (drafts[s.id]) { const { s: ns, errs } = formToStrategy(s, { ...drafts[s.id], enabled: true }); if (errs.length) note = errs.join(' · '); else draft = btOne(ns); }
+  if ((saved && saved.pending) || (draft && draft.pending)) { el.innerHTML = '<span class="sm dim">Loading history for new symbols…</span>'; return; }
+  if (!saved || !saved.all) { el.innerHTML = '<span class="sm dim">Not enough history to backtest this strategy.</span>'; return; }
+  const b = benchId(), rb = b && b !== s.id ? btRes(b) : null;
+  const n = (lbl, r, extra = '') => { const rk = rankOf(s.id, r.all.ret); return `<div class="n"><div class="l">${lbl}</div><div class="v ${cls(r.all.ret)}">${pc(r.all.ret)}</div><div class="s">DD ${pc(r.all.maxDD)} · last 3M ${pc(r.holdout && r.holdout.ret)}${lbl === 'Benchmark' ? '' : ` · rank ${rk.rank} of ${rk.of}`}${extra}</div></div>`; };
+  const dlt = draft && draft.all ? draft.all.ret - saved.all.ret : null;
+  let html = `<div class="sm dim" style="margin-bottom:4px">Backtest · ${esc(String(st.bt.months))} months · ${esc(st.bt.start)} → ${esc(st.bt.end)}</div><div class="nums">${n('Saved v' + (s.version || 1), saved)}`
+    + (draft && draft.all ? n('Your edit', draft, ` · <b class="${cls(dlt)}">${dlt >= 0 ? '+' : ''}${(dlt * 100).toFixed(1)} pts</b>`) : `<div class="n"><div class="l">Your edit</div><div class="s">${note ? '' : 'change any value below'}</div></div>`)
+    + (rb && rb.all ? n('Benchmark', rb) : '') + `</div>`;
+  if (draft && draft.fit && saved.fit && draft.holdout && saved.holdout && draft.fit.ret - saved.fit.ret > 0.002 && draft.holdout.ret - saved.holdout.ret < -0.002) html += `<span class="warn">Better in the first part but worse in the last 3 months: the classic sign of fitting to the past.</span>`;
+  if (note) html += `<span class="warn">${esc(note)}</span>`;
+  html += `<svg id="baChart" aria-hidden="true"></svg>`;
+  el.innerHTML = html;
+  drawLines($('baChart'), st.bt.dates.length, [rb && { vals: rb.index, col: 'var(--dim)', dash: true, w: 1.2, op: 0.7 }, { vals: saved.index, col: draft ? 'var(--dim)' : 'var(--acc)', w: draft ? 1.6 : 2.2 }, draft && draft.index && { vals: draft.index, col: 'var(--acc)', w: 2.4 }].filter(Boolean), { mini: true, holdout: st.bt.holdout });
+}
+
+/* trades + history */
+function dayHead(d) { return `<li class="day">${esc(new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</li>`; }
+function tradesHtml(s) {
+  const paper = st.fills.filter((f) => f.strat === s.id && (f.book || 'paper') === 'paper');
+  const v = st.trView === 'paper' ? 'paper' : 'bt';
+  let html = `<div class="seg" id="trSeg" style="margin-bottom:8px"><button data-v="bt" aria-pressed="${v === 'bt'}">Backtest${st.bt ? ' · ' + st.bt.months + 'M' : ''}</button><button data-v="paper" aria-pressed="${v === 'paper'}">Paper fills ${paper.length}</button></div>`;
+  const rr = st.bt && btRes(s.id);
+  const list = v === 'bt' ? (rr ? rr.orders || st.bt.orders.filter((o) => o.strat === s.id) : []).map((o) => ({ d: o.date, side: o.side, key: o.key, qty: o.qty, val: o.valueIDR, why: o.reason }))
+    : paper.map((f) => ({ d: jDate(f.ts), side: f.side, key: f.key, qty: f.qty, val: f.grossIDR, why: f.reason })).reverse();
+  if (!list.length) return html + `<p class="empty">${v === 'bt' ? (st.bt ? 'No trades in the backtest period — it bought nothing or held throughout.' : 'Backtest running…') : 'No paper fills yet.'}</p>`;
+  const show = list.slice(-150).reverse(); let day = '', li = '';
+  for (const o of show) {
+    if (o.d !== day) { day = o.d; li += dayHead(o.d); }
+    const { cls: c, sym } = E.parseKey(o.key);
+    li += `<li class="ev"><span class="t ${o.side === 'BUY' ? 'up' : 'dn'}">${esc(o.side.toLowerCase())}</span><span class="k ${o.side === 'BUY' ? 'buy' : 'sell'}"></span><span class="x"><b>${esc(sym)}</b> ${esc(qtyF(o.qty, c))} · ${esc(rpS(o.val))}<span class="sm dim">${esc(o.why || '')}</span></span></li>`;
+  }
+  return html + `<ul class="tl">${li}${list.length > 150 ? `<li class="empty">… ${list.length - 150} earlier trades</li>` : ''}</ul>`;
+}
+function historyHtml(s) {
+  const ev = st.history.filter((h) => h.stratId === s.id).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  if (!ev.length) return '<p class="empty">No changes recorded yet.</p>';
+  let day = '', li = '';
+  for (const h of ev) {
+    const d = jDate(h.ts); if (d !== day) { day = d; li += dayHead(d); }
+    li += `<li class="ev"><span class="t">${esc(new Date(h.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</span><span class="k ${esc(h.kind)}"></span><span class="x">${esc(({ create: 'Created', edit: 'Edited', enable: 'Activated', disable: 'Paused', delete: 'Deleted' })[h.kind] || h.kind)}${h.version ? ' · v' + esc(h.version) : ''}<span class="sm dim">${esc(h.summary || '')}</span></span></li>`;
+  }
+  return `<ul class="tl">${li}</ul>`;
+}
+
+/* compare */
+function compareHtml() {
+  const ids = [...st.cmp].filter((id) => st.strats.some((s) => s.id === id)), b = benchId();
+  const nm = (id) => (st.strats.find((s) => s.id === id) || {}).name || id;
+  const rows = [
+    ['Return', (id) => btRes(id) && btRes(id).all && btRes(id).all.ret],
+    ['Per year', (id) => btRes(id) && btRes(id).all && btRes(id).all.annRet],
+    ['Max drawdown', (id) => btRes(id) && btRes(id).all && btRes(id).all.maxDD],
+    ['Sharpe', (id) => btRes(id) && btRes(id).all && btRes(id).all.sharpe, 'num'],
+    ['First part', (id) => btRes(id) && btRes(id).fit && btRes(id).fit.ret],
+    ['Last 3 months', (id) => btRes(id) && btRes(id).holdout && btRes(id).holdout.ret],
+    ['Trades', (id) => btRes(id) && btRes(id).trades, 'int', false],
+    ['Paper since start', (id) => { const m = paperRes(id); return m ? m.ret : null; }],
+  ];
+  const f = (x, t) => x == null ? '—' : t === 'num' ? x.toFixed(2) : t === 'int' ? String(x) : pc(x);
+  const showB = b && !ids.includes(b);
+  return `<button class="ghost close" data-d="close">‹ Strategies</button>
+    <div class="dhd"><h2>Comparing ${ids.length}</h2><button class="ghost" data-d="clear" style="margin-left:auto">Clear</button></div>
+    <div class="bsel">Against <select id="dBench" aria-label="Benchmark">${benchOptions(null)}</select></div>
+    <svg class="chart" id="cChart" role="img" aria-label="Comparison chart"></svg>
+    <div class="legend">${ids.map((id, i) => `<span><i style="background:${LINE[i]}"></i>${esc(nm(id))}</span>`).join('')}${showB ? `<span><i class="dash"></i>${esc(nm(b))}</span>` : ''}</div>
+    <div class="scroll" style="margin-top:12px"><table class="cmpT"><thead><tr><th>${st.bt ? esc(String(st.bt.months)) + '-month backtest' : 'Metric'}</th>${ids.map((id, i) => `<th><i style="background:${LINE[i]}"></i>${esc(nm(id))}</th>`).join('')}${showB ? `<th><em>${esc(nm(b))}</em></th>` : ''}</tr></thead>
+    <tbody>${rows.map(([label, get, t, mark = true]) => {
+      const vals = ids.map(get), ok = vals.filter((v) => v != null), best = mark && ok.length > 1 ? Math.max(...ok) : null;
+      return `<tr><td>${label}</td>${vals.map((v) => `<td class="${v != null && v === best ? 'best' : ''} ${t ? '' : cls(v)}">${f(v, t)}</td>`).join('')}${showB ? `<td class="dim">${f(get(b), t)}</td>` : ''}</tr>`;
+    }).join('')}</tbody></table></div>
+    <p class="cap">Best of the ticked strategies in each row is highlighted. For drawdown, closer to zero is better.</p>`;
+}
+function drawCompare() {
+  const svg = $('cChart'); if (!svg || !st.bt) { drawLines(svg, 0, [], { empty: 'Backtest running…' }); return; }
+  const ids = [...st.cmp], b = benchId();
+  const lines = ids.map((id, i) => { const r = btRes(id); return r && { vals: r.index, col: LINE[i], w: 2.2 }; }).filter(Boolean);
+  if (b && !ids.includes(b) && btRes(b)) lines.unshift({ vals: btRes(b).index, col: 'var(--dim)', dash: true, w: 1.5 });
+  drawLines(svg, st.bt.dates.length, lines, { holdout: st.bt.holdout, start: st.bt.start, end: st.bt.end });
+}
+function renderStrategiesView() { renderTable(); renderDetail(); }
+function cardBt() { schedule(renderStrategiesView); }
+
+/* ---------- backtest run ---------- */
+async function runBacktest() {
+  if (st.btBusy) return;
+  st.btBusy = true; renderTable();
+  try {
+    if (!mcp) throw new Error('Pluang connector not available in this view');
+    if (!fx()) await loadFx();
+    const strats = st.strats.slice();
+    if (!strats.length) { btStatus('No strategies yet.'); return; }
+    const { start, end } = btRange(st.btPeriod);
+    btStatus('Loading price history…');
+    await Promise.all([loadHist(strats.flatMap((s) => E.strategyKeys(s)), btSince(start)), loadSigHist()]);
+    btStatus('Replaying…'); await new Promise((r) => setTimeout(r, 30));
+    const t0 = performance.now();
+    const res = E.backtest({ series: st.hist, strategies: strats, start, end, fx: fx(), fees: fees(), mlHistory: st.sigHist || null, holdout: 63 });
+    btCache.clear();
+    for (const id in res.results) res.results[id].orders = res.orders.filter((o) => o.strat === id);
+    st.bt = { ...res, start, end, months: st.btPeriod, ids: strats.map((s) => s.id), ms: Math.round(performance.now() - t0), sig: stratSig() };
+    btStatus(`Backtest: ${st.btPeriod} months to ${end}, ${strats.length} strategies, fees included. Tap a strategy for its chart and rules, tick two to four to compare.`);
+  } catch (e) { btStatus('Backtest failed: ' + errMsg(e)); }
+  finally { st.btBusy = false; renderStrategiesView(); renderModels(); }
+}
+const stratSig = () => Object.fromEntries(st.strats.map((s) => [s.id, JSON.stringify([s.type, s.capital, s.params])]));
+let autoT = 0;
+function maybeAutoBt() {
+  clearTimeout(autoT);
+  autoT = setTimeout(() => {
+    if (!mcp || !st.strats.length || st.btBusy) return;
+    if (!st.bt) return runBacktest();
+    const now = stratSig(), was = st.bt.sig || {};
+    for (const id of Object.keys(st.bt.results)) if (now[id] !== was[id]) { const s = st.strats.find((x) => x.id === id); delete st.bt.results[id]; if (s) btRes(id); }
+    st.bt.ids = st.strats.map((s) => s.id); st.bt.sig = now;
+    btStatus(`Backtest: ${st.bt.months} months to ${st.bt.end}, ${st.strats.length} strategies, fees included. Tap a strategy for its chart and rules, tick two to four to compare.`);
+    renderStrategiesView();
+  }, 900);
+}
+
+/* ---------- activity: book ---------- */
+function renderPortfolio() {
+  const b = st.bookView, book = st.books[b], f = fx();
+  for (const x of $('bookSeg').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x.dataset.v === b));
+  $('curveTitle').textContent = b === 'paper' ? 'Paper book' : 'Live book';
+  const snaps = st.snaps.filter((s) => s.mode === b);
+  const v = snaps.map((s) => s.equityIDR);
+  if (book && f && Object.keys(book.sleeves || {}).length) v.push(E.valueBook(book, st.prices, f).equityIDR);
+  const svg = $('curve'), w = svg.clientWidth || 600, h = svg.clientHeight || 210;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  if (v.length < 2) { svg.innerHTML = `<text x="8" y="26" fill="var(--dim)" font-size="15" font-style="italic">${v.length ? 'One run so far — the curve starts after the next.' : 'No runs yet.'}</text>`; $('curveNote').textContent = ''; }
+  else {
+    const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1, X = (i) => 70 + (i / (v.length - 1)) * (w - 80), Y = (x) => 10 + (1 - (x - lo) / r) * (h - 34);
+    const d = v.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1)).join(''), col = v[v.length - 1] >= v[0] ? 'var(--up)' : 'var(--dn)';
+    svg.innerHTML = `<text x="0" y="${Y(hi) + 4}" fill="var(--dim)" font-size="12">${esc(rpS(hi))}</text><text x="0" y="${Y(lo) + 4}" fill="var(--dim)" font-size="12">${esc(rpS(lo))}</text><path d="${d}L${X(v.length - 1)} ${h - 24}L${X(0)} ${h - 24}Z" fill="${col}" opacity=".1"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2"/><text x="70" y="${h - 4}" fill="var(--dim)" font-size="12">${esc(snaps[0] ? when(snaps[0].ts) : '')}</text><text x="${w - 10}" y="${h - 4}" fill="var(--dim)" font-size="12" text-anchor="end">now</text>`;
+    $('curveNote').textContent = `${snaps.length} runs · ${pc(v[v.length - 1] / v[0] - 1)}`;
+  }
+  const names = Object.fromEntries(st.strats.map((s) => [s.id, s.name]));
+  const pos = book ? Object.values(book.positions || {}).filter((p) => p.qty > 0) : [];
+  $('posT').innerHTML = pos.length ? `<thead><tr><th>Symbol</th><th>Strategy</th><th>Qty</th><th>Avg</th><th>Last</th><th>Value</th><th>P&amp;L</th></tr></thead><tbody>${pos.map((p) => {
+    const last = (st.prices[p.key] && st.prices[p.key].price) || p.last || p.avg, r = last / p.avg - 1;
+    return `<tr><td><b>${esc(p.sym)}</b> <span class="sm dim">${esc(p.cls)}</span></td><td>${esc(names[p.strat] || p.strat)}</td><td>${qtyF(p.qty, p.cls)}</td><td>${px(p.avg, p.ccy)}</td><td>${px(last, p.ccy)}</td><td>${f ? rpS(p.qty * last * (p.ccy === 'USD' ? f : 1)) : '—'}</td><td class="${cls(r)}">${pc(r)}</td></tr>`;
+  }).join('')}</tbody>` : '<tbody><tr><td class="empty">No open positions.</td></tr></tbody>';
+}
+
+/* ---------- tabs ---------- */
+function showTab() {
+  const t = (location.hash || '#strategies').slice(1);
+  st.tab = ['strategies', 'markets', 'live', 'activity'].includes(t) ? t : 'strategies';
+  for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === st.tab);
+  for (const a of document.querySelectorAll('#tabs a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + st.tab ? 'page' : 'false');
+  if (st.tab === 'activity') { renderPortfolio(); renderModels(); renderTimeline(); }
+  if (st.tab === 'strategies') renderStrategiesView();
+}
+addEventListener('hashchange', showTab);
+matchMedia('(min-width: 1000px)').addEventListener('change', () => { if (!narrow()) { st.sheet = false; renderDetail(); } });
+
+/* ---------- db wiring ---------- */
+function renderAll() { renderHeader(); renderFigs(); renderStrategiesView(); renderTickets(); renderLog(); if (st.tab === 'activity') { renderPortfolio(); renderModels(); renderTimeline(); } }
+function wireDb() {
+  const timer = setTimeout(() => setCon(false, 'Saved data not reachable yet'), 10000);
+  const done = () => clearTimeout(timer);
+  const err = (e) => { done(); setCon(false, 'Saved data: ' + (e.code || 'error')); };
+  const act = () => { if (st.tab === 'activity') { schedule(renderPortfolio); schedule(renderModels); schedule(renderTimeline); } };
+  db.doc('cfg/main').onSnapshot((s) => {
+    if (!s.metadata.fromCache) done();
+    st.cfg = s.exists ? s.data() : null;
+    if (st.cfg) { const f = st.cfg.fees || E.DEFAULT_FEES; if (!$('setDlg').open) { $('feeUs').value = f.us; $('feeIdxB').value = f.idxBuy; $('feeIdxS').value = f.idxSell; $('feeCx').value = f.cx; } }
+    renderHeader(); renderFigs(); schedule(renderMarkets);
+  }, err);
+  db.collection('strategies').onSnapshot((s) => {
+    st.strats = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.order ?? a.id).localeCompare(String(b.order ?? b.id)));
+    if (!st.sel && st.strats.length && matchMedia('(min-width: 1000px)').matches) st.sel = st.strats[0].id;
+    for (const id of [...st.cmp]) if (!st.strats.some((x) => x.id === id)) st.cmp.delete(id);
+    schedule(renderStrategiesView); maybeAutoBt();
+  }, err);
+  for (const b of ['paper', 'live']) db.doc('books/' + b).onSnapshot((s) => { st.books[b] = s.exists ? s.data() : null; renderFigs(); schedule(renderStrategiesView); act(); }, err);
+  db.collection('tickets').orderBy('ts', 'desc').limit(100).onSnapshot((s) => { st.tickets = s.docs.map((d) => d.data()); renderTickets(); renderFigs(); }, err);
+  db.collection('runs').orderBy('ts', 'desc').limit(40).onSnapshot((s) => { st.runs = s.docs.map((d) => d.data()); renderLog(); renderHeader(); act(); }, err);
+  db.collection('snaps').orderBy('ts', 'desc').limit(600).onSnapshot((s) => { st.snaps = s.docs.map((d) => d.data()).reverse(); schedule(renderStrategiesView); act(); }, err);
+  db.collection('fills').orderBy('ts', 'desc').limit(500).onSnapshot((s) => { st.fills = s.docs.map((d) => d.data()); schedule(renderStrategiesView); act(); }, err);
+  db.collection('history').orderBy('ts', 'desc').limit(300).onSnapshot((s) => { st.history = s.docs.map((d) => d.data()); if (st.dtab === 'history') schedule(renderDetail); act(); }, err);
+  db.doc('signals/latest').onSnapshot((s) => { st.signals = s.exists ? s.data() : null; act(); }, err);
+}
+
+/* ---------- events ---------- */
+$('modeSeg').addEventListener('click', async (e) => {
+  const v = e.target.closest('button') && e.target.closest('button').dataset.v;
+  if (!v || v === mode() || !db) return;
+  if (v === 'live') {
+    const ok = await ask('Switch to live mode?', '<p>Runs, from this page and from the cloud task, will write <b>order tickets</b> instead of paper fills. You place each one yourself in the Pluang app, then mark it executed here. Nothing is ever ordered automatically.</p><p class="sm dim">The paper book keeps its history and picks up again when you switch back.</p>', 'Switch to live');
+    if (!ok) return;
+  }
+  await db.doc('cfg/main').update({ mode: v, modeChangedAt: new Date().toISOString() });
+  logHist('mode', null, v === 'live' ? 'Switched to live mode' : 'Switched to paper mode');
+});
+$('setBtn').addEventListener('click', () => $('setDlg').showModal());
+$('filterSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.filter = b.dataset.v; renderTable(); });
+$('btSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || +b.dataset.v === st.btPeriod) return; st.btPeriod = +b.dataset.v; st.bt = null; btCache.clear(); renderStrategiesView(); runBacktest(); });
+$('stT').addEventListener('click', (e) => {
+  const th = e.target.closest('th[data-sort]');
+  if (th) { const k = th.dataset.sort; st.sort = st.sort.k === k ? { k, d: -st.sort.d } : { k, d: k === 'name' ? 1 : -1 }; renderTable(); return; }
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const id = tr.dataset.id, ck = e.target.closest('input[data-ck]');
+  if (ck || e.target.closest('.c-ck')) {
+    if (st.cmp.has(id)) st.cmp.delete(id);
+    else if (st.cmp.size >= 4) { toast('Compare up to four at a time'); renderTable(); return; }
+    else st.cmp.add(id);
+    st.showCmp = st.cmp.size >= 2 && matchMedia('(min-width: 1000px)').matches ? true : st.showCmp && st.cmp.size >= 2;
+    renderStrategiesView(); return;
+  }
+  st.sel = id; st.showCmp = false; st.sheet = narrow(); renderStrategiesView();
+});
+$('cmpBar').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-cmp]'); if (!b) return;
+  if (b.dataset.cmp === 'clear') { st.cmp.clear(); st.showCmp = false; }
+  else { st.showCmp = true; st.sheet = narrow(); }
+  renderStrategiesView();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.sheet && !document.querySelector('dialog[open]')) { st.sheet = false; renderDetail(); } });
+$('detail').addEventListener('click', async (e) => {
+  const t = e.target;
+  const dt = t.closest('[data-dt]'); if (dt) { st.dtab = dt.dataset.dt; renderDetail(); return; }
+  const ov = t.closest('#ovSeg button'); if (ov) { st.ovView = ov.dataset.v; renderDetail(); return; }
+  const tr = t.closest('#trSeg button'); if (tr) { st.trView = tr.dataset.v; renderDetail(); return; }
+  const d = t.closest('[data-d]'); if (!d || d.tagName === 'INPUT') return;
+  const act = d.dataset.d, s = st.strats.find((x) => x.id === st.sel);
+  if (act === 'close') { st.sheet = false; renderDetail(); return; }
+  if (act === 'clear') { st.cmp.clear(); st.showCmp = false; renderStrategiesView(); return; }
+  if (!s || !db) return;
+  if (act === 'save') {
+    const form = $('rulesForm'), { s: ns, errs } = formToStrategy(s, { ...readCard(form), enabled: s.enabled });
+    $('ruleErr').textContent = errs.join(' · '); if (errs.length) return;
+    const changed = JSON.stringify(s.params) !== JSON.stringify(ns.params) || s.capital !== ns.capital;
+    if (!changed && s.name === ns.name) { toast('Nothing changed'); return; }
+    if (changed) { ns.version = (s.version || 1) + 1; ns.versionAt = ns.updatedAt; }
+    if (st.bt) { const r = btOne(ns); if (r && r.all) st.bt.results[s.id] = r; }
+    d.disabled = true;
+    try { await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, diffSummary(s, ns)); delete drafts[s.id]; document.activeElement && document.activeElement.blur(); toast(changed ? `Saved as v${ns.version}` : 'Renamed'); }
+    catch (er) { $('ruleErr').textContent = 'Save failed: ' + errMsg(er); d.disabled = false; }
+  } else if (act === 'discard') { delete drafts[s.id]; document.activeElement && document.activeElement.blur(); renderDetail(); }
+  else if (act === 'dup') {
+    const nid = 's' + Date.now().toString(36), now = new Date().toISOString();
+    const doc = { ...JSON.parse(JSON.stringify(s)), id: nid, name: s.name + ' · variant', enabled: false, order: nid, createdAt: now, version: 1, versionAt: now };
+    delete doc.updatedAt; if (drafts[s.id]) { const r = formToStrategy(s, { ...drafts[s.id], enabled: false }); if (!r.errs.length) { doc.params = r.s.params; doc.capital = r.s.capital; } }
+    await db.doc('strategies/' + nid).set(doc);
+    logHist('create', doc, `duplicated from ${s.name} v${s.version || 1}${drafts[s.id] ? ' with your unsaved edits' : ''}`);
+    st.sel = nid; st.dtab = 'rules'; toast('Duplicated as a paused variant');
+  } else if (act === 'del') {
+    const ok = await ask(`Delete “${s.name}”?`, '<p>Its paper sleeve stays in the book until you reset it, so open positions are still counted.</p>', 'Delete');
+    if (ok) { await db.doc('strategies/' + s.id).delete(); delete drafts[s.id]; logHist('delete', s, ''); st.sel = null; st.sheet = false; }
+  }
+});
+$('detail').addEventListener('change', async (e) => {
+  if (e.target.id === 'dBench') { st.benchId = e.target.value; renderDetail(); return; }
+  if (e.target.dataset.d === 'enable') {
+    const s = st.strats.find((x) => x.id === st.sel); if (!s || !db) return;
+    const ns = { ...s, enabled: e.target.checked, updatedAt: new Date().toISOString() };
+    await db.doc('strategies/' + s.id).set(ns); logHist(ns.enabled ? 'enable' : 'disable', ns, '');
+    toast(ns.enabled ? 'Active — the next run trades it on paper' : 'Paused');
+  }
+});
+$('detail').addEventListener('input', (e) => {
+  const form = e.target.closest('#rulesForm'); if (!form) return;
+  const id = form.dataset.id; drafts[id] = readCard(form);
+  const dis = $('detail').querySelector('[data-d=discard]'); if (dis) dis.hidden = false;
+  window.claude?.hot?.snapshot?.(() => ({ drafts }));
+  clearTimeout(cardTimers[id]); cardTimers[id] = setTimeout(() => { const s = st.strats.find((x) => x.id === id); if (s) renderBA(s); }, 300);
+});
+const cardTimers = {};
+$('baskets').addEventListener('click', (e) => { const b = e.target.closest('.bk'); if (!b) return; const c = $('mk-' + b.dataset.b); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('mkTables').addEventListener('click', (e) => { const b = e.target.closest('.sigBtn'); if (!b) return; const bk = universe().find((x) => x.id === b.dataset.b); b.disabled = true; loadTech(bk.keys).finally(() => (b.disabled = false)); });
+$('sigAll').addEventListener('click', () => { $('sigAll').disabled = true; loadTech([...new Set(universe().flatMap((b) => b.keys))]).finally(() => ($('sigAll').disabled = false)); });
+$('acctBtn').addEventListener('click', loadAccount);
+$('runBtn').addEventListener('click', runNow);
+$('previewOut').addEventListener('click', (e) => { if (e.target.id === 'closePrev') $('previewOut').innerHTML = ''; });
+$('bookSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.bookView = b.dataset.v; renderPortfolio(); });
+$('addStrat').addEventListener('click', async () => {
+  if (!db) return toast('Database not connected');
+  const pick = $('newType').value, id = 's' + Date.now().toString(36), now = new Date().toISOString();
+  const pr = pick.startsWith('preset:') ? E.PRESETS.find((x) => x.id === pick.slice(7)) : null;
+  const doc = pr ? { id, name: pr.name, type: 'rebalance', preset: true, note: pr.note, enabled: false, capital: 20e6, params: { targets: { ...pr.targets }, driftPct: 5, minTradeIDR: 100000 } }
+    : pick === 'bench' ? { id, name: 'Benchmark · S&P 500 hold', type: 'rebalance', benchmark: true, enabled: false, capital: 10e6, params: { targets: { 'us:SPY': 1 }, driftPct: 1000, minTradeIDR: 0 } }
+    : { id, name: TYPE_LABEL[pick], type: pick, enabled: false, capital: E.TEMPLATES[pick].capital, params: JSON.parse(JSON.stringify(E.TEMPLATES[pick].params)) };
+  Object.assign(doc, { order: id, createdAt: now, version: 1, versionAt: now });
+  await db.doc('strategies/' + id).set(doc);
+  logHist('create', doc, doc.benchmark ? 'benchmark' : doc.preset ? 'allocation preset' : '');
+  st.sel = id; st.dtab = 'rules'; st.sheet = narrow(); st.showCmp = false;
+  toast('Added as paused — tune it, then switch it to Active');
+});
+$('saveFees').addEventListener('click', async () => {
+  if (!db) return;
+  const f = { us: +$('feeUs').value || 0, idxBuy: +$('feeIdxB').value || 0, idxSell: +$('feeIdxS').value || 0, cx: +$('feeCx').value || 0 };
+  await db.doc('cfg/main').update({ fees: f }); btCache.clear(); if (st.bt) runBacktest(); toast('Fees saved — backtests updated');
+});
+$('tixT').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-tx]'); if (!b) return;
+  const t = st.tickets.find((x) => x.id === b.dataset.tx); if (!t) return;
+  if (b.dataset.a === 'dismiss') await db.doc('tickets/' + t.id).update({ status: 'dismissed' });
+  else await execTicket(t);
+});
+$('resetBtn').addEventListener('click', async () => {
+  if (!db) return;
+  $('setDlg').close();
+  const ok = await ask('Reset the paper book?', '<p>Clears paper positions, cash, fills and equity history. Strategies and settings stay. The next run re-funds every active strategy from its capital.</p>', 'Reset');
+  if (!ok) return;
+  await db.doc('books/paper').set({ sleeves: {}, positions: {}, meta: {}, resetAt: new Date().toISOString() });
+  for (const col of ['fills', 'snaps']) {
+    const q = await db.collection(col).where(col === 'fills' ? 'book' : 'mode', '==', 'paper').limit(500).get();
+    for (const d of q.docs) await db.doc(col + '/' + d.id).delete();
+  }
+  logHist('mode', null, 'Paper book reset');
+  toast('Paper book reset');
+});
+
 /* ---------- boot ---------- */
-async function boot(again) {
+async function boot() {
   if (!mcp) { setCon(false, 'Pluang connector unavailable'); return; }
   setCon(null, 'Loading Pluang…');
   const keys = [...new Set(universe().flatMap((b) => b.keys))];
   await Promise.all([loadPrices(keys), loadFx()]);
   setCon(true, 'Pluang live' + (st.usStatus ? (st.usStatus.isMarketOpen ? ' · US open' : ' · US closed') : ''));
-  renderMarkets(); renderFigs();
+  renderMarkets(); renderFigs(); maybeAutoBt();
   loadAccount();
   await loadOhlc(keys);
   renderMarkets();
 }
-renderMarkets(); renderAll(); showTab();
-window.claude?.hot?.ready?.((d) => { if (d && d.drafts) { drafts = d.drafts; renderStrats(); } });
+renderAll(); showTab();
+window.claude?.hot?.ready?.((d) => { if (d && d.drafts) { drafts = d.drafts; schedule(renderDetail); } });
 (async () => {
   const c = window.claude;
   if (!c || !c.use) { setCon(false, 'Open this page in Claude to connect'); return; }
