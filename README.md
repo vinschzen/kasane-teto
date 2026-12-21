@@ -76,3 +76,13 @@ IDX/crypto, range for US) at 60%, Pluang news sentiment and buzz at 30%, and the
 The morning cloud run scores Indonesian articles and searches the web for the top names (`runner/RUNNER.md`, step 3b).
 `theme` strategies rotate into each theme's top names weekly; their backtests use the price part only, because news
 scores have no history yet. `heatCheck` and `forwardCheck` test whether heat picked winners.
+
+## Safety and realism
+- **Fills** (`execPrice`): IDX orders cross one tick (fraksi harga) and respect the daily ARA/ARB limits by date
+  (`idxLimits`); US and crypto pay half the spread plus slippage. Backtests fill at the next session's open and skip
+  sessions locked at a limit.
+- **Corporate actions** (`corpFromIdx`, `corpFromUs`, `applyCorp`): IDX dividends from Pluang's records are paid on the
+  pay date to shares held at the cum date, net of tax; splits adjust positions; US dividends accrue at the trailing yield.
+- **Guardrails** (`DEFAULT_RISK`): position cap, crypto cap, daily-loss stop on new buys, drawdown pause that needs a human
+  resume, and a live kill switch.
+- **Live book check** (`reconcile`) and **alerts** (`evalAlerts`), run by the page and by every cloud run.

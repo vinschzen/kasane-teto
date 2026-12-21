@@ -113,3 +113,75 @@ console.log('ok — model strategy');
   assert.ok(bt.results.th.all.ret > 0, 'rotation into risers makes money on synthetic trends');
 }
 console.log('ok — heat scan + theme rotation');
+
+// 9. realistic fills: IDX ticks and limits (BBRI band from Pluang on 21 Dec 2026: 2830–3800 off a 3040 close)
+{
+  assert.deepStrictEqual([E.idxTick(150), E.idxTick(300), E.idxTick(1500), E.idxTick(2990), E.idxTick(6850)], [1, 2, 5, 10, 25]);
+  const L = E.idxLimits(3040, '2026-12-21'); assert.deepStrictEqual([L.lo, L.hi], [2830, 3800], 'matches Pluang order config');
+  assert.strictEqual(E.idxLimits(3040, '2026-06-01').lo, 2590, '15% floor before 19 Oct 2026');
+  assert.strictEqual(E.idxLimits(3040, '2027-01-04').lo, 2280, 'symmetric from 2027');
+  assert.strictEqual(E.execPrice('BUY', 'idx:BBRI', { price: 2990, prevClose: 3040 }, null, '2026-12-21').price, 3000, 'buy one tick up');
+  assert.strictEqual(E.execPrice('SELL', 'idx:BBRI', { price: 2990, prevClose: 3040 }, null, '2026-12-21').price, 2980, 'sell one tick down');
+  assert.strictEqual(E.execPrice('SELL', 'idx:BBRI', { price: 2830, prevClose: 3040 }, null, '2026-12-21').price, null, 'no sells at ARB');
+  assert.strictEqual(E.execPrice('BUY', 'idx:BBRI', { price: 3800, prevClose: 3040 }, null, '2026-12-21').price, null, 'no buys at ARA');
+  assert.ok(Math.abs(E.execPrice('BUY', 'us:SPY', { price: 700 }).price / 700 - 1 - 0.0005) < 1e-9, 'US: half spread + slippage');
+  assert.strictEqual(E.execPrice('BUY', 'us:SPY', { price: 700 }, { model: 'mid' }).price, 700);
+}
+console.log('ok — realistic fills');
+
+// 10. corporate actions from Pluang's BBRI data; dividends paid on the pay date to holders at the cum date
+{
+  const c = E.corpFromIdx(JSON.parse(require('fs').readFileSync(__dirname + '/fixtures/fund-idx-BBRI.json', 'utf8')));
+  const up = c.events.find((e) => e.type === 'div' && e.upcoming);
+  assert.deepStrictEqual([up.amt, up.cum, up.ex, up.pay], [140, '2026-12-30', '2027-01-04', '2027-01-15']);
+  assert.ok(c.events.some((e) => e.type === 'split' && e.ratio === 5 && e.date === '2017-11-15'), '1:5 split parsed');
+  const corp = { 'idx:BBRI': c };
+  const strat = [{ id: 'b', name: 'bbri', type: 'rebalance', enabled: true, capital: 10e6, params: { targets: { 'idx:BBRI': 1 }, driftPct: 1000, minTradeIDR: 0 } }];
+  const mk = { 'idx:BBRI': { price: 3000, prevClose: 3000 } };
+  let r = E.run({ now: '2026-12-29T09:00:00Z', mode: 'paper', fx, strategies: strat, book: null, market: mk, corp });
+  const qty = r.book.positions['b|idx:BBRI'].qty;
+  r = E.run({ now: '2027-01-05T09:00:00Z', mode: 'paper', fx, strategies: strat, book: r.book, market: mk, corp });
+  assert.strictEqual(r.income.length, 0, 'nothing paid at ex date');
+  const cash0 = r.book.sleeves.b.cash;
+  r = E.run({ now: '2027-01-16T09:00:00Z', mode: 'paper', fx, strategies: strat, book: r.book, market: mk, corp });
+  assert.strictEqual(r.income.length, 1, 'paid on pay date');
+  assert.ok(Math.abs(r.book.sleeves.b.cash - cash0 - qty * 140 * 0.9) < 1, 'net of 10% tax');
+  assert.strictEqual(r.fills[0].side, 'DIV');
+  const us = E.corpFromUs({ data: { keyStats: [{ key: 'DIVIDEND_YIELD', value: '2.85%' }], fundamentals: { earningsPerShare: { earnings: { actualEps: [1, 2, 3, null], axisSubValues: ['a', 'b', 'c', '29 Jan,\nAfter-Hours'] } } } } }, '2026-12-21T00:00:00Z');
+  assert.strictEqual(us.yield, 0.0285); assert.strictEqual(us.events[0].date, '2027-01-29');
+}
+console.log('ok — corporate actions');
+
+// 11. guardrails: position cap, crypto cap, drawdown pause, live kill switch
+{
+  const t = [{ id: 'tr', name: 'trend', type: 'trend', enabled: true, capital: 10e6, params: { symbols: ['us:QQQ'], fast: 'SMA_50', slow: 'SMA_200' } }];
+  let r = E.run({ now, mode: 'paper', fx, strategies: t, book: null, market, risk: { maxPosPct: 40 } });
+  assert.ok(Math.abs(r.orders[0].valueIDR - 4e6) < 0.6 * 677.6 * fx, 'buy trimmed to 40% of sleeve');
+  const mk2 = JSON.parse(JSON.stringify(market)); mk2['us:QQQ'].price = 677.6 * 0.5;
+  r = E.run({ now: '2026-12-22T09:13:00Z', mode: 'paper', fx, strategies: t, book: r.book, market: mk2, risk: { maxPosPct: 100, ddPausePct: 15 } });
+  assert.deepStrictEqual(r.halted, ['trend'], 'halts past the drawdown limit');
+  r = E.run({ now: '2026-12-23T09:13:00Z', mode: 'paper', fx, strategies: t, book: r.book, market: mk2, risk: { ddPausePct: 15 } });
+  assert.strictEqual(r.orders.length, 0); assert.ok(r.warnings.some((w) => /paused by guardrail/.test(w)));
+  const k = E.run({ now, mode: 'live', fx, strategies, book: null, market, risk: { killLive: true } });
+  assert.strictEqual(k.tickets.length, 0); assert.ok(k.killed);
+  const cx = E.run({ now, mode: 'paper', fx, strategies: [{ id: 'c', name: 'c', type: 'trend', enabled: true, capital: 10e6, params: { symbols: ['cx:BTC'], fast: 'SMA_50', slow: 'SMA_200' } }, { id: 'u', name: 'u', type: 'rebalance', enabled: true, capital: 30e6, params: { targets: { 'us:SPY': 1 }, driftPct: 1000, minTradeIDR: 0 } }],
+    market: { ...market, 'cx:BTC': { price: 843682753, tech: { SMA_50: 8e8, SMA_200: 7e8 } } }, risk: { classCapPct: { cx: 10 } }, book: null });
+  const btc = cx.orders.find((o) => o.key === 'cx:BTC'); assert.ok(btc && btc.valueIDR <= 4e6 + 1, 'crypto trimmed to 10% of a 40M book');
+}
+console.log('ok — guardrails');
+
+// 12. live book check and alerts
+{
+  const lb = { sleeves: { a: { cash: 0, funded: 1 } }, positions: { 'a|us:SPY': { key: 'us:SPY', cls: 'us', sym: 'SPY', strat: 'a', qty: 0.5 }, 'a|idx:BBCA': { key: 'idx:BBCA', cls: 'idx', sym: 'BBCA', strat: 'a', qty: 300 } }, meta: {} };
+  const hold = { data: { assetCategories: [{ title: 'US Stocks', holdings: [{ symbol: 'SPY', quantity: '0.5' }, { symbol: 'NVDA', quantity: 1 }] }, { title: 'Indonesian Stocks', holdings: [{ symbol: 'BBCA', quantity: '2 Lot' }] }] } };
+  const rc = E.reconcile(lb, hold, { data: [] }, [], now);
+  const st = Object.fromEntries(rc.rows.map((r) => [r.key, r.status]));
+  assert.deepStrictEqual(st, { 'us:SPY': 'ok', 'idx:BBCA': 'quantity differs', 'us:NVDA': 'not in book' });
+  assert.strictEqual(rc.issues, 2);
+  const al = [{ id: 'a1', kind: 'price_below', key: 'idx:BBCA', value: 6000 }, { id: 'a2', kind: 'rsi_below', key: 'idx:BBCA', value: 30 }, { id: 'a3', kind: 'book_mismatch' }, { id: 'a4', kind: 'price_above', key: 'us:SPY', value: 800 }];
+  const ev = E.evalAlerts(al, { market, recon: rc, now });
+  assert.deepStrictEqual(ev.fired.map((f) => f.id), ['a1', 'a2', 'a3']);
+  const again = E.evalAlerts(al.map((a) => ({ ...a, state: ev.state[a.id] })), { market, recon: rc, now: '2026-12-22T09:00:00Z' });
+  assert.strictEqual(again.fired.length, 0, 'no repeat while the condition stays true');
+}
+console.log('ok — live book check + alerts');

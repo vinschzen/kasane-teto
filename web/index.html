@@ -86,6 +86,7 @@ main section{display:none;padding:6px 0 80px}main section.on{display:block}
     <span>USD/IDR <b id="fxTxt">—</b></span>
     <span class="opt">Last run <b id="lastRun">—</b></span>
     <span class="opt">Scheduled <b id="schedTxt">—</b></span>
+    <span id="killChip" class="chip dn" hidden>live tickets off</span>
   </div>
 </header>
 <a id="liveBanner" href="#live"><div class="wrap"><b id="lbN">0</b><span id="lbT">tickets to place in Pluang</span><span style="margin-left:auto">Open ›</span></div></a>
@@ -114,6 +115,25 @@ main section{display:none;padding:6px 0 80px}main section.on{display:block}
 #stT .c-ck{width:34px;padding-right:0}#stT input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);margin:0;vertical-align:middle}
 #stT .c-nm b{font-weight:600}#stT .sub{display:block;font-size:13px;color:var(--dim);font-style:italic}
 #stT .psub{display:none}
+[hidden]{display:none!important}
+.killrow{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.switch{position:relative;display:inline-flex;align-items:center;cursor:pointer;flex:none}
+.switch input{position:absolute;opacity:0;width:52px;height:32px;margin:0;cursor:pointer}
+.switch .knob{width:52px;height:32px;border-radius:16px;background:var(--grp2);box-shadow:inset 0 0 0 .5px var(--sep);transition:background .2s;position:relative}
+.switch .knob::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--ink);opacity:.85;transition:transform .2s}
+.switch input:checked+.knob{background:var(--live)}.switch input:checked+.knob::after{transform:translateX(20px);background:#f8efe0;opacity:1}
+.switch input:focus-visible+.knob{outline:2px solid var(--acc);outline-offset:2px}
+.cal{list-style:none;padding:0;margin:0}.cal li{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:.5px solid var(--sep);align-items:baseline}
+.cal li:last-child{border-bottom:0}.cal .dt{font-family:var(--disp);font-weight:600}.cal .dt small{display:block;font-family:inherit;font-weight:400;color:var(--dim);font-size:13px}
+.cal .ev b{font-weight:600}.cal .ev .sm{display:block}.cal .past{opacity:.6}
+.banner{background:color-mix(in srgb,var(--warn) 14%,transparent);border-radius:10px;padding:9px 12px;margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner .grow{flex:1}
+.alertform{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.7fr) auto;gap:8px;margin-top:10px}
+@media(max-width:640px){.alertform{grid-template-columns:1fr 1fr}.alertform select{grid-column:1/-1}.alertform button{grid-column:1/-1}}
+.al{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:.5px solid var(--sep)}
+.al .sm{display:block}.al.off{opacity:.55}.al .on{color:var(--up)}
+.alog{list-style:none;padding:0;margin:8px 0 0}.alog li{font-size:14px;padding:3px 0}.alog li .dim{margin-right:6px}
+#reconBox table td.st-ok{color:var(--up)}#reconBox table td.st-bad{color:var(--warn)}
 .tiles2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}@media(max-width:820px){.tiles2{grid-template-columns:1fr}}
 .tiles2 .card{margin:0}
 .hots{display:flex;flex-wrap:wrap;gap:8px}
@@ -295,6 +315,7 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
   <div class="bar"><h2>Markets</h2><span class="stamp" data-stamp="all"></span><button id="sigAll">Load signals</button></div>
   <div class="hgrid" id="baskets"></div>
   <p class="cap"><b>Figure 1.</b> Equal-weight basket indices over the last 30 sessions, rebased to 100. Tap a basket for its members.</p>
+  <div class="card" id="calCard" style="margin-top:16px"><div class="hd"><h3>Coming up</h3><span class="hda"><span class="stamp" data-stamp="corp"></span><button class="ghost" id="calBtn">Refresh</button></span></div><div class="bd" id="calBox"></div></div>
   <div id="mkTables" style="margin-top:16px"></div>
   <div class="acts" style="justify-content:flex-start;margin:4px 0 8px"><button class="ghost" id="newBasket">New basket</button></div>
   <p class="note">Signal is Pluang’s vote across its indicators (for US and crypto, over the last 24 hours). RSI 12 under 30 reads as oversold, over 70 as overbought. ▲/▼ show price above or below the 50- and 200-day averages.</p>
@@ -319,8 +340,11 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
 
 <section id="live">
   <div class="bar"><h2>Live</h2><span class="chip live">You place every order in the Pluang app</span></div>
+  <div class="card" id="killCard"><div class="bd killrow"><div><h3 style="margin:0">Live tickets</h3><p class="sm dim" id="killTxt" style="margin:2px 0 0"></p></div>
+    <label class="switch"><input type="checkbox" id="killSw" role="switch"><span class="knob" aria-hidden="true"></span><span class="sr" style="position:absolute;left:-9999px">Allow live tickets</span></label></div></div>
   <div class="card"><div class="hd"><h3>Order tickets</h3></div><div class="bd scroll"><table id="tixT" class="stack"></table>
     <p class="cap"><b>Tickets</b> come from live-mode runs. Place the order in Pluang, then mark it executed with the real fill; pending ones expire at the next live run.</p></div></div>
+  <div class="card" id="reconCard"><div class="hd"><h3>Live book check</h3><span class="hda"><span class="stamp" data-stamp="acct"></span><button class="ghost" id="reconBtn">Check now</button></span></div><div class="bd" id="reconBox"></div></div>
   <div class="card"><div class="hd"><h3>Pluang holdings</h3><span class="hda"><span class="stamp" data-stamp="acct"></span><button class="ghost" id="acctBtn">Reload</button></span></div><div class="bd scroll" id="holdBox"></div></div>
   <div class="card"><div class="hd"><h3>Wallets</h3></div><div class="bd scroll" id="walBox"></div></div>
   <div class="card"><div class="hd"><h3>Open orders at Pluang</h3></div><div class="bd scroll" id="openBox"></div></div>
@@ -328,6 +352,14 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
 
 <section id="activity">
   <div class="bar"><h2>Activity</h2><div class="seg" id="bookSeg" role="group" aria-label="Book"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button></div></div>
+  <div class="card" id="alertCard"><div class="hd"><h3>Alerts</h3><span class="sm dim" id="alertNote"></span></div><div class="bd">
+    <div id="alertList"></div>
+    <form id="alertForm" class="alertform" autocomplete="off">
+      <select id="alKind" aria-label="Alert type"><option value="price_below">Price at or below</option><option value="price_above">Price at or above</option><option value="rsi_below">RSI 12 at or below</option><option value="rsi_above">RSI 12 at or above</option><option value="heat_above">Heat at or above</option><option value="heat_jump">Heat jumps by</option><option value="cum_soon">Dividend cum date within (days)</option><option value="ticket_pending">Live ticket waiting</option><option value="strategy_halted">Strategy paused by guardrail</option><option value="book_mismatch">Live book differs from Pluang</option></select>
+      <input id="alKey" list="keyList" placeholder="Symbol, e.g. idx:BBCA" aria-label="Symbol"><input id="alVal" type="number" step="any" placeholder="Value" aria-label="Value"><button type="submit">Add alert</button>
+    </form><datalist id="keyList"></datalist>
+    <p class="cap">Checked while this page is open (every 5 minutes) and at each cloud run, which sends them in its phone notification. Each alert fires once when its condition turns true.</p>
+    <div id="alertLog"></div></div></div>
   <div class="card"><div class="hd"><h3 id="curveTitle">Paper book</h3><span class="sm dim" id="curveNote"></span></div><div class="bd"><svg class="chart" id="curve" role="img" aria-label="Book equity"></svg>
     <div class="scroll"><table id="posT" class="stack"></table></div></div></div>
   <p class="glabel">Models</p>
@@ -365,7 +397,27 @@ dialog .acts{justify-content:flex-end}
     <div><label for="feeCx">Crypto</label><input id="feeCx" type="number" min="0" step="1"></div>
   </div>
   <p class="note">Defaults are placeholders; set them to your real Pluang fees. They apply to paper fills and backtests.</p>
-  <div class="acts"><button type="button" class="ghost" id="resetBtn">Reset paper book</button><button type="button" id="saveFees">Save fees</button><button value="close" class="pri">Done</button></div>
+  <p class="glabel" style="margin-left:0">Fills</p>
+  <div class="sgrid">
+    <div><label for="fillModel">Paper fills</label><select id="fillModel"><option value="realistic">Realistic: spread, ticks, limits</option><option value="mid">Reference price</option></select></div>
+    <div><label for="slipUs">US slippage (bps)</label><input id="slipUs" type="number" min="0" step="1"></div>
+    <div><label for="idxTicks">IDX ticks past the price</label><input id="idxTicks" type="number" min="0" max="5" step="1"></div>
+    <div><label for="slipCx">Crypto slippage (bps)</label><input id="slipCx" type="number" min="0" step="1"></div>
+  </div>
+  <p class="glabel" style="margin-left:0">Guardrails</p>
+  <div class="sgrid">
+    <div><label for="rkPos">Max position, % of a strategy</label><input id="rkPos" type="number" min="0" max="100" step="1"></div>
+    <div><label for="rkCx">Crypto cap, % of the book</label><input id="rkCx" type="number" min="0" max="100" step="1"></div>
+    <div><label for="rkDay">Stop new buys after a daily loss of (%)</label><input id="rkDay" type="number" min="0" step="0.5"></div>
+    <div><label for="rkDd">Pause a strategy at a drawdown of (%)</label><input id="rkDd" type="number" min="0" step="1"></div>
+  </div>
+  <p class="glabel" style="margin-left:0">Dividend tax</p>
+  <div class="sgrid">
+    <div><label for="dtIdx">IDX (%)</label><input id="dtIdx" type="number" min="0" max="100" step="1"></div>
+    <div><label for="dtUs">US withholding (%)</label><input id="dtUs" type="number" min="0" max="100" step="1"></div>
+  </div>
+  <p class="note">Allocation, DCA and benchmark strategies skip the position cap, since their weights are deliberate. Set a value to 0 to turn that guardrail off.</p>
+  <div class="acts"><button type="button" class="ghost" id="resetBtn">Reset paper book</button><button type="button" id="saveFees">Save settings</button><button value="close" class="pri">Done</button></div>
 </form></dialog>
 <div id="toast" role="status"></div>
 
@@ -589,7 +641,7 @@ async function marketFor(strats, books) {
   const techMiss = need.tech.filter((k) => !st.tech[k] || st.tech[k]._err);
   if (techMiss.length) await loadTech(techMiss);
   const m = {};
-  for (const k of new Set([...need.prices, ...need.tech])) m[k] = { price: st.prices[k] && st.prices[k].price, tech: st.tech[k] && !st.tech[k]._err ? st.tech[k] : null };
+  for (const k of new Set([...need.prices, ...need.tech])) m[k] = { price: st.prices[k] && st.prices[k].price, prevClose: st.prices[k] && st.prices[k].prevClose, tech: st.tech[k] && !st.tech[k]._err ? st.tech[k] : null };
   if (st.signals) E.mergeSignals(m, st.signals);
   if (st.scan) E.mergeHeat(m, st.scan);
   return m;
@@ -598,7 +650,7 @@ async function evaluate() {
   if (!fx()) { await loadFx(); if (!fx()) throw new Error('No USD→IDR rate yet'); }
   const books = [st.books.paper, st.books.live].filter(Boolean);
   const market = await marketFor(st.strats, books);
-  return E.run({ now: new Date().toISOString(), mode: mode(), fx: fx(), fees: fees(), strategies: st.strats, book: st.books[mode()], market });
+  return E.run({ now: new Date().toISOString(), mode: mode(), fx: fx(), fees: fees(), strategies: st.strats, book: st.books[mode()], market, ...runExtras() });
 }
 function ordersTable(orders, withStatus) {
   if (!orders.length) return '<div class="empty">No orders — every strategy is where it wants to be.</div>';
@@ -629,6 +681,7 @@ async function runNow() {
   $('runBtn').disabled = false;
 }
 async function applyRun(r, source) {
+  if (r.halted && r.halted.length) toast('Paused by guardrail: ' + r.halted.join(', '));
   await db.doc('books/' + r.mode).set({ ...r.book, updatedAt: r.now });
   if (r.mode === 'live') {
     for (const t of st.tickets.filter((t) => t.status === 'pending')) await db.doc('tickets/' + t.id).update({ status: 'expired' });
@@ -650,6 +703,7 @@ function renderTickets() {
   }).join('')}</tbody>` : `<tr><td class="empty">${mode() === 'live' ? 'No tickets yet — the next live run writes them here.' : 'Switch to Live mode for strategies to write tickets instead of paper fills.'}</td></tr>`;
 }
 function renderAccount() {
+  schedule(renderRecon);
   const a = st.acct;
   if (!a) $('holdBox').innerHTML = '<div class="empty">Loading…</div>';
   else if (a._err) $('holdBox').innerHTML = `<div class="empty warn">${esc(a._err)}</div>`;
@@ -787,7 +841,7 @@ async function loadHist(keys, since) {
       const p = await call(TOOLS.ohlc[cls], { symbol: sym, interval: 'DAILY', start: since }, { cache: { staleTime: 6 * 3600e3 } });
       const m = new Map(); for (const r of (p && p.data) || []) if (r.c > 0) m.set(jDate(r.st), r);
       const dates = [...m.keys()].sort(), col = (f) => dates.map((d) => m.get(d)[f] ?? null);
-      st.hist[k] = { from: since, dates, close: col('c'), high: col('h'), low: col('l') };
+      st.hist[k] = { from: since, dates, open: col('o'), close: col('c'), high: col('h'), low: col('l') };
       if (dates.some((d) => m.get(d).v != null)) st.hist[k].vol = col('v');
     } catch (e) { st.hist[k] = { from: since, dates: [], close: [], err: errMsg(e) }; }
     if (st.btBusy) btStatus(`Loading price history… ${++done} of ${need.length}`);
@@ -800,11 +854,11 @@ async function loadSigHist() {
 }
 function linePath(vals, X, Y) { let d = '', on = false; vals.forEach((v, i) => { if (v == null) { on = false; return; } d += (on ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); on = true; }); return d; }
 function btOne(strategy) {
-  const bt = st.bt, key = JSON.stringify([strategy.type, strategy.capital, strategy.params, bt.start, bt.end, fees()]);
+  const bt = st.bt, ex = runExtras(), key = JSON.stringify([strategy.type, strategy.capital, strategy.params, bt.start, bt.end, fees(), ex.fill, ex.risk, ex.divTax, st.corp && st.corp.at]);
   if (btCache.has(key)) return btCache.get(key);
   const missing = E.strategyKeys(strategy).filter((k) => !st.hist[k]);
   if (missing.length) { loadHist(missing, btSince(bt.start)).then(() => cardBt(strategy.id)); return { pending: true }; }
-  const r = E.backtest({ series: st.hist, strategies: [{ ...strategy }], start: bt.start, end: bt.end, fx: fx(), fees: fees(), mlHistory: st.sigHist || null, holdout: 63 });
+  const r = E.backtest({ series: st.hist, strategies: [{ ...strategy }], start: bt.start, end: bt.end, fx: fx(), fees: fees(), mlHistory: st.sigHist || null, holdout: 63, ...runExtras() });
   const out = r.results[strategy.id] && { ...r.results[strategy.id], orders: r.orders.filter((o) => o.strat === strategy.id) }; btCache.set(key, out); return out;
 }
 function rankOf(id, ret) { const others = st.bt.ids.filter((x) => x !== id).map((x) => st.bt.results[x]).filter((r) => r && r.all).map((r) => r.all.ret); return { rank: 1 + others.filter((x) => x > ret).length, of: others.length + 1 }; }
@@ -899,7 +953,7 @@ function renderTable() {
   $('stT').innerHTML = `<thead><tr><th class="c-ck"><span class="sr" style="position:absolute;left:-9999px">Compare</span></th>${th('name', 'Strategy')}${th('live', 'Paper')}${th('bt', st.btPeriod + 'M backtest')}${th('dd', 'Max DD')}${th('sharpe', 'Sharpe')}${th('h3', 'Last 3M')}<th class="c-spk">Path</th></tr></thead><tbody>${rows.map((s) => {
     const r = btRes(s.id), a = r && r.all, p = paperRes(s.id);
     const kind = s.benchmark ? 'benchmark' : s.preset ? 'allocation' : TYPE_LABEL[s.type];
-    const sub = `${kind} · v${s.version || 1}${s.enabled ? '' : ' · paused'}`;
+    const sub = `${kind} · v${s.version || 1}${s.enabled ? '' : ' · paused'}${haltedOf(s.id) ? ' · stopped by guardrail' : ''}`;
     const psub = a ? `DD ${pc(a.maxDD)} · last 3M ${pc(r.holdout && r.holdout.ret)}${p ? ' · paper ' + pc(p.ret) : ''}` : (st.btBusy ? 'backtesting…' : '');
     return `<tr data-id="${esc(s.id)}" class="${s.id === st.sel && st.cmp.size < 2 ? 'on' : ''} ${isBench(s) ? 'bench' : ''}">
       <td class="c-ck"><input type="checkbox" data-ck aria-label="Compare ${esc(s.name)}" ${st.cmp.has(s.id) ? 'checked' : ''}></td>
@@ -956,6 +1010,7 @@ function renderDetail() {
   el.innerHTML = `<button class="ghost close" data-d="close">‹ Strategies</button>
     <div class="dhd"><h2>${esc(s.name)}</h2><span class="type">${esc(kind)}</span><span class="type">v${esc(s.version || 1)}</span>
       <label class="tog" style="min-height:0;margin-left:auto;font-size:16px"><input type="checkbox" data-d="enable" ${s.enabled ? 'checked' : ''}> Active</label></div>
+    ${haltedOf(s.id) ? `<div class="banner"><span class="grow"><b>Stopped by guardrail</b> ${esc(when(haltedOf(s.id).at))}: ${esc(haltedOf(s.id).reason)}. It trades again only when you resume it.</span><button data-d="resume">Resume</button></div>` : ''}
     ${s.note ? `<p class="note" style="margin:0 0 10px">${esc(s.note)}</p>` : ''}
     <div class="seg dtabs" role="group" aria-label="Strategy detail">${['overview', 'rules', 'trades', 'history'].map((t) => `<button data-dt="${t}" aria-pressed="${st.dtab === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
     ${body}`;
@@ -981,6 +1036,7 @@ function overviewHtml(s) {
     if (!r || !r.all) html += `<p class="empty">${st.btBusy || !st.bt ? 'Backtest running…' : 'Not enough history to backtest this strategy.'}</p>`;
     else html += `<div class="tiles">${tileRow(st.bt.months + '-month return', r.all.ret, rb && rb.all && rb.all.ret, 'pct')}${tileRow('Per year', r.all.annRet, rb && rb.all && rb.all.annRet, 'pct')}${tileRow('Max drawdown', r.all.maxDD, rb && rb.all && rb.all.maxDD, 'pct')}
       ${tileRow('Sharpe', r.all.sharpe, rb && rb.all && rb.all.sharpe, 'num')}${tileRow('Last 3 months', r.holdout && r.holdout.ret, rb && rb.holdout && rb.holdout.ret, 'pct')}${tileRow('Trades', r.trades, rb && rb.trades, 'int', false)}</div>`;
+    if (r && r.all && (r.incomeIDR > 0 || r.wouldHalt)) html += `<p class="cap">${r.incomeIDR > 0 ? `Includes ${rpS(r.incomeIDR)} of dividends after tax.` : ''}${r.wouldHalt ? ` The ${riskCfg().ddPausePct}% drawdown guardrail would have stopped it on ${esc(fmtD(r.wouldHalt.at))} (${pc(r.wouldHalt.dd)}); the backtest keeps going so you can see what followed.` : ''}</p>`;
   }
   const book = st.books.paper, f = fx();
   const pos = book ? Object.values(book.positions || {}).filter((p) => p.strat === s.id && p.qty > 0) : [];
@@ -1057,7 +1113,7 @@ function tradesHtml(s) {
   for (const o of show) {
     if (o.d !== day) { day = o.d; li += dayHead(o.d); }
     const { cls: c, sym } = E.parseKey(o.key);
-    li += `<li class="ev"><span class="t ${o.side === 'BUY' ? 'up' : 'dn'}">${esc(o.side.toLowerCase())}</span><span class="k ${o.side === 'BUY' ? 'buy' : 'sell'}"></span><span class="x"><b>${esc(sym)}</b> ${esc(qtyF(o.qty, c))} · ${esc(rpS(o.val))}<span class="sm dim">${esc(o.why || '')}</span></span></li>`;
+    li += `<li class="ev"><span class="t ${o.side === 'SELL' ? 'dn' : 'up'}">${esc(o.side === 'DIV' ? 'dividend' : o.side.toLowerCase())}</span><span class="k ${o.side === 'SELL' ? 'sell' : 'buy'}"></span><span class="x"><b>${esc(sym)}</b> ${esc(qtyF(o.qty, c))} · ${esc(rpS(o.val))}<span class="sm dim">${esc(o.why || '')}</span></span></li>`;
   }
   return html + `<ul class="tl">${li}${list.length > 150 ? `<li class="empty">… ${list.length - 150} earlier trades</li>` : ''}</ul>`;
 }
@@ -1124,7 +1180,7 @@ async function runBacktest() {
     await Promise.all([loadHist(strats.flatMap((s) => E.strategyKeys(s)), btSince(start)), loadSigHist()]);
     btStatus('Replaying…'); await new Promise((r) => setTimeout(r, 30));
     const t0 = performance.now();
-    const res = E.backtest({ series: st.hist, strategies: strats, start, end, fx: fx(), fees: fees(), mlHistory: st.sigHist || null, holdout: 63 });
+    const res = E.backtest({ series: st.hist, strategies: strats, start, end, fx: fx(), fees: fees(), mlHistory: st.sigHist || null, holdout: 63, ...runExtras() });
     btCache.clear();
     for (const id in res.results) res.results[id].orders = res.orders.filter((o) => o.strat === id);
     st.bt = { ...res, start, end, months: st.btPeriod, ids: strats.map((s) => s.id), ms: Math.round(performance.now() - t0), sig: stratSig() };
@@ -1181,6 +1237,9 @@ function showTab() {
   if (st.tab === 'activity') { renderPortfolio(); renderModels(); renderTimeline(); }
   if (st.tab === 'strategies') renderStrategiesView();
   if (st.tab === 'discover') renderDiscover();
+  if (st.tab === 'live') { renderKill(); renderRecon(); }
+  if (st.tab === 'markets') renderCalendar();
+  if (st.tab === 'activity') renderAlerts();
 }
 addEventListener('hashchange', showTab);
 matchMedia('(min-width: 1000px)').addEventListener('change', () => { if (!narrow()) { st.sheet = false; renderDetail(); } });
@@ -1197,6 +1256,7 @@ function wireDb() {
     st.cfg = s.exists ? s.data() : null;
     if (st.cfg) { const f = st.cfg.fees || E.DEFAULT_FEES; if (!$('setDlg').open) { $('feeUs').value = f.us; $('feeIdxB').value = f.idxBuy; $('feeIdxS').value = f.idxSell; $('feeCx').value = f.cx; } }
     renderHeader(); renderFigs(); schedule(renderMarkets); if (st.tab === 'discover') schedule(renderDiscover);
+    schedule(renderKill); if (st.tab === 'markets') schedule(renderCalendar);
   }, err);
   db.collection('strategies').onSnapshot((s) => {
     st.strats = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.order ?? a.id).localeCompare(String(b.order ?? b.id)));
@@ -1204,17 +1264,20 @@ function wireDb() {
     for (const id of [...st.cmp]) if (!st.strats.some((x) => x.id === id)) st.cmp.delete(id);
     schedule(renderStrategiesView); maybeAutoBt(); if (st.tab === 'discover') schedule(renderDiscover);
   }, err);
-  for (const b of ['paper', 'live']) db.doc('books/' + b).onSnapshot((s) => { st.books[b] = s.exists ? s.data() : null; renderFigs(); schedule(renderStrategiesView); act(); }, err);
-  db.collection('tickets').orderBy('ts', 'desc').limit(100).onSnapshot((s) => { st.tickets = s.docs.map((d) => d.data()); renderTickets(); renderFigs(); }, err);
+  for (const b of ['paper', 'live']) db.doc('books/' + b).onSnapshot((s) => { st.books[b] = s.exists ? s.data() : null; renderFigs(); schedule(renderStrategiesView); act(); if (b === 'live') schedule(renderRecon); schedule(checkAlerts); }, err);
+  db.collection('tickets').orderBy('ts', 'desc').limit(100).onSnapshot((s) => { st.tickets = s.docs.map((d) => d.data()); renderTickets(); renderFigs(); schedule(renderRecon); schedule(checkAlerts); }, err);
   db.collection('runs').orderBy('ts', 'desc').limit(40).onSnapshot((s) => { st.runs = s.docs.map((d) => d.data()); renderLog(); renderHeader(); act(); }, err);
   db.collection('snaps').orderBy('ts', 'desc').limit(600).onSnapshot((s) => { st.snaps = s.docs.map((d) => d.data()).reverse(); schedule(renderStrategiesView); act(); }, err);
   db.collection('fills').orderBy('ts', 'desc').limit(500).onSnapshot((s) => { st.fills = s.docs.map((d) => d.data()); schedule(renderStrategiesView); act(); }, err);
   db.collection('history').orderBy('ts', 'desc').limit(300).onSnapshot((s) => { st.history = s.docs.map((d) => d.data()); if (st.dtab === 'history') schedule(renderDetail); act(); }, err);
   db.doc('signals/latest').onSnapshot((s) => { st.signals = s.exists ? s.data() : null; act(); }, err);
   const disc = () => { if (st.tab === 'discover') schedule(renderDiscover); updateStamps(); };
-  db.doc('scan/latest').onSnapshot((s) => { if (!st.scanBusy) st.scan = s.exists ? s.data() : null; disc(); }, err);
+  db.doc('scan/latest').onSnapshot((s) => { if (!st.scanBusy) st.scan = s.exists ? s.data() : null; disc(); schedule(checkAlerts); }, err);
   db.doc('scan/prev').onSnapshot((s) => { st.scanPrev = s.exists ? s.data() : null; }, err);
   db.doc('scan/nlp').onSnapshot((s) => { st.nlp = s.exists ? s.data() : null; }, err);
+  db.doc('corp/all').onSnapshot((s) => { if (!st.corpBusy && s.exists) st.corp = s.data(); updateStamps(); if (st.tab === 'markets') schedule(renderCalendar); }, err);
+  db.collection('alerts').onSnapshot((s) => { st.alerts = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.createdAt || a.id).localeCompare(String(b.createdAt || b.id))); if (st.tab === 'activity') schedule(renderAlerts); }, err);
+  db.collection('alertlog').orderBy('at', 'desc').limit(20).onSnapshot((s) => { st.alertLog = s.docs.map((d) => d.data()); if (st.tab === 'activity') schedule(renderAlerts); }, err);
   db.collection('scanlog').orderBy('at', 'desc').limit(90).onSnapshot((s) => { st.scanlog = s.docs.map((d) => d.data()); disc(); }, err);
 }
 
@@ -1261,6 +1324,7 @@ $('detail').addEventListener('click', async (e) => {
   const d = t.closest('[data-d]'); if (!d || d.tagName === 'INPUT') return;
   const act = d.dataset.d, s = st.strats.find((x) => x.id === st.sel);
   if (act === 'close') { st.sheet = false; renderDetail(); return; }
+  if (act === 'resume') { if (await ask('Resume this strategy?', '<p>It trades again from the next run. The drawdown guardrail restarts from today’s value.</p>', 'Resume')) await resumeStrategy(st.sel); return; }
   if (act === 'clear') { st.cmp.clear(); st.showCmp = false; renderStrategiesView(); return; }
   if (!s || !db) return;
   if (act === 'save') {
@@ -1327,7 +1391,7 @@ $('addStrat').addEventListener('click', async () => {
 $('saveFees').addEventListener('click', async () => {
   if (!db) return;
   const f = { us: +$('feeUs').value || 0, idxBuy: +$('feeIdxB').value || 0, idxSell: +$('feeIdxS').value || 0, cx: +$('feeCx').value || 0 };
-  await db.doc('cfg/main').update({ fees: f }); btCache.clear(); if (st.bt) runBacktest(); toast('Fees saved — backtests updated');
+  await db.doc('cfg/main').update({ fees: f, ...readSettings() }); btCache.clear(); if (st.bt) { st.bt = null; runBacktest(); } toast('Settings saved — backtests updated');
 });
 $('tixT').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-tx]'); if (!b) return;
@@ -1350,6 +1414,211 @@ $('resetBtn').addEventListener('click', async () => {
 });
 
 
+
+
+/* ---------- fills, guardrails, dividends: settings ---------- */
+const fillCfg = () => Object.assign({}, E.DEFAULT_FILL, (st.cfg && st.cfg.fill) || {});
+const riskCfg = () => { const r = (st.cfg && st.cfg.risk) || {}; return { ...E.DEFAULT_RISK, ...r, classCapPct: { ...E.DEFAULT_RISK.classCapPct, ...(r.classCapPct || {}) } }; };
+const divTax = () => Object.assign({}, E.DEFAULT_DIVTAX, (st.cfg && st.cfg.divTax) || {});
+const corpMap = () => (st.corp && st.corp.byKey) || null;
+const runExtras = () => ({ fill: fillCfg(), risk: riskCfg(), corp: corpMap(), divTax: divTax() });
+function fillSettings() {
+  const f = fillCfg(), r = riskCfg(), t = divTax();
+  $('fillModel').value = f.model; $('slipUs').value = (f.slipBps || {}).us ?? 3; $('slipCx').value = (f.slipBps || {}).cx ?? 5; $('idxTicks').value = f.idxTicks ?? 1;
+  $('rkPos').value = r.maxPosPct; $('rkCx').value = r.classCapPct.cx; $('rkDay').value = r.dailyLossPct; $('rkDd').value = r.ddPausePct;
+  $('dtIdx').value = Math.round(t.idx * 100); $('dtUs').value = Math.round(t.us * 100);
+}
+$('setBtn').addEventListener('click', fillSettings);
+function readSettings() {
+  const n = (id, d) => { const v = +$(id).value; return isFinite(v) && $(id).value !== '' ? v : d; };
+  const f = fillCfg(), r = riskCfg();
+  return {
+    fill: { ...f, model: $('fillModel').value, slipBps: { ...(f.slipBps || {}), us: n('slipUs', 3), cx: n('slipCx', 5) }, idxTicks: Math.max(0, Math.min(5, Math.round(n('idxTicks', 1)))) },
+    risk: { ...r, maxPosPct: n('rkPos', 50), dailyLossPct: n('rkDay', 5), ddPausePct: n('rkDd', 25), classCapPct: { ...r.classCapPct, cx: n('rkCx', 30) } },
+    divTax: { ...divTax(), idx: n('dtIdx', 10) / 100, us: n('dtUs', 15) / 100 },
+  };
+}
+const haltedOf = (id, m) => { const b = st.books[m || mode()]; return b && b.meta && b.meta[id] && b.meta[id].halted; };
+
+/* ---------- kill switch ---------- */
+function renderKill() {
+  const k = riskCfg().killLive, live = mode() === 'live';
+  $('killSw').checked = !k;
+  $('killTxt').textContent = k ? 'Off. Live runs write no tickets until you switch this back on. Paper keeps running.' : live ? 'On. Live runs write tickets for you to place in Pluang.' : 'On. They are written only in Live mode; you are in Paper mode now.';
+  $('killCard').classList.toggle('killed', !!k);
+  $('killChip').hidden = !(k && live);
+}
+$('killSw').addEventListener('change', async (e) => {
+  if (!db) { e.target.checked = !e.target.checked; return toast('Database not connected'); }
+  const allow = e.target.checked;
+  if (allow && !(await ask('Allow live tickets again?', '<p>Live runs will start writing order tickets again. You still place every order yourself in Pluang.</p>', 'Allow'))) { e.target.checked = false; return; }
+  await db.doc('cfg/main').update({ risk: { ...riskCfg(), killLive: !allow } });
+  logHist('mode', null, allow ? 'Live tickets switched on' : 'Live tickets switched off (kill switch)');
+  toast(allow ? 'Live tickets on' : 'Live tickets off — no tickets will be written');
+});
+
+/* ---------- guardrail pause: resume ---------- */
+async function resumeStrategy(id) {
+  const m = mode(), b = st.books[m]; if (!b || !db) return;
+  const nb = JSON.parse(JSON.stringify(b)), meta = nb.meta[id] = nb.meta[id] || {};
+  const eq = E.valueBook(nb, st.prices, fx() || 1).byStrat[id];
+  meta.halted = null; meta.peak = eq ? eq.equity : null; meta.resumedAt = new Date().toISOString();
+  await db.doc('books/' + m).set({ ...nb, updatedAt: meta.resumedAt });
+  const s = st.strats.find((x) => x.id === id); logHist('enable', s || null, 'resumed after a guardrail pause');
+  toast('Resumed — the drawdown guardrail now measures from today');
+}
+
+/* ---------- corporate actions and the calendar ---------- */
+st.corp = null; st.corpBusy = false;
+const corpKeys = () => {
+  const ks = new Set(universe().flatMap((b) => b.keys));
+  st.strats.forEach((s) => E.strategyKeys(s).forEach((k) => ks.add(k)));
+  for (const b of [st.books.paper, st.books.live]) if (b) Object.values(b.positions || {}).forEach((p) => p.qty > 0 && ks.add(p.key));
+  return [...ks].filter((k) => !k.startsWith('cx:'));
+};
+async function loadCorp(keys, force) {
+  if (!mcp || st.corpBusy) return;
+  const cur = corpMap() || {}, stale = (k) => !cur[k] || Date.now() - Date.parse(cur[k].at || 0) > 3 * 864e5;
+  const need = [...new Set(keys)].filter((k) => !k.startsWith('cx:') && (force || stale(k)));
+  if (!need.length) return;
+  st.corpBusy = true; updateStamps();
+  const add = {}, cutoff = new Date(Date.now() - 3 * 365 * 864e5).toISOString().slice(0, 10), nowIso = new Date().toISOString();
+  await pool(need.map((k) => async () => {
+    const { cls, sym } = E.parseKey(k);
+    try {
+      const p = await call(cls === 'idx' ? 'indo_stocks_get_fundamentals' : 'us_stocks_get_fundamentals', { symbol: sym }, { cache: { staleTime: 12 * 3600e3 } });
+      const c = cls === 'idx' ? E.corpFromIdx(p) : E.corpFromUs(p, nowIso);
+      c.events = c.events.filter((e) => e.upcoming || (e.ex || e.date || e.cum || '') >= cutoff || (e.type === 'split' && (e.date || '') >= '2015-01-01'));
+      c.at = nowIso; add[k] = c;
+    } catch (e) { /* keep what we had */ }
+  }), 4);
+  st.corp = { at: nowIso, byKey: { ...cur, ...add } };
+  st.corpBusy = false; updateStamps(); schedule(renderCalendar);
+  if (db && Object.keys(add).length) { try { await db.doc('corp/all').set(st.corp); } catch (e) { toast('Couldn’t save the calendar: ' + errMsg(e)); } }
+  if (Object.keys(add).length && st.bt) { btCache.clear(); st.bt = null; runBacktest(); }
+}
+function heldKeySet() { const s = new Set(); for (const b of [st.books.paper, st.books.live]) if (b) Object.values(b.positions || {}).forEach((p) => p.qty > 0 && s.add(p.key)); return s; }
+const fmtD = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+function renderCalendar() {
+  const c = corpMap();
+  if (!c) { $('calBox').innerHTML = `<p class="empty">${st.corpBusy ? 'Loading dividends, splits and earnings dates…' : 'Press Refresh to load dividends, splits, rights issues and earnings dates for your baskets and strategies.'}</p>`; return; }
+  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), from = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), to = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
+  const held = heldKeySet(), items = [];
+  for (const [k, v] of Object.entries(c)) for (const e of v.events || []) {
+    const sym = E.parseKey(k).sym, px = st.prices[k] && st.prices[k].price;
+    if (e.type === 'div' && e.amt > 0) {
+      const d = e.cum || e.ex; if (!d || d < from || d > to) continue;
+      const y = px ? ` · ${(e.amt / px * 100).toFixed(1)}% of today’s price` : '';
+      items.push({ d, k, sym, t: `Dividend Rp${e.amt.toLocaleString('en-US')}/share`, sub: `Own it at the close on the cum date${e.ex ? ` · ex ${fmtD(e.ex)}` : ''}${e.pay ? ` · paid ${fmtD(e.pay)}` : ''}${y}`, label: 'cum date' });
+    } else if (e.type === 'split' && e.date >= from && e.date <= to) items.push({ d: e.date, k, sym, t: `Stock split ${e.label}`, sub: `${e.ratio > 1 ? e.ratio + ' new shares for each one held' : 'reverse split'}`, label: 'split' });
+    else if (e.type === 'rights' && (e.cum || e.ex) >= from && (e.cum || e.ex) <= to) items.push({ d: e.cum || e.ex, k, sym, t: `Rights issue ${e.label || ''}`, sub: `${e.price ? 'at Rp' + e.price.toLocaleString('en-US') + ' · ' : ''}own it at the cum date to get rights`, label: 'cum date' });
+    else if (e.type === 'agm' && e.date >= from && e.date <= to) items.push({ d: e.date, k, sym, t: e.label || 'Shareholder meeting', sub: 'RUPS: dividends and corporate actions are often decided here', label: 'meeting' });
+    else if (e.type === 'earnings' && e.date >= from && e.date <= to) items.push({ d: e.date, k, sym, t: 'Earnings', sub: e.label, label: 'results' });
+  }
+  items.sort((a, b) => a.d.localeCompare(b.d) || (held.has(b.k) - held.has(a.k)));
+  const usY = Object.entries(c).filter(([k, v]) => k.startsWith('us:') && v.yield > 0 && held.has(k));
+  $('calBox').innerHTML = (items.length ? `<ul class="cal">${items.slice(0, 40).map((i) => `<li class="${i.d < today ? 'past' : ''}"><span class="dt">${esc(fmtD(i.d))}<small>${esc(i.label)}</small></span><span class="ev"><b>${esc(i.sym)}</b> ${esc(i.t)}${held.has(i.k) ? ' <span class="chip up">you hold</span>' : ''}<span class="sm dim">${esc(i.sub)}</span></span><span class="sm dim">${esc(E.parseKey(i.k).cls)}</span></li>`).join('')}</ul>` : '<p class="empty">Nothing in the next 60 days for these names.</p>')
+    + `<p class="cap">IDX dates come from Pluang’s corporate-action records. US stocks list earnings dates only; their dividends count in backtests at the trailing yield${usY.length ? ` (${usY.map(([k, v]) => E.parseKey(k).sym + ' ' + (v.yield * 100).toFixed(2) + '%').join(', ')})` : ''}, net of ${Math.round(divTax().us * 100)}% US tax. IDX dividends count net of ${Math.round(divTax().idx * 100)}%.</p>`;
+}
+$('calBtn').addEventListener('click', () => loadCorp(corpKeys(), true));
+
+/* ---------- live book check ---------- */
+function renderRecon() {
+  const acct = st.acct && !st.acct._err ? st.acct : null, tx = st.open && !st.open._err ? st.open : null;
+  if (!acct) { $('reconBox').innerHTML = `<p class="empty">${st.acct && st.acct._err ? 'Couldn’t read Pluang holdings: ' + esc(st.acct._err) : 'Reading your Pluang holdings…'}</p>`; return; }
+  const rc = st.recon = E.reconcile(st.books.live, acct, tx, st.tickets, new Date().toISOString());
+  const bad = rc.rows.filter((r) => r.status !== 'ok');
+  let html = '';
+  if (!rc.rows.length) html += '<p class="sm"><span class="up">✓</span> All clear: the live book and your Pluang account both hold nothing.</p>';
+  else if (!bad.length) html += `<p class="sm"><span class="up">✓</span> All clear: ${rc.rows.length} position${rc.rows.length === 1 ? '' : 's'} match Pluang.</p>`;
+  else html += `<p class="sm warn">${bad.length} position${bad.length === 1 ? '' : 's'} differ from Pluang. Usually a fill you placed but didn’t mark executed, a partial fill, or a trade made outside this dashboard.</p>`;
+  if (rc.rows.length) html += `<div class="scroll"><table class="stack"><thead><tr><th>Symbol</th><th>In book</th><th>At Pluang</th><th>Status</th><th></th></tr></thead><tbody>${rc.rows.map((r) => {
+    const { cls, sym } = E.parseKey(r.key);
+    return `<tr><td><b>${esc(sym)}</b> <span class="sm dim">${esc(cls)}</span></td><td>${qtyF(r.book, cls)}</td><td>${qtyF(r.pluang, cls)}</td><td class="${r.status === 'ok' ? 'st-ok' : 'st-bad'}">${esc(r.status)}</td><td>${r.status === 'ok' ? '' : `<button class="ghost" data-match="${esc(r.key)}">Match book</button>`}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+  if (rc.notes.length) html += `<ul class="alog">${rc.notes.map((n) => `<li class="${n.kind === 'ticket' ? 'warn' : 'dim'}">${esc(n.msg)}</li>`).join('')}</ul>`;
+  html += '<p class="cap">Compares the live book with Pluang’s holdings and your 20 latest Pluang transactions. Match book sets the live book to what Pluang reports; trades placed outside a ticket are tracked under “manual”.</p>';
+  $('reconBox').innerHTML = html;
+}
+async function matchBook(key) {
+  const r = st.recon && st.recon.rows.find((x) => x.key === key); if (!r || !db) return;
+  const { cls, sym } = E.parseKey(key);
+  if (!(await ask(`Set the live book’s ${sym} to Pluang’s ${qtyF(r.pluang, cls)}?`, `<p>The book has ${qtyF(r.book, cls)}. This changes the live book only; nothing is sent to Pluang.</p>`, 'Match'))) return;
+  const b = JSON.parse(JSON.stringify(st.books.live || E.emptyBook())); b.sleeves = b.sleeves || {}; b.positions = b.positions || {}; b.meta = b.meta || {};
+  const mine = Object.entries(b.positions).filter(([, p]) => p.key === key && p.qty > 0).sort((a, c) => c[1].qty - a[1].qty);
+  const px = (st.prices[key] && st.prices[key].price) || (mine[0] && mine[0][1].avg) || 0;
+  if (!(r.pluang > 0)) mine.forEach(([id]) => delete b.positions[id]);
+  else if (mine.length) { const others = mine.slice(1).reduce((a, [, p]) => a + p.qty, 0); mine[0][1].qty = Math.max(0, r.pluang - others); if (!(mine[0][1].qty > 0)) delete b.positions[mine[0][0]]; }
+  else { b.sleeves.manual = b.sleeves.manual || { cash: 0, funded: 0 }; b.positions['manual|' + key] = { key, cls, sym, strat: 'manual', qty: r.pluang, avg: px, last: px, ccy: E.CCY[cls] }; }
+  await db.doc('books/live').set({ ...b, updatedAt: new Date().toISOString() });
+  logHist('mode', null, `Live book matched to Pluang for ${sym}: ${qtyF(r.book, cls)} → ${qtyF(r.pluang, cls)}`);
+  toast('Live book updated');
+}
+$('reconBtn').addEventListener('click', () => loadAccount());
+$('reconBox').addEventListener('click', (e) => { const b = e.target.closest('[data-match]'); if (b) matchBook(b.dataset.match); });
+
+/* ---------- alerts ---------- */
+st.alerts = []; st.alertLog = [];
+const AL_LABEL = { price_below: 'Price at or below', price_above: 'Price at or above', rsi_below: 'RSI 12 at or below', rsi_above: 'RSI 12 at or above', heat_above: 'Heat at or above', heat_jump: 'Heat jumps by', cum_soon: 'Dividend cum date within', ticket_pending: 'Live ticket waiting', strategy_halted: 'Strategy paused by guardrail', book_mismatch: 'Live book differs from Pluang' };
+const AL_NEEDS = { price_below: ['key', 'value'], price_above: ['key', 'value'], rsi_below: ['key', 'value'], rsi_above: ['key', 'value'], heat_above: ['value'], heat_jump: ['value'], cum_soon: ['value'], ticket_pending: [], strategy_halted: [], book_mismatch: [] };
+function alertText(a) {
+  const k = a.key ? E.parseKey(a.key).sym + ' ' : '';
+  const v = a.value != null && AL_NEEDS[a.kind].includes('value') ? ` ${a.value}${a.kind === 'cum_soon' ? ' days' : ''}` : '';
+  return `${k}${AL_LABEL[a.kind] || a.kind}${v}`;
+}
+function renderAlerts() {
+  $('keyList').innerHTML = [...new Set([...universe().flatMap((b) => b.keys), ...themes().flatMap((t) => t.keys)])].map((k) => `<option value="${esc(k)}">`).join('');
+  $('alertNote').textContent = st.alerts.length ? `${st.alerts.filter((a) => a.active !== false).length} active` : '';
+  $('alertList').innerHTML = st.alerts.length ? st.alerts.map((a) => `<div class="al ${a.active === false ? 'off' : ''}"><span>${esc(alertText(a))}<span class="sm ${a.state && a.state.on ? 'on' : 'dim'}">${a.state && a.state.on ? 'true now' : 'not triggered'}${a.lastFired ? ' · last fired ' + esc(when(a.lastFired)) : ''}</span></span>
+    <button class="ghost" data-altog="${esc(a.id)}">${a.active === false ? 'Turn on' : 'Pause'}</button><button class="ghost" data-aldel="${esc(a.id)}" aria-label="Delete alert">Delete</button></div>`).join('') : '<p class="empty">No alerts yet.</p>';
+  $('alertLog').innerHTML = st.alertLog.length ? `<p class="glabel" style="margin-left:0">Recently fired</p><ul class="alog">${st.alertLog.slice(0, 10).map((l) => `<li><span class="dim">${esc(when(l.at))}</span>${esc(l.msg)} <span class="sm dim">${esc(l.source || '')}</span></li>`).join('')}</ul>` : '';
+  const need = AL_NEEDS[$('alKind').value] || [];
+  $('alKey').hidden = !need.includes('key'); $('alVal').hidden = !need.includes('value');
+}
+$('alKind').addEventListener('change', renderAlerts);
+$('alertForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); if (!db) return toast('Database not connected');
+  const kind = $('alKind').value, need = AL_NEEDS[kind], a = { kind, active: true, createdAt: new Date().toISOString() };
+  if (need.includes('key')) { const k = $('alKey').value.trim().replace(/^(US|IDX|CX):/i, (m) => m.toLowerCase()).replace(/:(.+)$/, (m, x) => ':' + x.toUpperCase()); if (!keyOk(k)) return toast('Pick a symbol like idx:BBCA or us:NVDA'); a.key = k; }
+  if (need.includes('value')) { const v = +$('alVal').value; if (!isFinite(v) || $('alVal').value === '') return toast('Enter a value'); a.value = v; }
+  a.id = 'a' + Date.now().toString(36);
+  await db.doc('alerts/' + a.id).set(a); $('alKey').value = ''; $('alVal').value = '';
+  toast('Alert added'); if (a.key) { loadPrices([a.key]); if (/rsi/.test(kind)) loadTech([a.key]); }
+  setTimeout(checkAlerts, 800);
+});
+$('alertList').addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-altog]'), d = e.target.closest('[data-aldel]');
+  if (t) { const a = st.alerts.find((x) => x.id === t.dataset.altog); await db.doc('alerts/' + a.id).update({ active: a.active === false }); }
+  if (d) await db.doc('alerts/' + d.dataset.aldel).delete();
+});
+function alertCtx() {
+  const market = {}; for (const [k, p] of Object.entries(st.prices)) market[k] = { price: p.price, tech: st.tech[k] && !st.tech[k]._err ? st.tech[k] : null };
+  const m = mode(), b = st.books[m], halted = b && b.meta ? st.strats.filter((s) => b.meta[s.id] && b.meta[s.id].halted).map((s) => s.name) : [];
+  return { market, scan: st.scan, tickets: st.tickets, halted, recon: st.recon, corp: corpMap(), heldKeys: [...heldKeySet()], now: new Date().toISOString() };
+}
+let alertBusy = false;
+async function checkAlerts() {
+  if (alertBusy || !db || !st.alerts.length) return;
+  alertBusy = true;
+  try {
+    const ev = E.evalAlerts(st.alerts, alertCtx());
+    for (const a of st.alerts) {
+      const s = ev.state[a.id], f = ev.fired.find((x) => x.id === a.id); if (!s) continue;
+      const changed = !a.state || a.state.on !== s.on || String(a.state.val) !== String(s.val);
+      if (f) { toast('🔔 ' + f.msg); await db.doc('alertlog/' + a.id + '-' + Date.now().toString(36)).set({ ...f, source: 'page' }); }
+      if (changed || f) await db.doc('alerts/' + a.id).update(f ? { state: s, lastFired: f.at } : { state: s });
+    }
+  } catch (e) { /* alert checks are best effort */ }
+  finally { alertBusy = false; }
+}
+setInterval(async () => {
+  if (document.visibilityState !== 'visible' || !mcp || !st.alerts.length) return;
+  const keys = [...new Set(st.alerts.filter((a) => a.active !== false && a.key).map((a) => a.key))];
+  if (keys.length) await loadPrices(keys);
+  const rk = st.alerts.filter((a) => a.active !== false && /rsi/.test(a.kind) && a.key).map((a) => a.key);
+  if (rk.length) await loadTech(rk);
+  checkAlerts();
+}, 5 * 60e3);
 
 /* ---------- discover: themes ranked by heat ---------- */
 const themes = () => (st.cfg && st.cfg.themes) || E.THEMES;
@@ -1621,6 +1890,14 @@ const GL = [
   [/^rsi 12$/i, 'RSI 12', 'Relative Strength Index over 12 sessions, from 0 to 100. Below 30 means it fell hard (oversold), above 70 means it rose hard (overbought).'],
   [/^sma 50 \/ 200$/i, 'SMA 50 / 200', 'Whether the price is above (▲) or below (▼) its 50- and 200-day simple moving averages. Above both is the classic uptrend.'],
   [/^markets$/i, 'Markets', 'Prices and signals for everything the strategies can trade, grouped into baskets.'],
+  // safety
+  [/^live tickets$/i, 'Live tickets', 'The kill switch. Off means live runs write no tickets at all, from this page or the cloud. Paper keeps running. Use it when you want live mode quiet without changing any strategy.'],
+  [/^live book check$/i, 'Live book check', 'Compares what the live book thinks you own with what Pluang says you own, and checks executed tickets against your recent Pluang transactions.'],
+  [/^in book$/i, 'In book', 'What the live book thinks you hold, summed across strategies.'],
+  [/^at pluang$/i, 'At Pluang', 'What your Pluang account actually holds, read from Pluang.'],
+  [/^coming up$/i, 'Coming up', 'Dividends, splits, rights issues, shareholder meetings and earnings for your baskets and strategies over the next 60 days. Own a stock at the close on its cum date to get the dividend; the price usually drops by about the dividend on the ex date.'],
+  [/^alerts$/i, 'Alerts', 'Rules that notify you when something happens: a price or RSI level, heat, a waiting ticket, a guardrail stop, a book mismatch, or a dividend cum date coming up on something you hold.'],
+  [/^recently fired$/i, 'Recently fired', 'Alerts that triggered, newest first, and whether this page or the cloud run caught them.'],
   // discover
   [/^discover$/i, 'Discover', 'Themes of candidates beyond your baskets, ranked by heat. Edit a theme to add any Pluang ticker.'],
   [/^heat$/i, 'Heat', 'How a name compares with the rest of its theme right now. 0 is the theme average, +1 is well above it. It blends price momentum and activity (60%), Pluang news sentiment and buzz (30%) and the cloud run’s web and social read (10%); missing parts are left out.'],
@@ -1795,7 +2072,8 @@ function updateStamps() {
   for (const el of document.querySelectorAll('[data-stamp]')) {
     const id = el.dataset.stamp;
     let k, t;
-    if (id === 'scan') { const at = st.scan && Date.parse(st.scan.generatedAt); [k, t] = st.scanBusy ? ['busy', 'scanning…'] : at ? [Date.now() - at > 26 * 3600e3 ? 'stale' : Date.now() - at > 12 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'scanned')] : ['none', 'not scanned']; }
+    if (id === 'corp') { const at = st.corp && Date.parse(st.corp.at); [k, t] = st.corpBusy ? ['busy', 'loading…'] : at ? [Date.now() - at > 3 * 864e5 ? 'stale' : Date.now() - at > 864e5 ? 'aging' : 'fresh', ago(at)] : ['none', 'not loaded']; }
+    else if (id === 'scan') { const at = st.scan && Date.parse(st.scan.generatedAt); [k, t] = st.scanBusy ? ['busy', 'scanning…'] : at ? [Date.now() - at > 26 * 3600e3 ? 'stale' : Date.now() - at > 12 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'scanned')] : ['none', 'not scanned']; }
     else if (id === 'acct') [k, t] = st.acctBusy ? ['busy', 'loading…'] : st.acctAt ? [Date.now() - st.acctAt > 4 * 3600e3 ? 'stale' : Date.now() - st.acctAt > 3600e3 ? 'aging' : 'fresh', ago(st.acctAt)] : ['none', 'not loaded'];
     else if (id === 'all') [k, t] = stampFor([...new Set(universe().flatMap((b) => b.keys))], st.techBusy.has('all'));
     else { const b = universe().find((x) => x.id === id); if (!b) continue; [k, t] = stampFor(b.keys, st.techBusy.has(id) || st.techBusy.has('all')); }
@@ -1820,10 +2098,13 @@ async function boot() {
   setCon(true, 'Pluang live' + (st.usStatus ? (st.usStatus.isMarketOpen ? ' · US open' : ' · US closed') : ''));
   renderMarkets(); renderFigs(); maybeAutoBt();
   loadAccount();
+  setTimeout(() => { if (st.strats.length) loadCorp(corpKeys()); }, 3000);
+  setTimeout(checkAlerts, 6000);
   await loadOhlc(keys);
   renderMarkets();
 }
 renderAll(); showTab();
+try { if (typeof window.__testHook === 'function') window.__testHook(st); } catch (e) { /* test-only */ }
 window.claude?.hot?.ready?.((d) => { if (d && d.drafts) { drafts = d.drafts; schedule(renderDetail); } });
 (async () => {
   const c = window.claude;

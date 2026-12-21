@@ -10,6 +10,10 @@
  *   node engine/run.js scanlog <scan.json> [out]       -> compact daily log line for scanlog/<date>
  *   node engine/run.js slim    <scan.json> [out]       -> smaller scan (1 headline each) if a db write is too large
  *   node engine/run.js themes  [out]                   -> the default discovery themes
+ *   node engine/run.js corp    <dir> [out]             -> corporate actions from fund-<us|idx>-<SYM>.json (+ corp-prev.json)
+ *   node engine/run.js reconcile <dir> [out]           -> live book check: book-live.json, holdings.json, tx.json, tickets.json
+ *   node engine/run.js alerts  <dir> [out]             -> evaluate alerts.json against market.json, scan.json, tickets.json,
+ *                                                         halted.json, recon.json, corp.json, book-paper.json, book-live.json
  *        <dir>: ohlc-<cls>-<SYM>.json (daily, ~400 days), news-<cls>-<SYM>.json (raw Pluang news),
  *               themes.json (optional, else engine THEMES), nlp.json (optional: {at, idx:{key:{score,note}},
  *               web:{key:{sent,buzz,note,sources}}}), prev-scan.json (optional, for the change since last scan)
@@ -82,7 +86,7 @@ function loadSeries(dir) {
     const byDate = new Map();
     for (const r of rows) byDate.set(new Date(Date.parse(r.st) + 7 * 3600e3).toISOString().slice(0, 10), r);
     const dates = [...byDate.keys()].sort(), col = (f) => dates.map((d) => (byDate.get(d)[f] ?? null));
-    const ser = { dates, close: col('c'), high: col('h'), low: col('l') };
+    const ser = { dates, open: col('o'), close: col('c'), high: col('h'), low: col('l') };
     if (rows.some((r) => r.v != null)) ser.vol = col('v');
     series[`${m[1]}:${m[2]}`] = ser;
   }
@@ -108,6 +112,13 @@ function scan(dir) {
 
 try {
   if (cmd === 'needs') out(needs(a));
+  else if (cmd === 'corp') { const prev = fs.existsSync(path.join(a, 'corp-prev.json')) ? read(path.join(a, 'corp-prev.json')) : { byKey: {} }; const now = new Date().toISOString(), byKey = { ...(prev.byKey || {}) };
+    for (const f of fs.readdirSync(a)) { const m = /^fund-(us|idx)-(.+)\.json$/.exec(f); if (!m) continue; const p = read(path.join(a, f)); const c = m[1] === 'idx' ? E.corpFromIdx(p) : E.corpFromUs(p, now); const cut = new Date(Date.now() - 3 * 365 * 864e5).toISOString().slice(0, 10); c.events = c.events.filter((e) => e.upcoming || (e.ex || e.date || e.cum || '') >= cut || (e.type === 'split' && (e.date || '') >= '2015-01-01')); c.at = now; byKey[`${m[1]}:${m[2]}`] = c; }
+    out({ at: now, byKey }, b); }
+  else if (cmd === 'reconcile') { const o = (f) => (fs.existsSync(path.join(a, f)) ? read(path.join(a, f)) : null); out(E.reconcile(o('book-live.json'), o('holdings.json'), o('tx.json'), o('tickets.json') || [], new Date().toISOString()), b); }
+  else if (cmd === 'alerts') { const o = (f) => (fs.existsSync(path.join(a, f)) ? read(path.join(a, f)) : null); const mk = o('market.json') || {}; delete mk._missing;
+    const books = [o('book-paper.json'), o('book-live.json')].filter(Boolean), held = new Set(); books.forEach((bk) => Object.values(bk.positions || {}).forEach((p) => p.qty > 0 && held.add(p.key)));
+    out(E.evalAlerts(o('alerts.json') || [], { market: mk, scan: o('scan.json'), tickets: o('tickets.json') || [], halted: o('halted.json') || (() => { const names = Object.fromEntries((o('strategies.json') || []).map((x) => [x.id, x.name])), h = []; books.forEach((bk) => Object.entries(bk.meta || {}).forEach(([id, m]) => m && m.halted && names[id] && h.push(names[id]))); return [...new Set(h)]; })(), recon: o('recon.json'), corp: (o('corp.json') || {}).byKey, heldKeys: [...held], now: new Date().toISOString() }), b); }
   else if (cmd === 'scanlog') out(E.scanLog(read(a)), b);
   else if (cmd === 'slim') { const sc = read(a); for (const t of Object.values(sc.themes)) for (const r of t.rows) { r.heads = (r.heads || []).slice(0, 1).map((h) => ({ ...h, t: h.t.slice(0, 100) })); r.webSources = r.webSources ? r.webSources.slice(0, 1) : null; } fs.writeFileSync(b || a, JSON.stringify(sc)); console.log('slimmed', JSON.stringify(sc).length, 'bytes'); }
   else if (cmd === 'themes') out(E.THEMES, b);
@@ -115,7 +126,7 @@ try {
   else if (cmd === 'market') out(market(a), b);
   else if (cmd === 'run') out(run(a), b);
   else if (cmd === 'backtest') { const r = backtest(a); if (b) fs.writeFileSync(b, JSON.stringify(r)); else out(r); }
-  else { console.error('usage: run.js needs|market|run|backtest|scan|scanlog|slim|themes <file|dir> [out]'); process.exit(2); }
+  else { console.error('usage: run.js needs|market|run|backtest|scan|scanlog|slim|themes|corp|reconcile|alerts <file|dir> [out]'); process.exit(2); }
 } catch (e) {
   console.error('error:', e.message);
   process.exit(1);

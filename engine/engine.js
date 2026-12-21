@@ -69,10 +69,11 @@
       if (s.type === 'model') { (s.params.symbols || []).forEach((k) => ml.add(k)); models.add(s.params.model || 'gbm'); }
       if (s.type === 'theme' && s.params.theme) heat.add(s.params.theme);
     }
+    const corp = new Set([...prices].filter((k) => !k.startsWith('cx:')));
     for (const b of books || []) heldKeys(b).forEach((k) => prices.add(k));
     const group = (set) => { const g = { us: [], idx: [], cx: [] }; set.forEach((k) => { const { cls, sym } = parseKey(k); (g[cls] = g[cls] || []).push(sym); }); return g; };
     return { prices: [...prices].sort(), tech: [...tech].sort(), pricesByClass: group(prices), techByClass: group(tech),
-      ml: [...ml].sort(), mlByClass: group(ml), models: [...models].sort(), heat: [...heat].sort() };
+      ml: [...ml].sort(), mlByClass: group(ml), models: [...models].sort(), heat: [...heat].sort(), corp: [...corp].sort(), corpByClass: group(corp) };
   }
 
   /* ---------- valuation ---------- */
@@ -119,6 +120,220 @@
     }
     if (book.positions[id]) book.positions[id].last = o.price;
     return { book, fill: { ...o, cls, sym, ccy: CCY[cls], grossIDR: gross, feeIDR: fee } };
+  }
+
+
+  /* ---------- realistic fills: IDX ticks and price limits, spread and slippage ---------- */
+  // IDX tick size (fraksi harga) by price.
+  function idxTick(p) { return p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25; }
+  function toTick(p, dir) { const t = idxTick(p); const q = p / t; return (dir > 0 ? Math.ceil(q - 1e-9) : dir < 0 ? Math.floor(q + 1e-9) : Math.round(q)) * t; }
+  // Daily auto-rejection limits (ARA up, ARB down) from the previous close, by the rule in force on `date`.
+  // ARB: 15% until 18 Oct 2026; temporary asymmetric 7% from 19 Oct to 31 Dec 2026 (Rp1 at or below Rp14);
+  // symmetric with ARA from 1 Jan 2027. ARA: 35% up to Rp200, 25% up to Rp5,000, 20% above; Rp1 at or below Rp10.
+  function idxLimits(ref, date) {
+    const d = String(date || '').slice(0, 10);
+    const ara = ref <= 10 ? null : ref <= 200 ? 0.35 : ref <= 5000 ? 0.25 : 0.2;
+    let arb;
+    if (d >= '2027-01-01') arb = ara;
+    else if (d >= '2026-10-19') arb = ref <= 14 ? null : 0.07;
+    else arb = ref <= 10 ? null : 0.15;
+    const hi = ara == null ? ref + 1 : toTick(ref * (1 + ara), -1), lo = arb == null ? Math.max(1, ref - 1) : toTick(ref * (1 - arb), 1);
+    return { lo, hi, ara, arb };
+  }
+  const DEFAULT_FILL = { model: 'realistic', spreadBps: { us: 4, cx: 10 }, slipBps: { us: 3, idx: 0, cx: 5 }, idxTicks: 1 };
+  // The price an order would really get. `m` is the market entry; m.exec (backtests) is the next session's open.
+  function execPrice(side, key, m, fill, date) {
+    const { cls } = parseKey(key), F = Object.assign({}, DEFAULT_FILL, fill || {});
+    const ex = m && m.exec, base = ex && ex.price > 0 ? ex.price : m && m.price;
+    if (!(base > 0)) return { price: null, why: 'no price' };
+    if (ex && ex.locked) return { price: null, why: 'locked at its daily limit (no trading range)' };
+    if (F.model === 'mid') return { price: base };
+    const dir = side === 'BUY' ? 1 : -1;
+    if (cls === 'idx') {
+      let px = toTick(base, dir) + dir * (F.idxTicks ?? 1) * idxTick(base);
+      const slip = ((F.slipBps || {}).idx || 0) / 1e4; if (slip) px = toTick(px * (1 + dir * slip), dir);
+      const ref = ex && ex.ref > 0 ? ex.ref : m.prevClose;
+      if (ref > 0) {
+        const L = idxLimits(ref, ex && ex.date ? ex.date : date);
+        if (side === 'BUY' && base >= L.hi) return { price: null, why: `at its upper limit (ARA ${L.hi})` };
+        if (side === 'SELL' && base <= L.lo) return { price: null, why: `at its lower limit (ARB ${L.lo})` };
+        px = Math.min(L.hi, Math.max(L.lo, px));
+      }
+      return { price: Math.max(1, px) };
+    }
+    const bps = (((F.spreadBps || {})[cls] || 0) / 2 + ((F.slipBps || {})[cls] || 0)) / 1e4;
+    return { price: base * (1 + dir * bps) };
+  }
+
+  /* ---------- corporate actions: dividends, splits, rights, AGMs, earnings ---------- */
+  const DEFAULT_DIVTAX = { us: 0.15, idx: 0.10, cx: 0 };
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  // "30 Dec '26" -> "2026-12-30"; "29 Jan" (no year) -> next occurrence after `ref`.
+  function corpDate(t, ref) {
+    const m = /(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s*(?:'?(\d{2,4}))?/.exec(String(t || '')); if (!m) return null;
+    const mo = MON[m[2].toLowerCase()]; if (!mo) return null;
+    let y = m[3] ? +m[3] : null; if (y != null && y < 100) y += 2000;
+    const mk = (yy) => `${yy}-${String(mo).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`;
+    if (y) return mk(y);
+    const r = ref ? new Date(ref) : new Date(), cand = mk(r.getUTCFullYear());
+    return cand >= r.toISOString().slice(0, 10) ? cand : mk(r.getUTCFullYear() + 1);
+  }
+  const num = (v) => { const x = parseFloat(String(v ?? '').replace(/[^0-9.,-]/g, '').replace(/,/g, '')); return isFinite(x) ? x : null; };
+  // indo_stocks_get_fundamentals payload -> compact event list
+  function corpFromIdx(payload) {
+    const ca = (payload && payload.data && payload.data.corporateActions) || {};
+    const ev = [];
+    for (const [when, arr] of [['past', ca.past], ['upcoming', ca.upcoming]]) for (const a of arr || []) {
+      const f = Object.fromEntries((a.fields || []).map((x) => [x.key, x.value]));
+      const t = String(a.type || '').toUpperCase();
+      if (t === 'DIVIDEND') ev.push({ type: 'div', amt: num(a.value), cum: corpDate(f['Cum Date']), ex: corpDate(f['Ex Date']), pay: corpDate(f['Pay Date']), rec: corpDate(f['Rec Date']), upcoming: when === 'upcoming' });
+      else if (t === 'STOCK_SPLIT' || t === 'REVERSE_SPLIT') { const [a1, b1] = String(a.value || '').split(':').map(Number); if (a1 > 0 && b1 > 0) ev.push({ type: 'split', ratio: b1 / a1, date: corpDate(f['Split Date'] || f['Ex Date']), label: a.value, upcoming: when === 'upcoming' }); }
+      else if (t === 'RIGHTS_ISSUE') ev.push({ type: 'rights', label: a.value, price: num(f['Right Price']), cum: corpDate(f['Cum Date']), ex: corpDate(f['Ex Date']), upcoming: when === 'upcoming' });
+      else if (/^RUPS/.test(t)) ev.push({ type: 'agm', date: corpDate(f['Date'] || f['RUPS Date'] || f['Meeting Date'] || Object.values(f)[0]), label: a.title || 'Shareholder meeting', upcoming: when === 'upcoming' });
+      else if (t === 'WARRANT') ev.push({ type: 'warrant', label: a.value, ex: corpDate(f['Ex Date']), upcoming: when === 'upcoming' });
+    }
+    return { cls: 'idx', events: ev.filter((e) => e.ex || e.date || e.cum), yield: null };
+  }
+  // us_stocks_get_fundamentals payload -> trailing yield and next earnings date
+  function corpFromUs(payload, now) {
+    const d = (payload && payload.data) || {}, fd = d.fundamentals || {};
+    const ks = Object.fromEntries((d.keyStats || []).map((x) => [x.key, x.value]));
+    const divR = ((fd.ratios || []).find((r) => r.key === 'dividend') || {}).fields || [];
+    const y = num((divR.find((x) => x.key === 'dividendYieldTTM') || {}).value ?? ks.DIVIDEND_YIELD);
+    const e = (fd.earningsPerShare || {}).earnings || {}, ev = [];
+    (e.axisSubValues || []).forEach((t, i) => { if (e.actualEps && e.actualEps[i] == null && /\d/.test(t)) { const dt = corpDate(t, now); if (dt) ev.push({ type: 'earnings', date: dt, label: String(t).replace(/\n/g, ' '), upcoming: true }); } });
+    return { cls: 'us', events: ev, yield: y != null ? y / 100 : null };
+  }
+  // Prices from Pluang candles are split-adjusted for some symbols and raw for others. A split whose date shows
+  // no matching price jump is already in the prices: drop it, and scale earlier dividends to the adjusted basis.
+  function adjustCorpForSeries(corp, series) {
+    const out = {};
+    for (const [k, c] of Object.entries(corp || {})) {
+      const s = series && series[k], ev = (c.events || []).map((e) => ({ ...e }));
+      for (const sp of ev.filter((e) => e.type === 'split' && e.date)) {
+        let raw = false;
+        if (s) { const i = s.dates.findIndex((d) => d >= sp.date); if (i > 0) { const jump = s.close[i - 1] / ((s.open && s.open[i]) || s.close[i]); raw = Math.abs(Math.log(jump / sp.ratio)) < Math.log(1.35); } }
+        sp.inPrices = !raw;
+        if (!raw) for (const d of ev) if (d.type === 'div' && d.ex && d.ex < sp.date) d.amt = d.amt / sp.ratio;
+      }
+      out[k] = { ...c, events: ev.filter((e) => !(e.type === 'split' && e.inPrices)) };
+    }
+    return out;
+  }
+  // Credit dividends (on the pay date, for shares held at the cum date) and apply splits to a book, in place.
+  // US dividends have no dates in Pluang's data: they accrue daily at the trailing yield and are marked estimated.
+  function applyCorp(book, corp, today, fx, divTax, runId, now, label) {
+    const income = [], meta = book.meta._corp = book.meta._corp || {};
+    const tax = Object.assign({}, DEFAULT_DIVTAX, divTax || {});
+    const last = meta.last;
+    meta.pending = meta.pending || [];
+    if (!last) { meta.last = today; return income; }
+    if (today <= last) return income;
+    const credit = (strat, key, amt, perShare, qty, reason, est) => {
+      const { cls, sym } = parseKey(key), sl = book.sleeves[strat]; if (!sl || !(amt > 0)) return;
+      const gross = amt / (1 - tax[cls]), t = gross - amt; sl.cash += amt;
+      income.push({ id: `${runId}-div-${income.length + 1}`, runId, ts: now, strat, key, cls, sym, side: 'DIV', qty, price: perShare, ccy: CCY[cls], grossIDR: gross, feeIDR: t, valueIDR: amt, reason, est: !!est, book: label });
+    };
+    for (const [key, c] of Object.entries(corp || {})) {
+      const { cls } = parseKey(key), f = fxFactor(cls, fx);
+      const held = Object.values(book.positions).filter((p) => p.key === key && p.qty > 0);
+      for (const e of c.events || []) {
+        if (e.type === 'div' && e.ex && e.amt > 0 && e.ex > last && e.ex <= today) for (const p of held) {
+          const amt = p.qty * e.amt * f * (1 - tax[cls]);
+          meta.pending.push({ strat: p.strat, key, amt, perShare: e.amt, qty: p.qty, pay: e.pay || e.ex, ex: e.ex });
+        }
+        if (e.type === 'split' && e.date && e.date > last && e.date <= today && e.ratio > 0) for (const p of held) { p.qty = roundQty(cls, p.qty * e.ratio); p.avg = p.avg / e.ratio; }
+      }
+      if (cls === 'us' && c.yield > 0 && held.length) {
+        const days = Math.min(10, Math.round((Date.parse(today) - Date.parse(last)) / 864e5));
+        for (const p of held) { const v = p.qty * (p.last || p.avg) * f; credit(p.strat, key, v * c.yield * days / 365 * (1 - tax.us), null, p.qty, `est. dividend at ${(c.yield * 100).toFixed(2)}% yield, ${days}d`, true); }
+      }
+    }
+    meta.pending = meta.pending.filter((x) => { if (x.pay <= today) { credit(x.strat, x.key, x.amt, x.perShare, x.qty, `dividend ${x.perShare}/share, ex ${x.ex}`); return false; } return true; });
+    meta.last = today;
+    return income;
+  }
+
+  /* ---------- risk guardrails ---------- */
+  const DEFAULT_RISK = { maxPosPct: 50, classCapPct: { us: 100, idx: 100, cx: 30 }, dailyLossPct: 5, ddPausePct: 25, killLive: false };
+  const riskExempt = (s) => !!(s.benchmark || s.preset || s.riskExempt || s.type === 'rebalance' || s.type === 'dca');
+
+  /* ---------- live book check: the live book against real Pluang holdings ---------- */
+  const CAT_CLS = (t) => { t = String(t || '').toLowerCase(); return /crypto/.test(t) ? 'cx' : /indo|idx|indonesia/.test(t) ? 'idx' : /us|global|equity|stock/.test(t) ? 'us' : null; };
+  function holdingsFromPayload(p) {
+    const out = {}, cats = (p && p.data && p.data.assetCategories) || [];
+    for (const c of Array.isArray(cats) ? cats : Object.values(cats)) {
+      const cls = CAT_CLS(c.category || c.title || c.name || c.key);
+      for (const h of c.holdings || c.assets || c.rows || []) {
+        const sym = h.symbol || h.assetSymbol || h.code; if (!sym || !cls) continue;
+        const qs = h.quantity ?? h.qty ?? h.totalQuantity ?? h.units;
+        let q = typeof qs === 'number' ? qs : num(qs); if (q == null) continue;
+        if (cls === 'idx' && /lot/i.test(String(qs))) q *= 100;
+        out[cls + ':' + sym] = (out[cls + ':' + sym] || 0) + q;
+      }
+    }
+    return out;
+  }
+  function reconcile(liveBook, holdingsPayload, txPayload, tickets, now) {
+    const book = normBook(liveBook), real = holdingsPayload ? holdingsFromPayload(holdingsPayload) : null;
+    const mine = {}; for (const p of Object.values(book.positions)) if (p.qty > 0) mine[p.key] = (mine[p.key] || 0) + p.qty;
+    const rows = [];
+    if (real) for (const k of new Set([...Object.keys(mine), ...Object.keys(real)])) {
+      const a = mine[k] || 0, b = real[k] || 0, tol = Math.max(1e-6, Math.max(a, b) * 0.005);
+      const status = Math.abs(a - b) <= tol ? 'ok' : !b ? 'not at Pluang' : !a ? 'not in book' : 'quantity differs';
+      rows.push({ key: k, book: a, pluang: b, diff: b - a, status });
+    }
+    const tx = Array.isArray(txPayload && txPayload.data) ? txPayload.data : [];
+    const cutoff = Date.parse(now || new Date().toISOString()) - 7 * 864e5, notes = [];
+    for (const t of tickets || []) {
+      if (t.status !== 'executed' || !t.fill || Date.parse(t.fill.ts) < cutoff) continue;
+      const hit = tx.some((r) => String(r.assetSymbol || '').toUpperCase().startsWith(t.sym) && String(r.action || '').toLowerCase().startsWith(t.side.toLowerCase()) && !/cancel|reject|fail/i.test(r.status || ''));
+      if (!hit && tx.length) notes.push({ kind: 'ticket', key: t.key, msg: `${t.side} ${t.sym} marked executed here, but not in Pluang’s 20 latest transactions` });
+    }
+    for (const r of tx.filter((r) => r.isOpenOrder)) {
+      const sym = String(r.assetSymbol || '').toUpperCase();
+      if (!(tickets || []).some((t) => t.status === 'pending' && sym.startsWith(t.sym))) notes.push({ kind: 'open', msg: `Open order at Pluang with no pending ticket here: ${r.action} ${r.assetSymbol} ${r.assetQuantity || ''}` });
+    }
+    const issues = rows.filter((r) => r.status !== 'ok').length + notes.filter((n) => n.kind === 'ticket').length;
+    return { at: now || new Date().toISOString(), checked: !!real, rows, notes, issues };
+  }
+
+  /* ---------- alerts ---------- */
+  // alert: {id, kind, key?, theme?, value?, active, state?, lastFired?, cooldownH?}
+  // ctx: {market, scan, tickets, halted:[names], recon, corp, now}
+  function evalAlerts(alerts, ctx) {
+    const fired = [], state = {}, now = ctx.now || new Date().toISOString(), today = now.slice(0, 10);
+    const m = ctx.market || {}, sym = (k) => (k ? parseKey(k).sym : '');
+    for (const a of alerts || []) {
+      if (a.active === false) continue;
+      let on = false, msg = '', val = null;
+      const px = a.key && m[a.key] ? m[a.key].price : null, rsi = a.key && m[a.key] && m[a.key].tech ? m[a.key].tech.RSI_12 : null;
+      if (a.kind === 'price_above' && px != null) { on = px >= a.value; val = px; msg = `${sym(a.key)} at ${px} (above ${a.value})`; }
+      else if (a.kind === 'price_below' && px != null) { on = px <= a.value; val = px; msg = `${sym(a.key)} at ${px} (below ${a.value})`; }
+      else if (a.kind === 'rsi_below' && rsi != null) { on = rsi <= a.value; val = rsi; msg = `${sym(a.key)} RSI 12 at ${rsi.toFixed(1)} (≤ ${a.value})`; }
+      else if (a.kind === 'rsi_above' && rsi != null) { on = rsi >= a.value; val = rsi; msg = `${sym(a.key)} RSI 12 at ${rsi.toFixed(1)} (≥ ${a.value})`; }
+      else if ((a.kind === 'heat_above' || a.kind === 'heat_jump') && ctx.scan && ctx.scan.themes) {
+        const hits = [];
+        for (const [tid, t] of Object.entries(ctx.scan.themes)) { if (a.theme && a.theme !== tid) continue; for (const r of t.rows || []) { if (a.key && r.key !== a.key) continue; if (a.kind === 'heat_above' ? r.heat >= a.value : r.delta != null && r.delta >= a.value) hits.push(`${sym(r.key)} ${a.kind === 'heat_above' ? r.heat.toFixed(2) : '▲' + r.delta.toFixed(2)}`); } }
+        on = hits.length > 0; msg = a.kind === 'heat_above' ? `Heat ≥ ${a.value}: ${hits.slice(0, 4).join(', ')}` : `Heat jumped ≥ ${a.value}: ${hits.slice(0, 4).join(', ')}`;
+        val = hits.join('|');
+      }
+      else if (a.kind === 'ticket_pending') { const n = (ctx.tickets || []).filter((t) => t.status === 'pending').length; on = n > 0; val = n; msg = `${n} live ticket${n === 1 ? '' : 's'} waiting to be placed in Pluang`; }
+      else if (a.kind === 'strategy_halted') { const h = ctx.halted || []; on = h.length > 0; val = h.join('|'); msg = `Paused by guardrail: ${h.join(', ')}`; }
+      else if (a.kind === 'book_mismatch' && ctx.recon && ctx.recon.checked) { on = ctx.recon.issues > 0; val = ctx.recon.issues; msg = `Live book differs from Pluang in ${ctx.recon.issues} place${ctx.recon.issues === 1 ? '' : 's'}`; }
+      else if (a.kind === 'cum_soon' && ctx.corp) {
+        const days = a.value || 3, held = new Set(ctx.heldKeys || []), hits = [];
+        for (const [k, c] of Object.entries(ctx.corp)) { if (!held.has(k)) continue; for (const e of c.events || []) if (e.type === 'div' && e.cum && e.cum >= today && (Date.parse(e.cum) - Date.parse(today)) / 864e5 <= days) hits.push(`${sym(k)} cum ${e.cum} (${e.amt}/share)`); }
+        on = hits.length > 0; val = hits.join('|'); msg = `Dividend cum date soon: ${hits.join(', ')}`;
+      } else continue;
+      // fire on the rising edge (or when what matches changed), at most once per cooldown
+      const was = a.state && a.state.on, sameVal = a.state && String(a.state.val) === String(val);
+      const cool = (a.cooldownH ?? 20) * 3600e3, recent = a.lastFired && Date.parse(now) - Date.parse(a.lastFired) < cool;
+      state[a.id] = { on, val, at: now };
+      const numeric = typeof val === 'number' && !/heat|ticket|halted|mismatch/.test(a.kind);
+      if (on && (!was || (!numeric && !sameVal)) && !recent) fired.push({ id: a.id, kind: a.kind, key: a.key || null, msg: (a.note ? a.note + ' — ' : '') + msg, at: now });
+    }
+    return { fired, state };
   }
 
   /* ---------- strategies ---------- */
@@ -274,13 +489,44 @@
     let book = normBook(input.book); // scratch book: always simulated so later decisions see earlier ones
     const warnings = [], orders = [];
     const runId = now.replace(/[-:.TZ]/g, '').slice(0, 14);
-    const local = new Date(Date.parse(now) + 7 * 3600e3);
+    const local = new Date(Date.parse(now) + 7 * 3600e3), today = local.toISOString().slice(0, 10);
+    const risk = Object.assign({}, DEFAULT_RISK, input.risk || {}), bt = !!input.backtest;
+    risk.classCapPct = Object.assign({}, DEFAULT_RISK.classCapPct, (input.risk || {}).classCapPct || {});
+    const halted = [], blocked = [];
+    // corporate actions first: dividends paid and splits applied to positions held before today's trades
+    let income = [];
+    if (input.corp) {
+      income = applyCorp(book, input.corp, today, fx, input.divTax, runId, now, mode);
+      if (mode === 'live') { const o2 = normBook(original); o2.meta = book.meta; for (const [k, p] of Object.entries(book.positions)) if (o2.positions[k]) { o2.positions[k].qty = p.qty; o2.positions[k].avg = p.avg; } for (const [sid, sl] of Object.entries(book.sleeves)) if (o2.sleeves[sid]) o2.sleeves[sid].cash = sl.cash; Object.assign(original, o2); }
+      else { Object.assign(original, clone(book)); }
+    }
+    const killed = mode === 'live' && risk.killLive;
+    if (killed) warnings.push('Live kill switch is on: no tickets written');
+    for (const s of (input.strategies || []).filter((x) => x.enabled && TYPES.includes(x.type))) {
+      const sl = book.sleeves[s.id] = book.sleeves[s.id] || { cash: 0, funded: 0 }, cap = +s.capital || 0;
+      if (sl.funded !== cap) { sl.cash += cap - (sl.funded || 0); sl.funded = cap; }
+    }
+    const startVal = valueBook(book, market, fx), classVal = { us: 0, idx: 0, cx: 0 };
+    for (const p of Object.values(book.positions)) if (p.qty > 0) classVal[p.cls] = (classVal[p.cls] || 0) + positionValueIDR(p, market, fx);
 
     for (const s of (input.strategies || []).filter((x) => x.enabled && TYPES.includes(x.type))) {
       const sl = book.sleeves[s.id] = book.sleeves[s.id] || { cash: 0, funded: 0 };
       const cap = +s.capital || 0;
       if (sl.funded !== cap) { sl.cash += cap - (sl.funded || 0); sl.funded = cap; }
       const meta = book.meta[s.id] = book.meta[s.id] || {};
+      // guardrails: drawdown pause (needs a human to resume) and a daily loss limit on new buys
+      const eq0 = sleeveEquity(book, s.id, market, fx).equity;
+      if (meta.peakFor !== cap || !(meta.peak > 0)) { meta.peak = eq0; meta.peakFor = cap; }
+      meta.peak = Math.max(meta.peak, eq0);
+      const dd = meta.peak > 0 ? eq0 / meta.peak - 1 : 0;
+      if (!s.benchmark && risk.ddPausePct > 0 && dd <= -risk.ddPausePct / 100 && !meta.halted) {
+        if (bt) { if (!meta.wouldHalt) meta.wouldHalt = { at: today, dd }; }
+        else { meta.halted = { at: now, dd, reason: `drawdown ${pct(dd)} passed the ${risk.ddPausePct}% limit` }; halted.push(s.name); }
+      }
+      if (meta.halted && !bt) { warnings.push(`${s.name}: paused by guardrail (${meta.halted.reason}); resume it on the page`); continue; }
+      if (killed) continue;
+      if (!meta.day || meta.day.d !== today) meta.day = { d: today, eq: eq0 };
+      const dayLoss = meta.day.eq > 0 ? eq0 / meta.day.eq - 1 : 0, noBuys = !bt && risk.dailyLossPct > 0 && dayLoss <= -risk.dailyLossPct / 100;
       const ctx = {
         local, meta,
         equity: sleeveEquity(book, s.id, market, fx).equity,
@@ -301,8 +547,24 @@
 
       for (const it of intents) {
         const { cls, sym } = parseKey(it.key);
-        const px = priceOf(market, it.key);
-        if (px == null) { warnings.push(`${s.name}: no price for ${it.key}`); continue; }
+        const ref = priceOf(market, it.key);
+        if (ref == null) { warnings.push(`${s.name}: no price for ${it.key}`); continue; }
+        const ex = execPrice(it.side, it.key, market[it.key], input.fill, today), px = ex.price;
+        if (px == null) { warnings.push(`${s.name}: ${it.key} ${it.side} not filled, ${ex.why}`); blocked.push({ strat: s.id, key: it.key, side: it.side, why: ex.why }); continue; }
+        if (it.side === 'BUY') {
+          if (noBuys) { warnings.push(`${s.name}: no new buys today, down ${pct(dayLoss)} (daily limit ${risk.dailyLossPct}%)`); continue; }
+          if (!riskExempt(s) && risk.maxPosPct > 0 && it.valueIDR != null) {
+            const room = risk.maxPosPct / 100 * eq0 - ctx.heldValue(it.key);
+            if (room <= 0) { warnings.push(`${s.name}: ${it.key} already at the ${risk.maxPosPct}% position cap`); continue; }
+            if (it.valueIDR > room) { it.valueIDR = room; warnings.push(`${s.name}: ${it.key} buy trimmed to the ${risk.maxPosPct}% position cap`); }
+          }
+          const cc = risk.classCapPct[cls];
+          if (cc != null && cc < 100 && it.valueIDR != null) {
+            const room = cc / 100 * startVal.equityIDR - (classVal[cls] || 0);
+            if (room <= 0) { warnings.push(`${s.name}: ${cls} at the ${cc}% asset-class cap`); continue; }
+            if (it.valueIDR > room) { it.valueIDR = room; warnings.push(`${s.name}: ${it.key} buy trimmed to the ${cc}% ${cls} cap`); }
+          }
+        }
         const f = fxFactor(cls, fx), bps = feeBps(cls, it.side, fees) / 1e4;
         let qty;
         if (it.side === 'SELL') {
@@ -321,7 +583,9 @@
           key: it.key, cls, sym, side: it.side, qty, price: px, ccy: CCY[cls], orderType: ORDER_TYPE[cls],
           valueIDR: qty * px * f, reason: it.reason,
         };
+        if (ex.price !== ref) o.refPrice = ref;
         book = applyFill(book, o, fx, fees).book;
+        classVal[cls] = (classVal[cls] || 0) + (o.side === 'BUY' ? 1 : -1) * o.valueIDR;
         orders.push(o);
       }
     }
@@ -340,12 +604,13 @@
         if (o.funded !== book.sleeves[id].funded) { o.cash += book.sleeves[id].funded - (o.funded || 0); o.funded = book.sleeves[id].funded; }
       }
       outBook.meta = book.meta;
-      tickets = orders.map((o) => ({ ...o, status: 'pending' }));
+      tickets = killed ? [] : orders.map((o) => ({ ...o, status: 'pending' }));
     }
+    fills = income.concat(fills);
     for (const p of Object.values(outBook.positions)) { const px = priceOf(market, p.key); if (px != null) p.last = px; }
     const v = valueBook(outBook, market, fx);
     return {
-      runId, mode, now, orders, fills, tickets, book: outBook, warnings,
+      runId, mode, now, orders, fills, tickets, book: outBook, warnings, halted, blocked, income, killed,
       snapshot: { id: runId, ts: now, mode, fx, equityIDR: v.equityIDR, cashIDR: v.cashIDR, byStrat: v.byStrat },
     };
   }
@@ -455,16 +720,20 @@
         if (i < 20) return null; const w = lr.slice(i - 19, i + 1), m = w.reduce((a, x) => a + x, 0) / 20;
         return Math.sqrt(w.reduce((a, x) => a + (x - m) ** 2, 0) / 19);
       });
-      S[k] = { dates: ser.dates, close: ser.close, high: ser.high, low: ser.low, vol: ser.vol, ind: indicators(ser.close), rv: vol, i: -1 };
+      S[k] = { dates: ser.dates, close: ser.close, open: ser.open, high: ser.high, low: ser.low, vol: ser.vol, ind: indicators(ser.close), rv: vol, i: -1 };
     }
     const missing = [...keys].filter((k) => !S[k]);
     const cal = [...new Set(Object.values(S).flatMap((s) => s.dates))].filter((d) => (!input.start || d >= input.start) && (!input.end || d <= input.end)).sort();
     const ml = input.mlHistory, mlIdx = ml ? { i: -1 } : null, mlLast = {};
+    const fillModel = (input.fill && input.fill.model) || DEFAULT_FILL.model, incomeBy = {};
+    const corp = input.corp ? adjustCorpForSeries(input.corp, input.series) : null;
+    if (corp) { const b0 = emptyBook(); b0.meta._corp = { last: (input.start || '2000-01-01') }; }
     const ids = strategies.map((s) => s.id), themeStrats = strategies.filter((s) => s.type === 'theme' && s.params && s.params.theme);
     const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
     const eq = Object.fromEntries(ids.map((id) => [id, []])), fu = Object.fromEntries(ids.map((id) => [id, []]));
     const orders = [], warnCount = {};
     let book = emptyBook();
+    if (input.corp && cal.length) book.meta._corp = { last: cal[0] };
     for (const d of cal) {
       const market = {};
       for (const [k, s] of Object.entries(S)) {
@@ -472,6 +741,12 @@
         if (s.i < 0) continue;
         const tech = {}; for (const [name, arr] of Object.entries(s.ind)) if (arr[s.i] != null) tech[name] = arr[s.i];
         market[k] = { price: s.close[s.i], tech };
+        // orders decided on today's close fill at the next session's open (or close if no open), unless locked at a limit
+        const j = s.i + 1;
+        if (fillModel !== 'mid' && j < s.dates.length && s.dates[s.i] === d) {
+          const op = (s.open && s.open[j]) || s.close[j], locked = s.high && s.low && s.high[j] != null && s.high[j] === s.low[j] && Math.abs(op / s.close[s.i] - 1) > 0.05;
+          market[k].exec = { price: op, ref: s.close[s.i], date: s.dates[j], locked };
+        }
       }
       if (ml) {
         // advance through forecast dates, remembering each symbol's latest forecast (markets close on different days)
@@ -496,8 +771,9 @@
         const hs = heatScores(feats, null, null, input.heatWeights);
         for (const [k, h] of Object.entries(hs)) { const m = market[k] = market[k] || {}; (m.heat = m.heat || {})[ts.params.theme] = h; }
       }
-      const r = run({ now: d + 'T09:13:00Z', mode: 'paper', fx, fees, strategies, book, market });
+      const r = run({ now: d + 'T09:13:00Z', mode: 'paper', fx, fees, strategies, book, market, corp, divTax: input.divTax, fill: input.fill, risk: input.risk, backtest: true });
       book = r.book;
+      for (const f of r.income) { incomeBy[f.strat] = (incomeBy[f.strat] || 0) + f.valueIDR; }
       for (const id of ids) { const b = r.snapshot.byStrat[id]; eq[id].push(b ? b.equity : null); fu[id].push(b ? b.funded : null); }
       for (const o of r.orders) orders.push({ date: d, strat: o.strat, side: o.side, key: o.key, qty: o.qty, price: o.price, valueIDR: o.valueIDR, reason: o.reason });
       for (const w of r.warnings) { const k = w.split(':')[0]; warnCount[k] = (warnCount[k] || 0) + 1; }
@@ -505,7 +781,7 @@
     const results = {};
     for (const id of ids) {
       const sc = scoreSeries(cal, eq[id], fu[id], holdout);
-      results[id] = { index: sc.index, all: sc.all, fit: sc.fit, holdout: sc.holdout, trades: orders.filter((o) => o.strat === id).length };
+      results[id] = { index: sc.index, all: sc.all, fit: sc.fit, holdout: sc.holdout, trades: orders.filter((o) => o.strat === id).length, incomeIDR: incomeBy[id] || 0, wouldHalt: (book.meta[id] || {}).wouldHalt || null };
     }
     return { dates: cal, results, orders, missing, warnings: warnCount, holdout, book };
   }
@@ -700,7 +976,8 @@
 
   return {
     CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, PRESETS, THEMES, mergeSignals, indicators, backtest, scoreSeries,
-    heatFeatures, heatScores, HEAT_W, newsTime, newsStats, scanThemes, mergeHeat, scanLog, forwardCheck, heatCheck,
+    heatFeatures, heatScores, HEAT_W, idxTick, toTick, idxLimits, execPrice, DEFAULT_FILL, DEFAULT_RISK, DEFAULT_DIVTAX,
+    corpDate, corpFromIdx, corpFromUs, adjustCorpForSeries, applyCorp, holdingsFromPayload, reconcile, evalAlerts, newsTime, newsStats, scanThemes, mergeHeat, scanLog, forwardCheck, heatCheck,
     parseKey, roundQty, emptyBook, requiredData, strategyKeys, heldKeys,
     valueBook, sleeveEquity, applyFill, run, flattenTech, pricesFromPayload, isoWeek,
   };
