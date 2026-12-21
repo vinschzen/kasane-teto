@@ -2,85 +2,105 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>kasane-teto</title>
-<meta name="claude:search" content="A personal portfolio dashboard that watches US index ETFs, IDX blue chips, sector baskets and crypto side by side. You tune allocation, trend, mean-reversion and DCA strategies, run them against a paper book, or switch to live mode where they write order tickets to execute by hand. Clean iOS-style grouped layout with journal-style serif headings, ruled tables, numbered figures, an equity curve and a run log.">
+<meta name="claude:search" content="A personal portfolio dashboard that watches US index ETFs, IDX blue chips, sector baskets and crypto side by side. You tune allocation, trend, mean-reversion and DCA strategies, run them against a paper book, or switch to live mode where they write order tickets to execute by hand. Dark-academia look: walnut and parchment, Garamond type, ochre, rust and olive accents, a light/dark toggle, ruled tables with numbered captions, and a bottom tab bar on phones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script>{let t=null;try{t=localStorage.getItem('kt-theme')}catch(e){}document.documentElement.dataset.theme=t||document.documentElement.dataset.theme||'dark'}</script>
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f2f2f7,#000);--grp:light-dark(#fff,#1c1c1e);--grp2:light-dark(#f7f7f9,#2c2c2e);
---ink:light-dark(#1c1c1e,#f2f2f7);--dim:light-dark(#6e6e73,#98989f);--sep:light-dark(#e3e3e8,#38383a);--rule:light-dark(#1c1c1e,#d1d1d6);
---acc:light-dark(#0a64d6,#4c9dff);--up:light-dark(#1f7a3a,#30d158);--dn:light-dark(#c4132a,#ff5a4f);--warn:light-dark(#a05a00,#ffb340);--live:light-dark(#c25400,#ff9f0a);
---serif:"Newsreader",ui-serif,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif}
+--bg:light-dark(#efe6d6,#17120e);--grp:light-dark(#f8f2e7,#211a14);--grp2:light-dark(#e9dfcc,#2c231b);
+--ink:light-dark(#2b2017,#ece0cb);--dim:light-dark(#76644f,#a8957a);--sep:light-dark(#dccfb8,#3a2f25);--rule:light-dark(#3b2c1f,#8c7457);
+--acc:light-dark(#9a5a1c,#d9a05b);--acc2:light-dark(#7a2e1d,#c2673f);--up:light-dark(#566b2a,#a3b26a);--dn:light-dark(#a3401f,#d9784c);--warn:light-dark(#8c5a08,#e0b062);--live:light-dark(#8a2f1c,#b8502f);
+--serif:"EB Garamond",Garamond,Georgia,serif;--disp:"Cormorant Garamond","EB Garamond",Georgia,serif;
+--safe:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-h1,h2,h3{margin:0;font-family:var(--serif);font-weight:500;line-height:1.1;letter-spacing:-.005em}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--serif);overflow-x:clip;font-variant-numeric:lining-nums tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-family:var(--disp);font-weight:600;line-height:1.05}
 button,select,input,textarea{font:inherit;color:inherit}
-button{background:var(--grp);border:0;border-radius:10px;padding:9px 16px;min-height:44px;cursor:pointer;color:var(--acc);font-weight:500;box-shadow:inset 0 0 0 1px var(--sep)}
-button:hover{background:var(--grp2)}button.pri{background:var(--acc);color:#fff;box-shadow:none}button.pri:hover{filter:brightness(1.08)}
+button{background:var(--grp);border:0;border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;color:var(--acc);font-weight:500;box-shadow:inset 0 0 0 1px var(--sep)}
+button:hover{background:var(--grp2)}button.pri{background:var(--acc2);color:#f8efe0;box-shadow:none}button.pri:hover{filter:brightness(1.08)}
 button.ghost{background:none;box-shadow:none}button:disabled{opacity:.4;cursor:not-allowed}
 input,select,textarea{background:var(--grp2);border:0;border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
-:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:1px}
-table{border-collapse:collapse;width:100%;font-size:15px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:16px}
 thead th{border-top:1.5px solid var(--rule);border-bottom:.75px solid var(--rule)}tbody tr:last-child td{border-bottom:1.5px solid var(--rule)}
-th,td{padding:9px 10px;text-align:right;white-space:nowrap}td{border-bottom:.5px solid var(--sep)}
-th{color:var(--dim);font-weight:500;font-size:13px}th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
-.scroll{overflow-x:auto}.dim{color:var(--dim)}.up{color:var(--up)}.dn{color:var(--dn)}.sm{font-size:13px}.warn{color:var(--warn)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap}td{border-bottom:.5px solid var(--sep)}
+th{color:var(--dim);font-weight:400;font-style:italic;font-size:15px}th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
+.scroll{overflow-x:auto}.dim{color:var(--dim)}.up{color:var(--up)}.dn{color:var(--dn)}.sm{font-size:14px}.warn{color:var(--warn)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left))}
 code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--grp2);padding:1px 5px;border-radius:5px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}}
+@media(max-width:640px){
+ table.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:.5px solid var(--sep)}.stack tbody tr:last-child{border-bottom:1.5px solid var(--rule)}
+ .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5rem;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8rem;margin-inline-start:-8.5rem;color:var(--dim);font-style:italic;font-size:15px}
+ .stack td:empty{display:none}.stack td svg{margin-left:0}
+ .stack tbody tr:last-child td,table.mk tbody tr:last-child td{border-bottom:0}
+}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
 <style>
-header{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
-header .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:8px}
-.brand{font-family:var(--serif);font-size:19px;font-weight:600}
-.seg{display:inline-flex;background:light-dark(#e4e4e9,#2c2c2e);border-radius:9px;padding:2px;gap:2px}
-.seg button{background:none;box-shadow:none;border-radius:7px;min-height:32px;padding:4px 14px;color:var(--ink);font-weight:500;font-size:14px}
-.seg button[aria-pressed=true]{background:light-dark(#fff,#636366);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
-.seg.live button[aria-pressed=true][data-v=live]{background:var(--live);color:#fff}
-.stat{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-left:auto;align-items:center}
+header{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:.5px solid var(--sep);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding-block:8px}
+.brand{font-family:var(--disp);font-size:23px;font-weight:600;font-style:italic;margin-right:auto}
+.seg{display:inline-flex;background:var(--grp2);border-radius:10px;padding:2px;gap:2px}
+.seg button{background:none;box-shadow:none;border-radius:8px;min-height:34px;padding:3px 14px;color:var(--ink);font-weight:500;font-size:16px}
+.seg button[aria-pressed=true]{background:var(--grp);box-shadow:0 1px 3px rgba(40,20,5,.18)}
+.seg.live button[aria-pressed=true][data-v=live]{background:var(--live);color:#f8efe0}
+#themeBtn{min-height:38px;width:38px;padding:0;display:grid;place-items:center;border-radius:50%}
+#themeBtn svg{width:19px;height:19px}
+.stat{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:14px;color:var(--dim);align-items:center;width:100%;order:9}
 .stat b{color:var(--ink);font-weight:500}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:1px}.dot.ok{background:var(--up)}.dot.bad{background:var(--dn)}
-#refreshBtn{min-height:32px;padding:4px 10px;font-size:14px}
+#refreshBtn{min-height:30px;padding:2px 8px;font-size:14px;margin-left:auto}
+@media(min-width:900px){.stat{width:auto;order:0;margin-left:8px}.brand{margin-right:0}header .wrap{flex-wrap:nowrap}}
+@media(max-width:640px){.stat .opt{display:none}.stat{font-size:13px;gap:4px 12px}#refreshBtn{margin-left:0}}
 </style>
 <header><div class="wrap">
   <span class="brand">kasane-teto</span>
-  <div class="seg" id="modeSeg" role="group" aria-label="Mode">
-    <button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button>
-  </div>
   <div class="stat">
     <span><span class="dot" id="conDot"></span><span id="conTxt">Connecting…</span></span>
     <span>USD/IDR <b id="fxTxt">—</b></span>
-    <span>Last run <b id="lastRun">—</b></span>
-    <span>Scheduled <b id="schedTxt">—</b></span>
+    <span class="opt">Last run <b id="lastRun">—</b></span>
+    <span class="opt">Scheduled <b id="schedTxt">—</b></span>
     <button class="ghost" id="refreshBtn">Refresh</button>
   </div>
+  <div class="seg" id="modeSeg" role="group" aria-label="Mode">
+    <button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button>
+  </div>
+  <button id="themeBtn" aria-label="Switch light or dark"></button>
 </div></header>
 
 <style>
-.hero{padding:34px 0 6px}
-.kicker{font-size:13px;color:var(--dim);margin:0 0 6px}
-.hero h1{font-size:clamp(34px,5vw,50px);font-weight:500}
-.hero .sub{color:var(--dim);margin:10px 0 24px;max-width:66ch;font-size:16px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));background:var(--grp);border-radius:14px;overflow:hidden;margin-bottom:22px}
-.fig{padding:16px 18px;border-right:.5px solid var(--sep);border-bottom:.5px solid var(--sep);margin:0 0 -.5px 0}
-.fig .l{font-size:13px;color:var(--dim)}.fig .v{font-family:var(--serif);font-size:clamp(26px,3vw,34px);font-weight:500;margin-top:2px}.fig .d{font-size:13px;margin-top:2px}
-.baskets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.bk{background:var(--grp);box-shadow:none;border-radius:14px;padding:14px 16px 12px;text-align:left;display:block;width:100%;color:var(--ink);font-weight:400}
-.bk:hover{background:var(--grp);box-shadow:inset 0 0 0 1px var(--sep)}
-.bk .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bk .nm{font-weight:600;font-size:15px}
-.bk .ix{font-family:var(--serif);font-size:30px;font-weight:500;margin-top:2px}
-.bk svg{display:block;width:100%;height:50px;margin-top:6px}
-.bk .syms{font-size:12px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-figcaption,.cap{font-size:13px;color:var(--dim);margin:10px 2px 0;max-width:80ch;line-height:1.45}
-figcaption b,.cap b{color:var(--ink);font-weight:600}
+.hero{padding:30px 0 4px}
+.kicker{font-size:15px;color:var(--acc);font-style:italic;margin:0 0 4px}
+.hero h1{font-size:clamp(38px,6vw,58px)}
+.hero .sub{color:var(--dim);margin:10px 0 22px;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--grp);border-radius:14px;overflow:hidden;margin-bottom:18px;box-shadow:inset 0 0 0 .5px var(--sep)}
+.fig{padding:14px 18px;border-right:.5px solid var(--sep)}.fig:last-child{border-right:0}
+.fig .l{font-size:14px;color:var(--dim);font-style:italic}.fig .v{font-family:var(--disp);font-size:clamp(26px,3.2vw,36px);font-weight:600;margin-top:2px;line-height:1.1}.fig .d{font-size:14px;margin-top:2px}
+.baskets{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.bk{background:var(--grp);box-shadow:inset 0 0 0 .5px var(--sep);border-radius:14px;padding:13px 16px 11px;text-align:left;display:block;width:100%;color:var(--ink);font-weight:400}
+.bk:hover{background:var(--grp);box-shadow:inset 0 0 0 1px var(--acc)}
+.bk .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bk .nm{font-weight:600}
+.bk .ix{font-family:var(--disp);font-size:32px;font-weight:600;margin-top:2px;line-height:1.1}
+.bk svg{display:block;width:100%;height:46px;margin-top:6px}
+.bk .syms{font-size:13px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+figcaption,.cap{font-size:14px;color:var(--dim);margin:10px 2px 0;max-width:80ch;line-height:1.45}
+figcaption b,.cap b{color:var(--ink);font-weight:600;font-style:italic}
 figure{margin:0}
+@media(max-width:640px){
+ .hero{padding-top:20px}.hero .sub{font-size:16px;margin-bottom:16px}
+ .figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{padding:12px 14px;border-bottom:.5px solid var(--sep)}.fig:nth-child(2n){border-right:0}.fig:nth-child(n+3){border-bottom:0}
+ .fig .v{font-size:26px}.fig .d{font-size:13px}
+ .baskets{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .bk{padding:11px 12px 9px}.bk .top{display:block}.bk .top .sm{display:block;font-size:13px}.bk .ix{font-size:26px}.bk .ix .sm{display:block;font-size:13px;font-family:var(--serif)}.bk svg{height:36px}.bk .syms{font-size:12px}
+}
 </style>
 <section class="hero"><div class="wrap">
   <p class="kicker" id="heroKick">Paper mode</p>
@@ -94,42 +114,64 @@ figure{margin:0}
   </div>
   <figure>
     <div class="baskets" id="baskets"></div>
-    <figcaption><b>Figure 1.</b> Basket indices. Each basket is the equal-weighted average of its members’ prices over the last 30 trading sessions, rebased so the first session equals 100. “Today” is the average one-session change of the members.</figcaption>
+    <figcaption><b>Figure 1.</b> Basket indices. Each basket is the equal-weighted average of its members’ prices over the last 30 trading sessions, rebased so the first session equals 100. “Today” is the members’ average one-session change.</figcaption>
   </figure>
 </div></section>
 
 <style>
-nav.tabs{position:sticky;top:49px;z-index:5;padding:14px 0 10px;margin-top:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+nav.tabs{position:sticky;top:51px;z-index:5;padding:14px 0 10px;margin-top:16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 nav.tabs .wrap{display:flex;justify-content:center}
-nav.tabs .seg{overflow-x:auto;max-width:100%}
-@media(max-width:760px){nav.tabs{position:static}header{position:static}}
-nav.tabs a{flex:none;color:var(--ink);text-decoration:none;padding:6px 16px;border-radius:7px;font-weight:500;font-size:14px}
-nav.tabs a[aria-current=page]{background:light-dark(#fff,#636366);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-main section{display:none;padding:10px 0 72px}main section.on{display:block}
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin:18px 0 6px}
-.bar h2{font-size:32px}
-.lede{color:var(--dim);margin:0 0 18px;max-width:72ch}
-.card{background:var(--grp);border-radius:14px;margin-bottom:12px}
+nav.tabs a{flex:none;color:var(--ink);text-decoration:none;padding:5px 16px;border-radius:8px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:1px}
+nav.tabs a[aria-current=page]{background:var(--grp);box-shadow:0 1px 3px rgba(40,20,5,.18)}
+nav.tabs a svg{display:none;width:22px;height:22px}
+main section{display:none;padding:8px 0 72px}main section.on{display:block}
+@media(max-width:640px){
+ nav.tabs{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;padding:6px 0 calc(6px + var(--safe));border-top:.5px solid var(--sep);background:color-mix(in srgb,var(--grp) 92%,transparent)}
+ nav.tabs .wrap{padding:0 6px}nav.tabs .seg{background:none;width:100%;justify-content:space-around;padding:0}
+ nav.tabs a{padding:4px 6px;font-size:11px;color:var(--dim);min-width:58px;border-radius:8px}nav.tabs a svg{display:block}
+ nav.tabs a[aria-current=page]{background:none;box-shadow:none;color:var(--acc)}
+ main{padding-bottom:calc(64px + var(--safe))}
+ header{position:static}
+}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin:18px 0 4px}
+.bar h2{font-size:38px}
+.lede{color:var(--dim);margin:0 0 16px;max-width:70ch}
+.card{background:var(--grp);border-radius:14px;margin-bottom:12px;box-shadow:inset 0 0 0 .5px var(--sep)}
 .card>.hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;justify-content:space-between;padding:14px 18px 4px}
-.card>.hd h3{font-size:21px}
+.card>.hd h3{font-size:25px}
 .card>.bd{padding:8px 18px 16px}
-.glabel{font-size:13px;color:var(--dim);margin:22px 4px 6px}
-.chip{display:inline-block;font-size:12px;font-weight:500;padding:2px 9px;border-radius:999px;background:var(--grp2);color:var(--dim)}
-.chip.BULLISH,.chip.BUY,.chip.up{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent)}
-.chip.BEARISH,.chip.SELL,.chip.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 12%,transparent)}
-.chip.live{color:#fff;background:var(--live)}
-.empty{color:var(--dim);padding:14px 0}
-.note{font-size:13px;color:var(--dim);margin:10px 2px 0;max-width:80ch}
+.glabel{font-size:15px;color:var(--dim);font-style:italic;margin:22px 4px 6px}
+.chip{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;background:var(--grp2);color:var(--dim);font-style:italic}
+.chip.BULLISH,.chip.BUY,.chip.up{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
+.chip.BEARISH,.chip.SELL,.chip.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 14%,transparent)}
+.chip.live{color:#f8efe0;background:var(--live);font-style:normal}
+.empty{color:var(--dim);padding:14px 0;font-style:italic}
+.note{font-size:14px;color:var(--dim);margin:10px 2px 0;max-width:80ch}
 td svg{display:block;width:90px;height:24px;margin-left:auto}
-dl.gloss{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:8px 18px;margin:0;font-size:14px}
-dl.gloss dt{font-weight:600}dl.gloss dd{margin:0;color:var(--dim)}
-@media(max-width:600px){dl.gloss{grid-template-columns:1fr;gap:2px}dl.gloss dd{margin-bottom:10px}}
-details.help{background:var(--grp);border-radius:14px;padding:12px 18px;margin-bottom:12px}
+dl.gloss{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:8px 18px;margin:0}
+dl.gloss dt{font-weight:600;font-style:italic}dl.gloss dd{margin:0;color:var(--dim)}
+details.help{background:var(--grp);border-radius:14px;padding:12px 18px;margin-bottom:12px;box-shadow:inset 0 0 0 .5px var(--sep)}
 details.help summary{cursor:pointer;color:var(--acc);font-weight:500;min-height:28px}
 details.help[open] summary{margin-bottom:10px}
+/* market rows: a compact two-line list on phones */
+@media(max-width:640px){
+ .bar h2{font-size:32px}.card>.hd{padding:12px 14px 2px}.card>.bd{padding:6px 14px 14px}
+ dl.gloss{grid-template-columns:1fr;gap:0}dl.gloss dd{margin-bottom:10px}
+ table.mk thead{display:none}
+ table.mk tr{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(84px,auto);grid-template-areas:"sym spk px" "sig spk d1";gap:0 10px;align-items:center;padding:9px 0;border-bottom:.5px solid var(--sep)}
+ table.mk tbody tr:last-child{border-bottom:1.5px solid var(--rule)}
+ table.mk td{border:0;padding:0}.mk .c-sym{grid-area:sym}.mk .c-px{grid-area:px;font-weight:600}.mk .c-d1{grid-area:d1;font-size:14px}.mk .c-spk{grid-area:spk}.mk .c-spk svg{width:64px;height:30px}
+ .mk .c-sig{grid-area:sig;text-align:left;font-size:14px}.mk .c-d30,.mk .c-ma{display:none}.mk .c-rsi{display:none}
+ .mk .c-sig .rsi{display:inline}
+}
+.mk .c-sig .rsi{display:none;color:var(--dim);margin-left:6px}
 </style>
 <nav class="tabs" aria-label="Sections"><div class="wrap"><div class="seg" id="tabs">
-  <a href="#markets">Markets</a><a href="#strategies">Strategies</a><a href="#book">Book</a><a href="#live">Live</a><a href="#log">Log</a>
+  <a href="#markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M5 15l4-5 4 3 6-7"/></svg>Markets</a>
+  <a href="#strategies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Strategies</a>
+  <a href="#book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>Book</a>
+  <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h4"/></svg>Live</a>
+  <a href="#log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Log</a>
 </div></div></nav>
 
 <main class="wrap">
@@ -141,25 +183,31 @@ details.help[open] summary{margin-bottom:10px}
     <dl class="gloss">
       <dt>1D</dt><dd>Change versus the previous session’s close. For US stocks this is the last regular session; crypto trades around the clock.</dd>
       <dt>30D</dt><dd>Change versus the close 30 sessions ago, about six weeks.</dd>
-      <dt>Trend, 30 sessions</dt><dd>A small line of the last 30 daily closes. Green if it ended above where it started, red if below.</dd>
+      <dt>Trend, 30 sessions</dt><dd>A small line of the last 30 daily closes: olive if it ended above where it started, rust if below.</dd>
       <dt>Pluang signal</dt><dd>Pluang’s vote across its moving averages and oscillators: bullish, bearish or neutral. A summary of other indicators, not a forecast. For US and crypto it covers the last 24 hours.</dd>
-      <dt>RSI 12</dt><dd>Relative Strength Index over 12 days, from 0 to 100. Gains are compared with losses: under 30 usually reads as oversold (fell fast), over 70 as overbought (rose fast).</dd>
-      <dt>SMA 50 / 200</dt><dd>Simple moving average, the mean close of the last 50 or 200 days. ▲ means the price is above that average, ▼ below. Above both is the classic long-term uptrend.</dd>
+      <dt>RSI 12</dt><dd>Relative Strength Index over 12 days, from 0 to 100. Under 30 usually reads as oversold (fell fast), over 70 as overbought (rose fast).</dd>
+      <dt>SMA 50 / 200</dt><dd>The mean close of the last 50 or 200 days. ▲ means the price is above that average, ▼ below. Above both is the classic long-term uptrend.</dd>
     </dl>
+    <p class="note">On a phone each row shows price, 1D, the 30-session line, and the signal with its RSI once signals are loaded.</p>
   </details>
   <div id="mkTables"></div>
-  <p class="note">US prices are USD mid references; IDX is the last trade per share in IDR; crypto is the IDR mid. Mid prices are references: a real order fills at Pluang’s quoted price, spread included.</p>
+  <p class="note">US prices are USD mid references; IDX is the last trade per share in IDR; crypto is the IDR mid. A real order fills at Pluang’s quoted price, spread included.</p>
 </section>
 
 <style>
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px 14px}
-.sgrid label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}
+.sgrid label{display:block;font-size:14px;color:var(--dim);font-style:italic;margin-bottom:4px}
 .full{grid-column:1/-1}
 textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
-.tog{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height:44px}.tog input{width:22px;height:22px;accent-color:var(--up)}
+.tog{display:inline-flex;gap:8px;align-items:center;min-height:44px}.tog input{width:22px;height:22px;accent-color:var(--acc2)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.dirty{color:var(--warn);font-size:13px}
-.type{font-size:12px;color:var(--dim);background:var(--grp2);border-radius:6px;padding:2px 8px}
+.dirty{color:var(--warn);font-size:14px;font-style:italic}
+.type{font-size:13px;color:var(--dim);background:var(--grp2);border-radius:6px;padding:1px 8px;font-style:italic}
+@media(max-width:640px){
+ .sgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #strategies .bar .acts{width:100%;display:grid;grid-template-columns:1fr 1fr}#strategies .bar .acts select,#runBtn{grid-column:1/-1}
+ .acts button{flex:1 1 auto}
+}
 </style>
 <section id="strategies">
   <div class="bar"><h2>Strategies</h2>
@@ -170,13 +218,13 @@ textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monosp
       <button class="pri" id="runBtn">Run now</button>
     </div>
   </div>
-  <p class="lede">Each strategy is a rule with its own pool of capital, called a sleeve. On every run, the scheduled one or “Run now”, each enabled rule looks at prices and indicators and decides what it wants to hold.</p>
+  <p class="lede">Each strategy is a rule with its own pool of capital, called a sleeve. On every run, scheduled or “Run now”, each enabled rule reads prices and indicators and decides what it wants to hold.</p>
   <details class="help"><summary>The four rule types</summary>
     <dl class="gloss">
-      <dt>Allocation + rebalance</dt><dd>You set target weights (say 30% SPY). When a holding drifts more than the threshold away from its target, it trades back.</dd>
-      <dt>Trend following</dt><dd>Holds a symbol only while price &gt; fast average &gt; slow average, and sells when that order breaks.</dd>
+      <dt>Allocation + rebalance</dt><dd>You set target weights (say 30% SPY). When a holding drifts more than the threshold from its target, it trades back.</dd>
+      <dt>Trend following</dt><dd>Holds a symbol only while price &gt; fast average &gt; slow average; sells when that order breaks.</dd>
       <dt>Mean reversion</dt><dd>Buys a slice when RSI falls to “buy at”; sells on RSI reaching “sell at”, or on the stop-loss or take-profit.</dd>
-      <dt>DCA schedule</dt><dd>Buys fixed rupiah amounts once a day, week or month, regardless of price.</dd>
+      <dt>DCA schedule</dt><dd>Buys fixed rupiah amounts once a day, week or month, whatever the price.</dd>
     </dl>
   </details>
   <div id="previewOut"></div>
@@ -188,11 +236,12 @@ textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monosp
       <div><label for="feeIdxS">IDX sell (bps)</label><input id="feeIdxS" type="number" min="0" step="1"></div>
       <div><label for="feeCx">Crypto (bps)</label><input id="feeCx" type="number" min="0" step="1"></div>
     </div><div class="acts"><button id="saveFees">Save fees</button></div></div></div>
-  <p class="note">1 bp = 0.01%. These fees apply to paper fills only, and the defaults are placeholders, so set them to your real Pluang fees. Asset keys: <code>us:SPY</code> (US, USD), <code>idx:BBCA</code> (IDX, whole lots of 100), <code>cx:BTC</code> (crypto, IDR).</p>
+  <p class="note">1 bp = 0.01%. These fees apply to paper fills only and the defaults are placeholders, so set them to your real Pluang fees. Asset keys: <code>us:SPY</code> (US, USD), <code>idx:BBCA</code> (IDX, whole lots of 100), <code>cx:BTC</code> (crypto, IDR).</p>
 </section>
 
 <style>
 .curve{width:100%;height:220px;display:block}
+@media(max-width:640px){.curve{height:180px}}
 </style>
 <section id="book">
   <div class="bar"><h2>Book</h2>
@@ -201,21 +250,21 @@ textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monosp
       <button class="ghost" id="resetBtn">Reset paper</button>
     </div>
   </div>
-  <p class="lede">A book is a ledger: what each strategy holds, its cash, and every trade it made. The paper book is simulated. The live book records only tickets you’ve confirmed you placed.</p>
+  <p class="lede">A book is a ledger: what each strategy holds, its cash, and every trade it made. The paper book is simulated; the live book records only tickets you’ve confirmed you placed.</p>
   <div class="card"><div class="hd"><h3 id="curveTitle">Equity</h3><span class="sm dim" id="curveNote"></span></div><div class="bd"><svg class="curve" id="curve" role="img" aria-label="Equity curve"></svg>
     <p class="cap"><b>Figure 2.</b> Total book value (cash plus holdings at the latest Pluang price) after each run, in rupiah.</p></div></div>
-  <div class="card"><div class="hd"><h3>Sleeves</h3></div><div class="bd scroll"><table id="sleeveT"></table>
+  <div class="card"><div class="hd"><h3>Sleeves</h3></div><div class="bd scroll"><table id="sleeveT" class="stack"></table>
     <p class="cap"><b>Table 1.</b> One row per strategy. Capital is what you allotted; equity is what it’s worth now; return compares the two.</p></div></div>
-  <div class="card"><div class="hd"><h3>Positions</h3></div><div class="bd scroll"><table id="posT"></table>
+  <div class="card"><div class="hd"><h3>Positions</h3></div><div class="bd scroll"><table id="posT" class="stack"></table>
     <p class="cap"><b>Table 2.</b> Open holdings, marked to the latest Pluang price. Avg is the average purchase price; P&amp;L is the unrealised change from it.</p></div></div>
-  <div class="card"><div class="hd"><h3>Fills</h3></div><div class="bd scroll"><table id="fillT"></table>
+  <div class="card"><div class="hd"><h3>Fills</h3></div><div class="bd scroll"><table id="fillT" class="stack"></table>
     <p class="cap"><b>Table 3.</b> Executed trades, newest first. A fill is a trade that happened, simulated in paper or confirmed by you in live.</p></div></div>
 </section>
 
 <section id="live">
   <div class="bar"><h2>Live</h2><span class="chip live">You place every order in the Pluang app</span></div>
-  <p class="lede">In Live mode, runs don’t trade. They write tickets: “buy 2 lots of BBNI at about 3,280”. You place the order in Pluang, then tap Executed with the real fill, and the live book updates.</p>
-  <div class="card"><div class="hd"><h3>Order tickets</h3></div><div class="bd scroll"><table id="tixT"></table>
+  <p class="lede">In Live mode runs don’t trade; they write tickets, such as “buy 4 lots of BBNI at about 3,280”. You place the order in Pluang, then tap Executed with the real fill, and the live book updates.</p>
+  <div class="card"><div class="hd"><h3>Order tickets</h3></div><div class="bd scroll"><table id="tixT" class="stack"></table>
     <p class="cap"><b>Table 4.</b> Tickets from live runs. Pending tickets expire when the next live run writes fresh ones. Quote is Pluang’s read-only price check, fees included.</p></div></div>
   <div class="card"><div class="hd"><h3>Pluang holdings</h3><button class="ghost" id="acctBtn">Reload</button></div><div class="bd scroll" id="holdBox"></div></div>
   <div class="card"><div class="hd"><h3>Wallets</h3></div><div class="bd scroll" id="walBox"></div></div>
@@ -226,16 +275,17 @@ textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monosp
 <section id="log">
   <div class="bar"><h2>Run log</h2></div>
   <p class="lede">Every evaluation, whether by the scheduled task, “Run now” or setup, with what it did and anything it couldn’t do.</p>
-  <div class="card"><div class="bd scroll" style="padding-top:16px"><table id="runT"></table></div></div>
+  <div class="card"><div class="bd scroll" style="padding-top:16px"><table id="runT" class="stack"></table></div></div>
 </section>
 </main>
 
 <style>
-dialog{background:var(--grp);color:var(--ink);border:0;border-radius:16px;max-width:min(460px,92vw);padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(2px)}
-dialog h3{font-size:22px;margin-bottom:8px}
+dialog{background:var(--grp);color:var(--ink);border:0;border-radius:16px;max-width:min(460px,92vw);padding:22px;box-shadow:0 20px 60px rgba(20,10,0,.35)}
+dialog::backdrop{background:rgba(20,12,4,.45);backdrop-filter:blur(2px)}
+dialog h3{font-size:26px;margin-bottom:8px}
 dialog .acts{justify-content:flex-end}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:light-dark(rgba(28,28,30,.92),rgba(242,242,247,.95));color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;display:none;z-index:20;max-width:90vw}
+#toast{position:fixed;left:50%;bottom:calc(22px + var(--safe));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:999px;font-size:15px;display:none;z-index:20;max-width:90vw}
+@media(max-width:640px){#toast{bottom:calc(78px + var(--safe))}dialog{padding:18px}}
 </style>
 <dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="acts"><button value="cancel" class="ghost" id="dlgNo">Cancel</button><button value="ok" class="pri" id="dlgOk">Confirm</button></div></form></dialog>
 <div id="toast" role="status"></div>
@@ -432,12 +482,13 @@ function renderMarkets() {
   }).join('');
   // tables
   $('mkTables').innerHTML = universe().map((b) => `<div class="card" id="mk-${esc(b.id)}"><div class="hd"><h3>${esc(b.name)}</h3><button class="ghost sigBtn" data-b="${esc(b.id)}">Signals</button></div>
-    <div class="bd scroll"><table><thead><tr><th>Symbol</th><th>Price</th><th>1D</th><th>30D</th><th>Trend, 30 sessions</th><th>Pluang signal</th><th>RSI 12</th><th>SMA 50 / 200</th></tr></thead><tbody>${b.keys.map((k) => {
+    <div class="bd scroll"><table class="mk"><thead><tr><th>Symbol</th><th>Price</th><th>1D</th><th>30D</th><th>Trend, 30 sessions</th><th>Pluang signal</th><th>RSI 12</th><th>SMA 50 / 200</th></tr></thead><tbody>${b.keys.map((k) => {
       const s = stats(k), t = st.tech[k], c = ccyOf(k), p = s.price;
       const ma = t && !t._err && t.SMA_50 ? `<span class="${p > t.SMA_50 ? 'up' : 'dn'}">${p > t.SMA_50 ? '▲' : '▼'}</span> / <span class="${p > t.SMA_200 ? 'up' : 'dn'}">${p > t.SMA_200 ? '▲' : '▼'}</span>` : '';
-      return `<tr><td><b>${esc(E.parseKey(k).sym)}</b> <span class="sm dim">${esc(c)}</span></td><td>${px(p, c)}</td><td class="${cls(s.d1)}">${pc(s.d1)}</td><td class="${cls(s.d30)}">${pc(s.d30)}</td>
-        <td>${spark(s.series, 90, 24)}</td><td>${t ? (t._err ? '<span class="sm warn">n/a</span>' : `<span class="chip ${esc(t._signal || '')}">${esc((t._signal || '—').toLowerCase())}</span>`) : ''}</td>
-        <td>${t && t.RSI_12 != null ? t.RSI_12.toFixed(1) : ''}</td><td>${ma}</td></tr>`;
+      const rsi = t && t.RSI_12 != null ? t.RSI_12.toFixed(1) : '';
+      return `<tr><td class="c-sym"><b>${esc(E.parseKey(k).sym)}</b> <span class="sm dim">${esc(c)}</span></td><td class="c-px">${px(p, c)}</td><td class="c-d1 ${cls(s.d1)}">${pc(s.d1)}</td><td class="c-d30 ${cls(s.d30)}">${pc(s.d30)}</td>
+        <td class="c-spk">${spark(s.series, 90, 24)}</td><td class="c-sig">${t ? (t._err ? '<span class="sm warn">n/a</span>' : `<span class="chip ${esc(t._signal || '')}">${esc((t._signal || '—').toLowerCase())}</span>${rsi ? `<span class="rsi">RSI ${rsi}</span>` : ''}`) : ''}</td>
+        <td class="c-rsi">${rsi}</td><td class="c-ma">${ma}</td></tr>`;
     }).join('')}</tbody></table></div></div>`).join('');
   renderFigs();
 }
@@ -529,7 +580,7 @@ async function evaluate() {
 }
 function ordersTable(orders, withStatus) {
   if (!orders.length) return '<div class="empty">No orders — every strategy is where it wants to be.</div>';
-  return `<table><thead><tr><th>Strategy</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Ref price</th><th>Value</th><th style="text-align:left">Why</th>${withStatus ? '<th></th>' : ''}</tr></thead><tbody>${orders.map((o) =>
+  return `<table class="stack"><thead><tr><th>Strategy</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Ref price</th><th>Value</th><th style="text-align:left">Why</th>${withStatus ? '<th></th>' : ''}</tr></thead><tbody>${orders.map((o) =>
     `<tr><td>${esc(o.stratName)}</td><td class="${o.side === 'BUY' ? 'up' : 'dn'}">${esc(o.side)}</td><td><b>${esc(o.sym)}</b> <span class="sm dim">${esc(o.cls)}</span></td><td>${qtyF(o.qty, o.cls)}</td><td>${px(o.price, o.ccy)}</td><td>${rpS(o.valueIDR)}</td><td class="sm" style="white-space:normal;min-width:180px;text-align:left">${esc(o.reason)}</td></tr>`).join('')}</tbody></table>`;
 }
 async function preview() {
@@ -625,7 +676,7 @@ function renderAccount() {
     const cats = a.data.assetCategories || [];
     const rows = [];
     for (const c of Array.isArray(cats) ? cats : Object.values(cats)) for (const h of (c.holdings || c.assets || c.rows || [])) rows.push({ cat: c.title || c.category || c.name || '', h });
-    $('holdBox').innerHTML = rows.length ? `<table><thead><tr><th>Asset</th><th>Category</th><th>Quantity</th><th>Value</th><th>P&amp;L</th></tr></thead><tbody>${rows.map(({ cat, h }) =>
+    $('holdBox').innerHTML = rows.length ? `<table class="stack"><thead><tr><th>Asset</th><th>Category</th><th>Quantity</th><th>Value</th><th>P&amp;L</th></tr></thead><tbody>${rows.map(({ cat, h }) =>
       `<tr><td><b>${esc(h.symbol || h.assetSymbol || h.name)}</b></td><td>${esc(cat)}</td><td>${esc(h.quantity ?? h.qty ?? '')}</td><td>${esc((h.value && (h.value.formatted || h.value.amount)) ?? h.formattedValue ?? h.value ?? '')}</td><td>${esc((h.unrealizedPnl && (h.unrealizedPnl.formatted || h.unrealizedPnl.amount)) ?? h.pnl ?? '')}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Holdings returned in an unexpected shape.</div>';
   }
   const w = st.wallet;
@@ -633,7 +684,7 @@ function renderAccount() {
   else if (w._err) $('walBox').innerHTML = `<div class="empty warn">${esc(w._err)}</div>`;
   else {
     const ws = (w.data && w.data.wallets) || [];
-    $('walBox').innerHTML = ws.length ? `<table><thead><tr><th>Wallet</th><th>Currency</th><th>Balance</th><th>Withdrawable</th><th>Status</th></tr></thead><tbody>${ws.map((x) =>
+    $('walBox').innerHTML = ws.length ? `<table class="stack"><thead><tr><th>Wallet</th><th>Currency</th><th>Balance</th><th>Withdrawable</th><th>Status</th></tr></thead><tbody>${ws.map((x) =>
       `<tr><td>${esc(x.title || x.cardType)}</td><td>${esc(x.currency)}</td><td>${esc(x.totalBalance && x.totalBalance.formatted)}</td><td>${esc(x.totalWithdrawable && x.totalWithdrawable.formatted)}</td><td>${esc(x.status)}</td></tr>`).join('')}</tbody></table>${w.partial ? `<p class="note warn">Partial: ${esc(JSON.stringify(w.partial))}</p>` : ''}` : '<div class="empty">No wallets returned.</div>';
   }
   const o = st.open;
@@ -641,7 +692,7 @@ function renderAccount() {
   else if (o._err) $('openBox').innerHTML = `<div class="empty warn">${esc(o._err)}</div>`;
   else {
     const rows = (Array.isArray(o.data) ? o.data : []).filter((r) => r.isOpenOrder).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    $('openBox').innerHTML = rows.length ? `<table><thead><tr><th>Date</th><th>Asset</th><th>Action</th><th>Type</th><th>Qty</th><th>Price</th><th>Status</th></tr></thead><tbody>${rows.map((r) =>
+    $('openBox').innerHTML = rows.length ? `<table class="stack"><thead><tr><th>Date</th><th>Asset</th><th>Action</th><th>Type</th><th>Qty</th><th>Price</th><th>Status</th></tr></thead><tbody>${rows.map((r) =>
       `<tr><td>${esc(r.date)}</td><td><b>${esc(r.assetSymbol)}</b></td><td>${esc(r.action)}</td><td>${esc(r.assetOrderType)}</td><td>${esc(r.assetQuantity)}</td><td>${esc(r.orderPrice)}</td><td>${esc(r.status)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No open orders among your 20 latest transactions.</div>';
   }
 }
@@ -760,6 +811,20 @@ $('resetBtn').addEventListener('click', async () => {
   }
   toast('Paper book reset');
 });
+
+/* ---------- theme ---------- */
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+const curTheme = () => { const t = document.documentElement.dataset.theme; return t === 'light' || t === 'dark' ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); };
+function paintThemeBtn() { const d = curTheme() === 'dark'; $('themeBtn').innerHTML = d ? SUN : MOON; $('themeBtn').setAttribute('aria-label', d ? 'Switch to light' : 'Switch to dark'); }
+$('themeBtn').addEventListener('click', () => {
+  const n = curTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = n;
+  try { localStorage.setItem('kt-theme', n); } catch (e) { /* no storage */ }
+  paintThemeBtn();
+});
+new MutationObserver(paintThemeBtn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+paintThemeBtn();
 
 /* ---------- boot ---------- */
 async function boot(again) {
