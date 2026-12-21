@@ -10,7 +10,7 @@ What it does
   1. Builds per-bar features from price history only (momentum, volatility, trend distance, RSI, range).
   2. Target = forward `horizon`-bar log return, scaled by recent volatility so assets pool together.
   3. Walk-forward test: refit monthly on all data before each month (with an embargo), predict that month.
-     Reports out-of-sample hit rate, rank IC and a simple top-K long-only paper result vs equal weight.
+     Reports out-of-sample hit rate and rank IC (performance lives in the dashboard backtest).
   4. Refits on everything and predicts the latest bar of every symbol.
 
 Models
@@ -127,7 +127,7 @@ def spearman(a, b):
     return pd.Series(a).rank().corr(pd.Series(b).rank())
 
 
-def walk_forward(data, name, h, months, top_k):
+def walk_forward(data, name, h, months):
     """Monthly expanding-window refit over the last `months` months. Returns OOS predictions + card."""
     last = data["date"].max()
     starts = pd.date_range(end=last, periods=months + 1, freq="MS")[-months:]
@@ -142,47 +142,43 @@ def walk_forward(data, name, h, months, top_k):
         m, _ = make(name)
         m.fit(tr[FEATURES].values, tr["y"].clip(-4, 4).values)
         p = te[["date", "key", "fwd", "fwd1", "scale"]].copy()
-        p["pred"] = m.predict(te[FEATURES].values) * te["scale"].values
+        p["z"] = m.predict(te[FEATURES].values)
+        p["pred"] = p["z"] * te["scale"].values
         preds.append(p)
     if not preds:
-        return None
+        return None, None
     oos = pd.concat(preds)
     ev = oos.dropna(subset=["fwd"])
     hit = float((np.sign(ev["pred"]) == np.sign(ev["fwd"])).mean())
     base_hit = float((ev["fwd"] > 0).mean())
     ic_pooled = float(spearman(ev["pred"].values, ev["fwd"].values))
-    daily_ic = ev.groupby("date").apply(lambda g: spearman(g["pred"].values, g["fwd"].values), include_groups=False).dropna()
-    # paper test: each day hold equal-weight top-K with positive prediction, earn next-bar return; no costs
-    pt = oos.dropna(subset=["fwd1"])
-    strat, bench = [], []
-    for _, g in pt.groupby("date"):
-        sel = g[g["pred"] > 0].nlargest(top_k, "pred")
-        strat.append(float(np.expm1(sel["fwd1"]).mean()) if len(sel) else 0.0)
-        bench.append(float(np.expm1(g["fwd1"]).mean()))
-    strat, bench = np.array(strat), np.array(bench)
-    ann = lambda r: float((1 + r).prod() ** (252 / max(len(r), 1)) - 1)
-    shp = lambda r: float(r.mean() / r.std() * math.sqrt(252)) if r.std() > 0 else None
-    return {
+    # cross-sectional IC only on full trading days (weekends hold just the crypto names)
+    full = max(3, int(0.6 * ev["key"].nunique()))
+    daily_ic = ev.groupby("date").filter(lambda g: len(g) >= full).groupby("date").apply(
+        lambda g: spearman(g["pred"].values, g["fwd"].values), include_groups=False).dropna()
+    return oos, {
         "testFrom": str(starts[0].date()), "testTo": str(last.date()), "obs": int(len(ev)),
         "hitRate": round(hit, 4), "baseUpRate": round(base_hit, 4),
         "icPooled": round(ic_pooled, 4), "icDailyMean": round(float(daily_ic.mean()), 4) if len(daily_ic) else None,
         "icDailyT": round(float(daily_ic.mean() / daily_ic.std() * math.sqrt(len(daily_ic))), 2) if len(daily_ic) > 5 else None,
-        "paperTopK": top_k, "paperAnnReturn": round(ann(strat), 4), "paperSharpe": shp(strat) and round(shp(strat), 2),
-        "eqWeightAnnReturn": round(ann(bench), 4), "eqWeightSharpe": shp(bench) and round(shp(bench), 2),
-        "paperNote": "Daily re-pick of top-K positive predictions, next-bar returns, no fees or spread. Indicative only.",
+        "note": "Out-of-sample: each month is predicted by a model fitted only on data before it (with an embargo). Performance with fees and lot sizes is in the dashboard backtest.",
     }
 
 
 def foundation_status():
-    try:
-        urllib.request.urlopen("https://huggingface.co/api/models/amazon/chronos-2", timeout=6)
-        reach = True
-    except Exception:
-        reach = False
-    out = []
-    for f in FOUNDATION:
-        out.append({**f, "status": "weights reachable — adapter not enabled yet" if reach else "blocked: huggingface.co not reachable from the runner"})
-    return out
+    """API and weight downloads are separate hosts: huggingface.co lists models, *.hf.co serves the files."""
+    def ok(url, method="GET"):
+        try:
+            urllib.request.urlopen(urllib.request.Request(url, method=method), timeout=8)
+            return True
+        except Exception:
+            return False
+    api = ok("https://huggingface.co/api/models/amazon/chronos-2")
+    weights = api and ok("https://huggingface.co/amazon/chronos-2/resolve/main/model.safetensors", "HEAD")
+    status = ("weights downloadable; adapter not enabled yet" if weights else
+              "huggingface.co reachable but weight downloads (*.hf.co) blocked" if api else
+              "blocked: huggingface.co not reachable from the runner")
+    return [{**f, "status": status} for f in FOUNDATION]
 
 
 # ---------------------------------------------------------------- main
@@ -192,8 +188,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--horizon", type=int, default=5)
     ap.add_argument("--test-months", type=int, default=12)
-    ap.add_argument("--top-k", type=int, default=3)
     ap.add_argument("--models", default="ridge,gbm")
+    ap.add_argument("--history-out", help="also write the out-of-sample forecast history here (compact JSON)")
     a = ap.parse_args()
     t0 = time.time()
     data = pd.concat([features(df, a.horizon) for df in load(a.ohlc_dir)], ignore_index=True)
@@ -204,8 +200,11 @@ def main():
               "features": FEATURES, "keys": sorted(latest["key"].tolist()),
               "asOf": {r.key: str(r.date.date()) for r in latest.itertuples()}, "models": {},
               "foundation": foundation_status()}
+    hist = {}
     for name in a.models.split(","):
-        card = walk_forward(data, name, a.horizon, a.test_months, a.top_k)
+        oos, card = walk_forward(data, name, a.horizon, a.test_months)
+        if oos is not None:
+            hist[name] = oos.pivot_table(index="date", columns="key", values="z", aggfunc="last").sort_index()
         m, desc = make(name)
         tr = data[data["y"].notna()]
         m.fit(tr[FEATURES].values, tr["y"].clip(-4, 4).values)
@@ -215,10 +214,18 @@ def main():
             preds[r.key] = {"pred": round(float(y * r.scale), 6), "z": round(float(y), 4)}
         result["models"][name] = {"desc": desc, "trainedRows": int(len(tr)), "trainedTo": str(tr["date"].max().date()),
                                   "card": card, "preds": preds}
+    if hist:
+        # Out-of-sample walk-forward forecasts (z = forecast / (20d vol * sqrt(horizon))), one row per date.
+        dates = sorted(set().union(*[set(h.index) for h in hist.values()]))
+        result["history"] = {"dates": [str(d.date()) for d in dates], "value": "z", "horizon": a.horizon, "models": {
+            n: {k: [None if pd.isna(v) else round(float(v), 5) for v in h.reindex(dates)[k].tolist()] for k in h.columns}
+            for n, h in hist.items()}}
+    if a.history_out and "history" in result:
+        json.dump({**result["history"], "generatedAt": result["generatedAt"]}, open(a.history_out, "w"), separators=(",", ":"))
     result["seconds"] = round(time.time() - t0, 1)
     json.dump(result, open(a.out, "w"), indent=1)
     print(json.dumps({k: (v if k != "models" else {n: {"card": m["card"], "n": len(m["preds"])} for n, m in v.items()})
-                      for k, v in result.items() if k not in ("asOf", "foundation", "keys", "features")}, indent=1))
+                      for k, v in result.items() if k not in ("asOf", "foundation", "keys", "features", "history")}, indent=1))
 
 
 if __name__ == "__main__":

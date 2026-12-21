@@ -22,7 +22,10 @@ runner/RUNNER.md   instructions the scheduled cloud run follows
 | `trend` | holds a symbol while price > fast MA > slow MA (Pluang's precomputed SMA/EMA), exits otherwise |
 | `meanrev` | buys slices when RSI ≤ `buyBelow`; exits on RSI ≥ `sellAbove`, stop-loss or take-profit |
 | `dca` | buys fixed IDR amounts once per day / week / month |
-| `model` | holds the top-K symbols by an ML model's 5-day return forecast, if above a minimum edge |
+| `model` | holds the top-K symbols by an ML model's risk-adjusted 5-day forecast (edge filter on the raw forecast); keeps a holding while it stays inside `keepTop` |
+
+Allocation presets (60/40, All Weather, Permanent Portfolio, Golden Butterfly, Three-fund, Rupiah-tilted global) are
+`rebalance` strategies with 5% bands, built from ETFs the broker carries.
 
 Benchmarks are `rebalance` strategies flagged `benchmark: true` with a huge drift threshold, so they buy once and hold.
 
@@ -37,7 +40,16 @@ Benchmarks are `rebalance` strategies flagged `benchmark: true` with a huge drif
   neural nets the strongest ML return predictors, driven by momentum, liquidity and volatility signals).
 
 Each run of the trainer re-scores the models walk-forward over the last 12 months (monthly refit, embargoed) and
-reports out-of-sample hit rate, rank IC with its t-stat, and an indicative fee-free top-K paper return.
+reports out-of-sample hit rate and rank IC with its t-stat (full trading days only). It also writes the day-by-day
+out-of-sample forecasts (`--history-out`), which the dashboard backtest replays so ML strategies are never tested on
+forecasts that saw the future. Model strategies rank by the risk-adjusted forecast (z), not the raw expected return,
+so volatile assets don't win just by moving more.
+
+## Backtests
+
+`engine.backtest()` replays strategies one day at a time through the same `run()` the live runner uses: daily
+closes, local SMA/EMA/RSI, fees from settings, IDX lots, constant USD/IDR. Results split into the earlier part and the
+last 63 days so tuning on the past can be checked against a recent hold-out. CLI: `node engine/run.js backtest bt.json`.
 
 Time-series foundation models (Chronos-2, TimesFM 2.5, Moirai 2.0, Kronos) are listed but not run: their weights
 are on huggingface.co, which the runner's network does not reach. Recent evaluations on financial returns

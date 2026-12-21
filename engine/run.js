@@ -5,6 +5,8 @@
  *   node engine/run.js needs   <state.json>            -> which symbols need prices / technicals
  *   node engine/run.js market  <dir> [out.json]        -> build market map from raw tool payload files in <dir>
  *   node engine/run.js run     <input.json> [out.json] -> evaluate strategies, print result
+ *   node engine/run.js backtest <bt.json> [out.json]     -> replay strategies over history
+ *        bt.json: { ohlcDir, strategies, start, end, fx, fees, ml (path to predictor output, optional) }
  *
  * state.json : { strategies:[...], books:[paperBook, liveBook] }
  * <dir> files: prices-us.json, prices-idx.json, prices-cx.json, tech-<cls>-<SYM>.json, ml.json (optional)
@@ -62,11 +64,31 @@ function run(file) {
   return E.run(input);
 }
 
+function loadSeries(dir) {
+  const series = {};
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^ohlc-(us|idx|cx)-(.+)\.json$/.exec(f); if (!m) continue;
+    const rows = (read(path.join(dir, f)).data || []).filter((r) => r.c > 0);
+    const byDate = new Map();
+    for (const r of rows) byDate.set(new Date(Date.parse(r.st) + 7 * 3600e3).toISOString().slice(0, 10), r.c);
+    const dates = [...byDate.keys()].sort();
+    series[`${m[1]}:${m[2]}`] = { dates, close: dates.map((d) => byDate.get(d)) };
+  }
+  return series;
+}
+
+function backtest(file) {
+  const bt = read(file);
+  const ml = bt.ml && fs.existsSync(bt.ml) ? read(bt.ml).history : null;
+  return E.backtest({ ...bt, series: loadSeries(bt.ohlcDir), mlHistory: ml });
+}
+
 try {
   if (cmd === 'needs') out(needs(a));
   else if (cmd === 'market') out(market(a), b);
   else if (cmd === 'run') out(run(a), b);
-  else { console.error('usage: run.js needs|market|run <file|dir> [out]'); process.exit(2); }
+  else if (cmd === 'backtest') { const r = backtest(a); if (b) fs.writeFileSync(b, JSON.stringify(r)); else out(r); }
+  else { console.error('usage: run.js needs|market|run|backtest <file|dir> [out]'); process.exit(2); }
 } catch (e) {
   console.error('error:', e.message);
   process.exit(1);

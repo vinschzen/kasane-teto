@@ -49,7 +49,7 @@ then run `node /tmp/kt/repo/engine/run.js needs /tmp/kt/state.json`. It prints `
   - Otherwise retrain: `pip install --break-system-packages -q lightgbm scikit-learn pandas numpy`; for every symbol in
     `mlByClass` call the class's DAILY OHLC tool (`us_stocks_get_ohlc`, `indo_stocks_get_ohlc`, `crypto_get_ohlc`) with
     `start` = three years before today and `_save_result_to_file: true`, copy each to `/tmp/kt/o/ohlc-<cls>-<SYMBOL>.json`,
-    then run `python3 /tmp/kt/repo/ml/predict.py --ohlc-dir /tmp/kt/o --out /tmp/kt/m/ml.json` (takes seconds).
+    then run `python3 /tmp/kt/repo/ml/predict.py --ohlc-dir /tmp/kt/o --out /tmp/kt/m/ml.json --history-out /tmp/kt/ml-history.json` (takes seconds).
 - `node /tmp/kt/repo/engine/run.js market /tmp/kt/m /tmp/kt/market.json`. Note any `_missing` symbols.
 
 ## 4. Evaluate
@@ -83,6 +83,10 @@ Never call a place or cancel tool.
 7. Only if you retrained: set `signals/latest` (ifVersion if it existed) = the predictor output's `generatedAt`, `horizon`,
    `asOf`, `models` and `foundation` fields; and set `history/<runId>-model` = `{id, ts: now, kind: "model", summary:
    "Retrained <model names>: IC t <icDailyT per model>, hit <hitRate per model>"}`.
+
+8. Only if you retrained: upload the forecast history the dashboard backtest replays. Call `list_files` on the slug,
+   then `publish_files` with `slug`, `base_version` from that answer, `mode: "patch"` and
+   `files: [{"as": "ml-history.json", "path": "/tmp/kt/ml-history.json"}]`. Never send other files.
 
 ## 7. On failure
 set `runs/<UTC yyyymmddHHMMSS>` = `{id, ts: now, source: "cloud", mode, orders: 0, ok: false, error: "<short reason>"}`

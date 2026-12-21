@@ -186,11 +186,20 @@
       if (!syms.length || c.equity <= 0) return [];
       const scored = syms.map((key) => ({ key, f: c.ml(key, m) })).filter((x) => x.f && typeof x.f.pred === 'number');
       if (!scored.length) { c.warn(`${s.name}: no ${m} forecasts available`); return []; }
-      const pick = new Set(scored.filter((x) => x.f.pred >= edge).sort((a, b) => b.f.pred - a.f.pred).slice(0, k).map((x) => x.key));
+      // Buffer to limit churn: a held name stays while it ranks inside keepTop and its forecast is still positive.
+      const keepTop = Math.max(k, p.keepTop || 2 * k);
+      // Rank by risk-adjusted forecast (z) so volatile assets don't win just by moving more; edge is on the raw forecast.
+      const by = (x) => (p.rankBy === 'pred' || typeof x.f.z !== 'number' ? x.f.pred : x.f.z);
+      const ranked = scored.slice().sort((a, b) => by(b) - by(a));
+      const own = new Set(c.ownKeys());
+      const keep = ranked.filter((x, i) => own.has(x.key) && i < keepTop && x.f.pred > 0).slice(0, k);
+      const add = ranked.filter((x) => !own.has(x.key) && x.f.pred >= edge).slice(0, k - keep.length);
+      const pick = new Set(keep.concat(add).map((x) => x.key));
       const per = c.equity / k, out = [];
       for (const key of c.ownKeys()) if (!pick.has(key)) {
         const f = c.ml(key, m);
-        out.push({ key, side: 'SELL', all: true, reason: f ? `${m} forecast ${pct(f.pred)} left top ${k}` : `${m}: no forecast` });
+        if (!f) { c.warn(`${s.name}: no ${m} forecast for held ${key}, holding`); continue; } // missing data is not a sell signal
+        out.push({ key, side: 'SELL', all: true, reason: `${m} forecast ${pct(f.pred)}, out of top ${keepTop}` });
       }
       for (const key of pick) {
         const hv = c.heldValue(key), f = c.ml(key, m);
@@ -344,6 +353,134 @@
     return market;
   }
 
+  /* ---------- indicators (for backtests; live runs use Pluang's own) ---------- */
+  function indicators(close) {
+    const n = close.length, out = {};
+    for (const p of [5, 10, 20, 50, 100, 200]) {
+      const sma = new Array(n).fill(null), ema = new Array(n).fill(null), a = 2 / (p + 1);
+      let sum = 0, e = null;
+      for (let i = 0; i < n; i++) {
+        sum += close[i]; if (i >= p) sum -= close[i - p];
+        if (i >= p - 1) sma[i] = sum / p;
+        e = e == null ? close[i] : a * close[i] + (1 - a) * e;
+        if (i >= p - 1) ema[i] = e;
+      }
+      out['SMA_' + p] = sma; out['EMA_' + p] = ema;
+    }
+    for (const p of [6, 12, 14]) {
+      const rsi = new Array(n).fill(null); let ag = 0, al = 0;
+      for (let i = 1; i < n; i++) {
+        const d = close[i] - close[i - 1], g = Math.max(d, 0), l = Math.max(-d, 0);
+        if (i <= p) { ag += g / p; al += l / p; } else { ag = (ag * (p - 1) + g) / p; al = (al * (p - 1) + l) / p; }
+        if (i >= p) rsi[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+      }
+      out['RSI_' + p] = rsi;
+    }
+    return out;
+  }
+
+  /** Time-weighted index (start 100) from equity + funded capital per step; plus summary metrics. */
+  function scoreSeries(dates, equity, funded, holdout) {
+    const idx = []; let v = 100, prev = null;
+    for (let i = 0; i < equity.length; i++) {
+      const e = equity[i], f = funded[i];
+      if (e == null) { idx.push(null); continue; }
+      if (prev == null) v = f ? (e / f) * 100 : 100;
+      else { const flow = (f || 0) - (prev.f || 0); v *= prev.e > 0 ? (e - flow) / prev.e : 1; }
+      idx.push(v); prev = { e, f };
+    }
+    const seg = (from) => {
+      const pts = idx.map((x, i) => [i, x]).filter(([i, x]) => x != null && i >= from);
+      if (pts.length < 2) return null;
+      const vals = pts.map((p) => p[1]); let peak = -Infinity, dd = 0;
+      for (const x of vals) { peak = Math.max(peak, x); dd = Math.min(dd, x / peak - 1); }
+      const rets = vals.slice(1).map((x, i) => x / vals[i] - 1), m = rets.reduce((a, x) => a + x, 0) / rets.length;
+      const sd = Math.sqrt(rets.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, rets.length - 1));
+      const days = (Date.parse(dates[pts[pts.length - 1][0]]) - Date.parse(dates[pts[0][0]])) / 864e5;
+      const ret = vals[vals.length - 1] / vals[0] - 1;
+      return { ret, annRet: days > 20 ? Math.pow(1 + ret, 365 / days) - 1 : null, maxDD: dd, vol: sd * Math.sqrt(252), sharpe: sd > 0 && rets.length >= 20 ? (m / sd) * Math.sqrt(252) : null };
+    };
+    const h = Math.max(0, dates.length - (holdout || 0));
+    const fit = holdout && h > 1 ? scoreSeries(dates.slice(0, h + 1), equity.slice(0, h + 1), funded.slice(0, h + 1)).all : null;
+    return { index: idx, all: seg(0), fit, holdout: holdout ? seg(h) : null };
+  }
+
+  /**
+   * Replay strategies over history, one evaluation per calendar date (09:13 UTC).
+   * input: { series:{key:{dates:['YYYY-MM-DD'], close:[]}}, strategies, start, end, fx, fees,
+   *          mlHistory?:{dates:[], models:{name:{key:[pred|null]}}}, holdout? (dates, default 63) }
+   * Indicators are computed locally from closes (close to, not identical with, Pluang's).
+   * USD assets convert at a constant fx, so currency moves are not part of the result.
+   */
+  function backtest(input) {
+    const fx = +input.fx, fees = input.fees || {}, holdout = input.holdout ?? 63;
+    const strategies = (input.strategies || []).map((s) => ({ ...s, enabled: true }));
+    const keys = new Set(); strategies.forEach((s) => strategyKeys(s).forEach((k) => keys.add(k)));
+    const S = {};
+    for (const k of keys) {
+      const ser = input.series[k]; if (!ser || !ser.dates.length) continue;
+      const lr = ser.close.map((c, i) => (i ? Math.log(c / ser.close[i - 1]) : 0)), vol = ser.close.map((_, i) => {
+        if (i < 20) return null; const w = lr.slice(i - 19, i + 1), m = w.reduce((a, x) => a + x, 0) / 20;
+        return Math.sqrt(w.reduce((a, x) => a + (x - m) ** 2, 0) / 19);
+      });
+      S[k] = { dates: ser.dates, close: ser.close, ind: indicators(ser.close), vol, i: -1 };
+    }
+    const missing = [...keys].filter((k) => !S[k]);
+    const cal = [...new Set(Object.values(S).flatMap((s) => s.dates))].filter((d) => (!input.start || d >= input.start) && (!input.end || d <= input.end)).sort();
+    const ml = input.mlHistory, mlIdx = ml ? { i: -1 } : null, mlLast = {};
+    const ids = strategies.map((s) => s.id);
+    const eq = Object.fromEntries(ids.map((id) => [id, []])), fu = Object.fromEntries(ids.map((id) => [id, []]));
+    const orders = [], warnCount = {};
+    let book = emptyBook();
+    for (const d of cal) {
+      const market = {};
+      for (const [k, s] of Object.entries(S)) {
+        while (s.i + 1 < s.dates.length && s.dates[s.i + 1] <= d) s.i++;
+        if (s.i < 0) continue;
+        const tech = {}; for (const [name, arr] of Object.entries(s.ind)) if (arr[s.i] != null) tech[name] = arr[s.i];
+        market[k] = { price: s.close[s.i], tech };
+      }
+      if (ml) {
+        // advance through forecast dates, remembering each symbol's latest forecast (markets close on different days)
+        while (mlIdx.i + 1 < ml.dates.length && ml.dates[mlIdx.i + 1] <= d) {
+          mlIdx.i++;
+          for (const [name, byKey] of Object.entries(ml.models || {})) for (const [k, arr] of Object.entries(byKey)) {
+            if (arr[mlIdx.i] != null) { (mlLast[name] = mlLast[name] || {})[k] = { v: arr[mlIdx.i], d: ml.dates[mlIdx.i] }; }
+          }
+        }
+        {
+          for (const [name, byKey] of Object.entries(mlLast)) for (const [k, last] of Object.entries(byKey)) {
+            if ((Date.parse(d) - Date.parse(last.d)) / 864e5 > 7) continue;
+            const v = last.v;
+            let f = { pred: v };
+            if (ml.value === 'z') { const s = S[k], vol = s && s.i >= 0 ? s.vol[s.i] : null; if (vol == null) continue; f = { z: v, pred: v * vol * Math.sqrt(ml.horizon || 5) }; }
+            const m = market[k] = market[k] || {}; m.ml = Object.assign({}, m.ml || {}, { [name]: f });
+          }
+        }
+      }
+      const r = run({ now: d + 'T09:13:00Z', mode: 'paper', fx, fees, strategies, book, market });
+      book = r.book;
+      for (const id of ids) { const b = r.snapshot.byStrat[id]; eq[id].push(b ? b.equity : null); fu[id].push(b ? b.funded : null); }
+      for (const o of r.orders) orders.push({ date: d, strat: o.strat, side: o.side, key: o.key, qty: o.qty, price: o.price, valueIDR: o.valueIDR, reason: o.reason });
+      for (const w of r.warnings) { const k = w.split(':')[0]; warnCount[k] = (warnCount[k] || 0) + 1; }
+    }
+    const results = {};
+    for (const id of ids) {
+      const sc = scoreSeries(cal, eq[id], fu[id], holdout);
+      results[id] = { index: sc.index, all: sc.all, fit: sc.fit, holdout: sc.holdout, trades: orders.filter((o) => o.strat === id).length };
+    }
+    return { dates: cal, results, orders, missing, warnings: warnCount, holdout, book };
+  }
+
+  const PRESETS = [
+    { id: 'sixty40', name: '60/40', note: 'Classic balanced: US total market and US aggregate bonds.', targets: { 'us:VTI': 0.6, 'us:BND': 0.4 } },
+    { id: 'allweather', name: 'All Weather', note: 'Ray Dalio’s risk-balanced mix as popularised by Tony Robbins: 30 stocks, 40 long and 15 intermediate Treasuries, 7.5 gold, 7.5 commodities.', targets: { 'us:VTI': 0.3, 'us:TLT': 0.4, 'us:IEF': 0.15, 'us:GLD': 0.075, 'us:DBC': 0.075 } },
+    { id: 'permanent', name: 'Permanent Portfolio', note: 'Harry Browne: equal parts stocks, long Treasuries, gold and cash (T-bills).', targets: { 'us:VTI': 0.25, 'us:TLT': 0.25, 'us:GLD': 0.25, 'us:BIL': 0.25 } },
+    { id: 'butterfly', name: 'Golden Butterfly', note: 'Fifths: total market, small caps (IWM as proxy for small value), long and short Treasuries, gold.', targets: { 'us:VTI': 0.2, 'us:IWM': 0.2, 'us:TLT': 0.2, 'us:SHY': 0.2, 'us:GLD': 0.2 } },
+    { id: 'threefund', name: 'Three-fund', note: 'Bogleheads: US stocks, international stocks, bonds.', targets: { 'us:VTI': 0.5, 'us:VXUS': 0.3, 'us:BND': 0.2 } },
+    { id: 'idtilt', name: 'Rupiah-tilted global', note: 'Home-biased: IDX blue chips, global stocks (VT) and gold.', targets: { 'idx:BBCA': 0.1, 'idx:BBRI': 0.1, 'idx:BMRI': 0.1, 'idx:TLKM': 0.05, 'idx:ASII': 0.05, 'us:VT': 0.4, 'us:GLD': 0.2 } },
+  ];
+
   /* ---------- defaults ---------- */
   const DEFAULT_UNIVERSE = [
     { id: 'us-idx', name: 'US indexes', keys: ['us:SPY', 'us:QQQ', 'us:DIA', 'us:IWM'] },
@@ -358,11 +495,11 @@
     trend: { capital: 20e6, params: { symbols: ['us:QQQ', 'us:SMH', 'us:XLK', 'idx:BMRI', 'cx:SOL'], fast: 'SMA_50', slow: 'SMA_200' } },
     meanrev: { capital: 15e6, params: { symbols: ['idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:BBNI', 'idx:ASII'], rsiKey: 'RSI_12', buyBelow: 30, sellAbove: 70, slicePct: 50, stopLossPct: 8, takeProfitPct: 12 } },
     dca: { capital: 15e6, params: { every: 'weekly', weekday: 1, dom: 1, legs: [{ key: 'us:SPY', amountIDR: 300000 }, { key: 'cx:BTC', amountIDR: 200000 }] } },
-    model: { capital: 15e6, params: { model: 'gbm', topK: 3, minEdgePct: 0.3, symbols: ['us:SPY', 'us:QQQ', 'us:DIA', 'us:IWM', 'us:XLK', 'us:SMH', 'us:XLF', 'us:XLE', 'idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:BBNI', 'idx:TLKM', 'idx:ASII', 'idx:ANTM', 'idx:PTBA', 'idx:INCO', 'idx:MDKA', 'cx:BTC', 'cx:ETH', 'cx:SOL'] } },
+    model: { capital: 15e6, params: { model: 'gbm', topK: 3, keepTop: 6, minEdgePct: 0.3, symbols: ['us:SPY', 'us:QQQ', 'us:DIA', 'us:IWM', 'us:XLK', 'us:SMH', 'us:XLF', 'us:XLE', 'idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:BBNI', 'idx:TLKM', 'idx:ASII', 'idx:ANTM', 'idx:PTBA', 'idx:INCO', 'idx:MDKA', 'cx:BTC', 'cx:ETH', 'cx:SOL'] } },
   };
 
   return {
-    CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, mergeSignals,
+    CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, PRESETS, mergeSignals, indicators, backtest, scoreSeries,
     parseKey, roundQty, emptyBook, requiredData, strategyKeys, heldKeys,
     valueBook, sleeveEquity, applyFill, run, flattenTech, pricesFromPayload, isoWeek,
   };
