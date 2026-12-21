@@ -1,6 +1,7 @@
 // node engine/test.js — sanity checks for the engine (no network).
 const assert = require('assert');
 const E = require('./engine.js');
+const fs = require('fs'), path = require('path');
 
 const fx = 18498;
 const market = {
@@ -216,3 +217,41 @@ console.log('ok — live book check + alerts');
   assert.deepStrictEqual([fi.pe, +fi.roe.toFixed(4), +fi.divYield.toFixed(4), fi.sector], [8.05, 0.1748, 0.1138, 'Finance']);
 }
 console.log('ok — analytics');
+
+// 14. sector catalog, theme review, sector strategy, owners
+{
+  const ts = E.mergeThemes([{ id: 'bigtech', name: 'Mine', keys: ['us:AAPL', 'us:MSFT'] }], ['def-primes']);
+  assert.ok(ts.length >= 37 && !ts.some((t) => t.id === 'def-primes') && ts.find((t) => t.id === 'bigtech').name === 'Mine', 'saved themes win, removed stay gone');
+  assert.ok(ts.every((t) => t.sector), 'every theme has a sector');
+  const mkSer = (n, drift, seed) => { let x = 100, s = seed; const c = [], d = []; for (let i = 0; i < n; i++) { s = (s * 9301 + 49297) % 233280; x *= 1 + drift + (s / 233280 - 0.5) * 0.02; c.push(x); d.push(new Date(Date.UTC(2026, 0, 1) + i * 864e5).toISOString().slice(0, 10)); } return { dates: d, close: c }; };
+  const series = { 'us:SPY': mkSer(300, 0.0003, 1) }; const keys = []; for (let i = 0; i < 8; i++) { const k = 'us:T' + i; keys.push(k); series[k] = mkSer(300, i < 4 ? 0.003 : -0.002, i + 2); }
+  series['us:NEW'] = mkSer(300, 0.004, 99);
+  const th = [{ id: 'tst', name: 'Test', sector: 'X', keys, pool: ['us:NEW'] }];
+  const r1 = E.reviewThemes({ themes: th, series, now: '2026-10-28T00:00:00Z' }), t1 = r1.themes.tst;
+  assert.strictEqual(t1.quad, 'Leading'); assert.ok(t1.b50 > 0.3);
+  assert.ok(!r1.suggestions.some((x) => x.action === 'drop'), 'no drop on the first weak review');
+  const r2 = E.reviewThemes({ themes: th, series, prev: r1, now: '2026-10-29T00:00:00Z' });
+  assert.ok(r2.suggestions.some((x) => x.action === 'drop'), 'drops after a second weak review');
+  assert.ok(r1.suggestions.some((x) => x.action === 'add' && x.key === 'us:NEW') || r2.suggestions.some((x) => x.action === 'add' && x.key === 'us:NEW'), 'strong reserve name gets added');
+  const applied = E.applySuggestions(th, [{ theme: 'tst', key: 'us:NEW', action: 'add' }, { theme: 'tst', key: 'us:T7', action: 'drop' }]);
+  assert.ok(applied[0].keys.includes('us:NEW') && !applied[0].keys.includes('us:T7') && applied[0].pool.includes('us:T7'));
+  // sector strategy backtest: rotation scores flow in and it trades
+  const strat = { id: 'sec', name: 'Sector', type: 'sector', capital: 10e6, enabled: true, params: { symbols: keys, marketKey: 'us:SPY', top: 2 } };
+  const bt = E.backtest({ strategies: [strat], series, fx: 16000, start: '2026-04-01', end: '2026-10-27', fees: E.DEFAULT_FEES });
+  assert.ok(bt.results.sec.trades > 0, 'sector strategy trades'); assert.ok(bt.results.sec.all.ret > 0, 'rotates into the rising names');
+  // owners: Form 4
+  const f4 = E.parseForm4(fs.readFileSync(path.join(__dirname, 'fixtures/form4-sample.xml'), 'utf8'));
+  assert.strictEqual(f4.ticker, 'EXDF'); assert.strictEqual(f4.role, 'CEO'); assert.strictEqual(f4.tx.length, 4);
+  assert.deepStrictEqual(f4.tx.map((t) => [t.code, t.plan]), [['P', false], ['S', false], ['S', true], ['F', false]]);
+  const os = E.ownerScoreUS([f4], '2026-11-25T00:00:00Z');
+  assert.ok(os.score > 1 && os.buys === 1 && os.sells === 1 && os.planSells === 1, 'buy counts, plan sale and tax withholding ignored');
+  assert.strictEqual(E.ownerScoreUS([f4], '2027-06-01T00:00:00Z').score, 0, 'old trades age out');
+  // owners: IDX shareholder changes
+  const a = { at: '2026-09-01', holders: [{ n: 'PT INDUK', p: 53.0 }, { n: 'Treasury Shares', p: 0.5 }, { n: 'BUDI (Director)', p: 0.01 }, { n: 'Shareholders < 5% - Scripless', p: 46.49 }] };
+  const b = { at: '2026-12-01', holders: [{ n: 'PT INDUK', p: 54.0 }, { n: 'Treasury Shares', p: 0.8 }, { n: 'BUDI (Director)', p: 0.05 }, { n: 'Shareholders < 5% - Scripless', p: 45.15 }] };
+  const oi = E.ownerScoreIDX(a, b);
+  assert.ok(oi.score > 3 && oi.changes.length === 3 && oi.changes.some((c) => c.kind === 'buyback'), 'controller, buyback and director buying all count');
+  assert.strictEqual(E.pushHolderSnap([a], a.holders, '2026-10-01').length, 1, 'unchanged snapshot not stored');
+  const fi = E.fundFromIdx(require('./fixtures/fund-idx-BBRI.json')); assert.ok(fi.holders.length > 3 && fi.holders[0].p > 50);
+}
+console.log('ok — sectors, review, owners');

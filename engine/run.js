@@ -12,6 +12,11 @@
  *   node engine/run.js themes  [out]                   -> the default discovery themes
  *   node engine/run.js corp    <dir> [out]             -> corporate actions from fund-<us|idx>-<SYM>.json (+ corp-prev.json)
  *   node engine/run.js reconcile <dir> [out]           -> live book check: book-live.json, holdings.json, tx.json, tickets.json
+ *   node engine/run.js review  <dir> [out]             -> theme review: rotation quadrants, keep/add/drop per name. <dir>: ohlc-*.json,
+ *                                                         themes.json, scan.json?, owners.json?, prev-review.json?, found.json?, opts.json?
+ *   node engine/run.js owners  <dir> [out]             -> owners signal from form4-<SYM>.json (runner/owners.js), idxsnap-<SYM>.json
+ *                                                         (holder snapshots, oldest first) and funds.json ({key:{buys,adds,reduces,sells,quarter}})
+ *   node engine/run.js mergethemes <cfg.json> [out]    -> the user's themes plus catalog themes they haven't removed
  *   node engine/run.js alerts  <dir> [out]             -> evaluate alerts.json against market.json, scan.json, tickets.json,
  *                                                         halted.json, recon.json, corp.json, book-paper.json, book-live.json
  *        <dir>: ohlc-<cls>-<SYM>.json (daily, ~400 days), news-<cls>-<SYM>.json (raw Pluang news),
@@ -70,6 +75,8 @@ function market(dir) {
   if (fs.existsSync(mlf)) E.mergeSignals(m, read(mlf));
   const scf = path.join(dir, 'scan.json');
   if (fs.existsSync(scf)) E.mergeHeat(m, read(scf));
+  const rvf = path.join(dir, 'review.json'); // sector strategies read rotation scores from the latest theme review
+  if (fs.existsSync(rvf)) E.mergeRotation(m, read(rvf));
   if (missing.length) m._missing = missing;
   return m;
 }
@@ -110,7 +117,8 @@ function scan(dir) {
   const social = {};
   for (const f of fs.readdirSync(dir)) { const m = /^social-(us|idx|cx)-(.+)\.json$/.exec(f); if (m) social[`${m[1]}:${m[2]}`] = read(path.join(dir, f)); }
   const themes = opt('themes.json') || E.THEMES;
-  return E.scanThemes({ themes: Array.isArray(themes) ? themes : themes.themes, series: loadSeries(dir), news, social, nlp: opt('nlp.json'), prev: opt('prev-scan.json') });
+  const prev = opt('prev-scan.json');
+  return E.mergeScans(prev, E.scanThemes({ themes: Array.isArray(themes) ? themes : themes.themes, series: loadSeries(dir), news, social, nlp: opt('nlp.json'), prev }));
 }
 
 try {
@@ -124,7 +132,53 @@ try {
     out(E.evalAlerts(o('alerts.json') || [], { market: mk, scan: o('scan.json'), tickets: o('tickets.json') || [], halted: o('halted.json') || (() => { const names = Object.fromEntries((o('strategies.json') || []).map((x) => [x.id, x.name])), h = []; books.forEach((bk) => Object.entries(bk.meta || {}).forEach(([id, m]) => m && m.halted && names[id] && h.push(names[id]))); return [...new Set(h)]; })(), recon: o('recon.json'), corp: (o('corp.json') || {}).byKey, heldKeys: [...held], now: new Date().toISOString() }), b); }
   else if (cmd === 'scanlog') out(E.scanLog(read(a)), b);
   else if (cmd === 'slim') { const sc = read(a); for (const t of Object.values(sc.themes)) for (const r of t.rows) { r.heads = (r.heads || []).slice(0, 1).map((h) => ({ ...h, t: h.t.slice(0, 100) })); r.webSources = r.webSources ? r.webSources.slice(0, 1) : null; } fs.writeFileSync(b || a, JSON.stringify(sc)); console.log('slimmed', JSON.stringify(sc).length, 'bytes'); }
-  else if (cmd === 'themes') out(E.THEMES, b);
+  else if (cmd === 'themes') out(E.mergeThemes(null, []), a || b);
+  else if (cmd === 'plan') {
+    // <dir>: themes-all.json, strategies.json?, books.json? ([paper, live]), prev-review.json?, prev-scan.json?, opts.json? ({maxKeys})
+    const o = (f) => (fs.existsSync(path.join(a, f)) ? read(path.join(a, f)) : null), all = o('themes-all.json');
+    const strats = (o('strategies.json') || []).filter((s) => s.enabled), held = (o('books.json') || []).flatMap((bk) => E.heldKeys(bk));
+    const ps = o('prev-scan.json'), scanAt = {}; if (ps && ps.themes) for (const [id, t] of Object.entries(ps.themes)) scanAt[id] = t.at || ps.generatedAt;
+    const p = E.scanPlan(all, { ...(o('opts.json') || {}), themeIds: strats.filter((s) => s.type === 'theme').map((s) => s.params.theme), held, review: o('prev-review.json'), scanAt });
+    const rot = [...new Set([...strats.filter((s) => s.type === 'sector').flatMap((s) => s.params.symbols || []), ...all.map((t) => t.bench).filter(Boolean)])];
+    fs.writeFileSync(path.join(a, 'themes.json'), JSON.stringify(all.filter((t) => p.themes.includes(t.id))));
+    fs.writeFileSync(path.join(a, 'rotkeys.json'), JSON.stringify(rot));
+    const keys = [...new Set([...p.keys, ...p.marketKeys, ...rot])], newsKeys = [...new Set(all.filter((t) => p.themes.includes(t.id)).flatMap((t) => t.keys))];
+    out({ themes: p.themes, keys, newsKeys, rotKeys: rot }, b);
+  }
+  else if (cmd === 'idxsnaps') {
+    // <dir>: fund-idx-<SYM>.json (raw fundamentals) and ownsnap.json ({key: [snapshots]}). Writes idxsnap-<SYM>.json per key
+    // with history and prints the updated {key: snapshots} for the ownsnap/<key> documents that changed.
+    const prev = fs.existsSync(path.join(a, 'ownsnap.json')) ? read(path.join(a, 'ownsnap.json')) : {}, now = new Date().toISOString().slice(0, 10), changed = {};
+    for (const f of fs.readdirSync(a)) {
+      const m = /^fund-idx-(.+)\.json$/.exec(f); if (!m) continue;
+      const key = 'idx:' + m[1], h = E.holdersFromIdx(read(path.join(a, f))).slice(0, 12), before = prev[key] || [], after = E.pushHolderSnap(before, h, now);
+      if (after.length !== before.length) changed[key] = after;
+      fs.writeFileSync(path.join(a, `idxsnap-${m[1]}.json`), JSON.stringify(after));
+    }
+    for (const [key, sn] of Object.entries(prev)) { const sym = E.parseKey(key).sym, fp = path.join(a, `idxsnap-${sym}.json`); if (!fs.existsSync(fp)) fs.writeFileSync(fp, JSON.stringify(sn)); }
+    out(changed, b);
+  }
+  else if (cmd === 'mergethemes') { const c = read(a); out(E.mergeThemes(c.themes, c.themesRemoved), b); }
+  else if (cmd === 'review') {
+    const o = (f) => (fs.existsSync(path.join(a, f)) ? read(path.join(a, f)) : null);
+    const prev = o('prev-review.json'), rotKeys = o('rotkeys.json') || [];
+    const r = E.mergeReviews(prev, E.reviewThemes({ themes: o('themes.json') || E.mergeThemes(null, []), series: loadSeries(a), scan: o('scan.json'), owners: o('owners.json'), prev, found: (o('found.json') || {}).byTheme || o('found.json'), opts: o('opts.json'), rotKeys, now: new Date().toISOString() }));
+    fs.writeFileSync(b || 'review.json', JSON.stringify(r));
+    console.log(JSON.stringify({ themes: r.order.length, skipped: Object.values(r.themes).filter((t) => t.skipped).map((t) => t.id), top: r.order.slice(0, 5).map((id) => `${id} ${r.themes[id].quad}`), suggestions: r.suggestions.length, moves: r.moves.length }));
+  }
+  else if (cmd === 'owners') {
+    const us = {}, idx = {}, now = new Date().toISOString();
+    for (const f of fs.readdirSync(a)) {
+      let m = /^form4-(.+)\.json$/.exec(f); if (m) { us['us:' + m[1]] = E.ownerScoreUS(read(path.join(a, f)), now); continue; }
+      m = /^idxsnap-(.+)\.json$/.exec(f); if (m) { const sn = read(path.join(a, f)) || []; if (sn.length >= 2) idx['idx:' + m[1]] = E.ownerScoreIDX(sn[0], sn[sn.length - 1]); }
+    }
+    const funds = fs.existsSync(path.join(a, 'funds.json')) ? read(path.join(a, 'funds.json')) : {};
+    const cur = E.ownersSummary({ us, idx, funds }, now), prev = fs.existsSync(path.join(a, 'prev-owners.json')) ? read(path.join(a, 'prev-owners.json')) : null;
+    // carry forward names not refreshed this run for up to 30 days
+    if (prev && prev.byKey) for (const [k, v] of Object.entries(prev.byKey)) if (!cur.byKey[k] && Date.now() - Date.parse(v.at || prev.at) < 30 * 864e5) cur.byKey[k] = { ...v, at: v.at || prev.at };
+    for (const v of Object.values(cur.byKey)) if (!v.at) v.at = now;
+    out(cur, b);
+  }
   else if (cmd === 'scan') { const r = scan(a); fs.writeFileSync(b || 'scan.json', JSON.stringify(r)); console.log(JSON.stringify({ generatedAt: r.generatedAt, hot: r.hot.slice(0, 10), coverage: Object.fromEntries(Object.entries(r.themes).map(([k, t]) => [k, t.coverage])) }, null, 1)); }
   else if (cmd === 'market') out(market(a), b);
   else if (cmd === 'run') out(run(a), b);

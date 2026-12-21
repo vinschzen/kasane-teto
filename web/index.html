@@ -264,7 +264,7 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
     <div class="seg" id="btSeg" role="group" aria-label="Backtest period"><button data-v="3" aria-pressed="false">3M</button><button data-v="6" aria-pressed="false">6M</button><button data-v="12" aria-pressed="true">12M</button><button data-v="24" aria-pressed="false">2Y</button></div>
     <select id="sortSel" aria-label="Sort strategies"><option value="bt:-1">Sort: backtest, best first</option><option value="live:-1">Sort: paper, best first</option><option value="dd:-1">Sort: shallowest drawdown</option><option value="sharpe:-1">Sort: Sharpe, best first</option><option value="h3:-1">Sort: last 3 months</option><option value="name:1">Sort: name A → Z</option><option value="bt:1">Sort: backtest, worst first</option></select>
     <span class="grow"></span>
-    <select id="newType" aria-label="New strategy type"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="theme">Theme rotation</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option><optgroup label="Classic allocations"><option value="preset:sixty40">60/40</option><option value="preset:allweather">All Weather</option><option value="preset:permanent">Permanent Portfolio</option><option value="preset:butterfly">Golden Butterfly</option><option value="preset:threefund">Three-fund</option><option value="preset:idtilt">Rupiah-tilted global</option></optgroup></select>
+    <select id="newType" aria-label="New strategy type"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="theme">Theme rotation</option><option value="sector">Sector rotation (ETFs)</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option><optgroup label="Classic allocations"><option value="preset:sixty40">60/40</option><option value="preset:allweather">All Weather</option><option value="preset:permanent">Permanent Portfolio</option><option value="preset:butterfly">Golden Butterfly</option><option value="preset:threefund">Three-fund</option><option value="preset:idtilt">Rupiah-tilted global</option></optgroup></select>
     <button id="addStrat">Add</button>
     <button class="pri" id="runBtn">Run now</button>
   </div>
@@ -332,6 +332,17 @@ svg.candle{width:100%;height:340px;display:block;touch-action:pan-y}@media(max-w
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 14px;margin-top:10px;font-size:14px}.fgrid div{display:flex;justify-content:space-between;border-bottom:.5px solid var(--sep);padding:3px 0}.fgrid span{color:var(--dim)}
 .posts{list-style:none;padding:0;margin:6px 0 0}.posts li{font-size:14px;padding:4px 0;border-bottom:.5px solid var(--sep)}.posts li:last-child{border:0}
 .mono{font-variant-numeric:tabular-nums}
+svg.rrg{width:100%;height:420px;display:block;touch-action:pan-y}@media(max-width:640px){svg.rrg{height:330px}}
+.qchip{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;font-style:normal}
+.q-Leading{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}.q-Improving{color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent)}
+.q-Weakening{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}.q-Lagging{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,transparent)}
+.act-add{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}.act-drop{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,transparent)}.act-watch{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+#secT tbody tr{cursor:pointer}#secT tbody tr.on td{background:var(--grp2)}#secT .psub{display:none}
+@media(max-width:1180px){#secT .c-at,#secT .c-h,#secT th:nth-child(8),#secT th:nth-child(11){display:none}}
+@media(max-width:640px){#secT thead{display:none}#secT tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm q s";gap:2px 10px;align-items:center;padding:9px 0;border-bottom:.5px solid var(--sep)}
+ #secT td{display:none;border:0!important;padding:0}#secT .c-nm{display:block;grid-area:nm;white-space:normal;min-width:0}#secT .c-q{display:block;grid-area:q}#secT .c-s{display:block;grid-area:s;min-width:3em;text-align:right}#secT .psub{display:block;font-size:13px;color:var(--dim)}#secT tr.on{background:var(--grp2)}}
+.sugl{list-style:none;margin:0;padding:0}.sugl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:.5px solid var(--sep);align-items:center}.sugl li:last-child{border:0}
+.dvseg{margin:0 0 14px}
 .taxv .kv span{flex:1;min-width:0}.taxv .kv b{font-size:18px;white-space:nowrap}
 </style>
 <div class="vtip" id="vtip" role="tooltip"></div>
@@ -341,7 +352,7 @@ svg.candle{width:100%;height:340px;display:block;touch-action:pan-y}@media(max-w
   <div class="hgrid" id="baskets"></div>
   <p class="cap"><b>Figure 1.</b> Equal-weight basket indices over the last 30 sessions, rebased to 100. Tap a basket for its members.</p>
   <div class="card" id="calCard" style="margin-top:16px"><div class="hd"><h3>Coming up</h3><span class="hda"><span class="stamp" data-stamp="corp"></span><button class="ghost" id="calBtn">Refresh</button></span></div><div class="bd" id="calBox"></div></div>
-  <div class="card" id="hmCard" style="margin-top:16px"><div class="hd"><h3>Heatmap</h3><span class="hda"><select id="hmSrc" aria-label="Names to show" style="min-height:36px;width:auto"></select><span class="seg" id="hmSeg" role="group" aria-label="Colour by"><button data-v="d1" aria-pressed="true">1D</button><button data-v="d30" aria-pressed="false">1M</button><button data-v="heat" aria-pressed="false">Heat</button></span></span></div>
+  <div class="card" id="hmCard" style="margin-top:16px"><div class="hd"><h3>Heatmap</h3><span class="hda"><select id="hmSrc" aria-label="Names to show" style="min-height:36px;width:auto"></select><span class="seg" id="hmSeg" role="group" aria-label="Colour by"><button data-v="d1" aria-pressed="true">1D</button><button data-v="d30" aria-pressed="false">1M</button><button data-v="heat" aria-pressed="false">Heat</button><button data-v="owners" aria-pressed="false">Owners</button></span></span></div>
     <div class="bd"><div class="hm" id="hmBox"></div><p class="cap" id="hmCap"></p></div></div>
   <div id="mkTables" style="margin-top:16px"></div>
   <div class="acts" style="justify-content:flex-start;margin:4px 0 8px"><button class="ghost" id="newBasket">New basket</button></div>
@@ -350,15 +361,40 @@ svg.candle{width:100%;height:340px;display:block;touch-action:pan-y}@media(max-w
 
 <section id="discover">
   <div class="bar"><h2>Discover</h2><span class="stamp" data-stamp="scan"></span><button id="scanBtn">Scan now</button></div>
+  <div class="seg scrollx dvseg" id="discSeg" role="group" aria-label="Discover view"><button data-v="heat" aria-pressed="true">Heat</button><button data-v="sectors" aria-pressed="false">Sectors</button><button data-v="owners" aria-pressed="false">Owners</button><button data-v="screen" aria-pressed="false">Screen</button></div>
+  <div data-dv="heat">
   <p class="note" id="scanNote" style="margin-top:0">Heat ranks every candidate against the rest of its theme: price momentum and trading activity, Pluang’s news sentiment and buzz, and the morning cloud run’s read of Indonesian news, the wider web and social chatter.</p>
   <div class="card" id="hotCard"><div class="hd"><h3>Heating up</h3><span class="sm dim" id="hotNote"></span></div><div class="bd" id="hotList"></div></div>
   <div class="toolbar" style="margin-top:14px">
+    <select id="sectorSel" aria-label="Sector" style="min-height:38px;width:auto;max-width:14em"></select>
     <div class="seg scrollx" id="themeSeg" role="group" aria-label="Theme"></div>
     <span class="grow"></span>
     <button class="ghost" id="editTheme">Edit theme</button><button class="ghost" id="newTheme">New theme</button>
   </div>
   <div class="card"><div class="hd"><h3 id="themeTitle">Theme</h3><span class="sm dim" id="themeCov"></span></div>
     <div class="bd scroll"><table id="heatT"></table></div></div>
+  <div class="tiles2">
+    <div class="card" id="rotCard"></div>
+    <div class="card" id="checkCard"></div>
+  </div>
+  </div>
+  <div data-dv="sectors" hidden>
+    <div class="toolbar" style="margin-bottom:10px"><select id="secSel" aria-label="Sector" style="min-height:38px;width:auto"></select><span class="grow"></span><span class="stamp" data-stamp="review"></span><button id="reviewBtn">Review now</button></div>
+    <div class="card"><div class="hd"><h3>Rotation</h3><span class="sm dim" id="rrgNote"></span></div><div class="bd"><svg class="rrg" id="rrgSvg" role="img" aria-label="Themes by relative strength and momentum against the market"></svg>
+      <p class="cap"><b>Figure.</b> Each dot is a theme. Right of centre: stronger than its market (S&amp;P 500, the IDX blue chips or bitcoin) over the last ~50 sessions. Above centre: that lead is growing. Themes usually move clockwise: Improving → Leading → Weakening → Lagging. The line behind the selected theme is its path over the last four weeks.</p></div></div>
+    <div class="card"><div class="hd"><h3>Themes</h3><span class="sm dim" id="secTNote"></span></div><div class="bd scroll"><table id="secT"></table></div></div>
+    <div class="card" id="secDet"></div>
+    <div class="card"><div class="hd"><h3>Suggested changes</h3><span class="hda"><label class="tog" style="min-height:0;font-size:15px"><input type="checkbox" id="autoApply"> Apply automatically</label></span></div><div class="bd" id="sugBox"></div></div>
+    <p class="note">The review scores each name on 3-month strength against its theme, the last month, trend (50/200-day averages), heat and owner activity. A name is suggested for a theme only after two strong reviews in a row and only if it trades enough; an active name is dropped to the reserve list only after two weak reviews. The cloud run reviews about a third of the themes each morning and searches the news for new names in the leading ones. These are screens, not advice.</p>
+  </div>
+  <div data-dv="owners" hidden>
+    <div class="toolbar" style="margin-bottom:10px"><select id="ownSel" aria-label="Names" style="min-height:38px;width:auto"></select><span class="grow"></span><span class="stamp" data-stamp="owners"></span><button class="ghost" id="ownIdxBtn">Update IDX holders</button></div>
+    <div class="card"><div class="hd"><h3>Owner activity</h3><span class="sm dim" id="ownNote"></span></div><div class="bd"><div class="hm" id="ownMap"></div>
+      <p class="cap">Olive: insiders or big holders adding (open-market buys, buybacks, controllers raising their stake). Rust: selling outside pre-arranged plans. Grey: nothing reported. The number on each tile is the score.</p></div></div>
+    <div class="card"><div class="hd"><h3>Latest moves</h3></div><div class="bd scroll"><table id="ownT" class="stack"></table></div></div>
+    <p class="note">US: SEC Form 4 filings (due within 2 business days of a trade). Open-market purchases count most, especially when several insiders buy; sales count lightly and pre-planned 10b5-1 sales, option exercises, tax withholding and grants are ignored. Fund moves come from 13F filings, which lag up to 45 days. IDX: changes in Pluang’s shareholder list (directors and commissioners, holders of 5% or more, and treasury shares), which OJK requires within 5 business days. Owners can be wrong, and a buy says nothing about timing.</p>
+  </div>
+  <div data-dv="screen" hidden>
   <div class="card" id="scrCard" style="margin-top:14px"><div class="hd"><h3>Fundamentals screen</h3><span class="hda"><span class="stamp" data-stamp="corp"></span><button class="ghost" id="scrLoad">Load fundamentals</button></span></div>
     <div class="bd"><div class="toolbar2">
       <div><label for="scrSrc">Names</label><select id="scrSrc"></select></div>
@@ -368,9 +404,6 @@ svg.candle{width:100%;height:340px;display:block;touch-action:pan-y}@media(max-w
       <div><label for="scrSort">Sort by</label><select id="scrSort"><option value="heat">Heat</option><option value="pe">P/E, low first</option><option value="pb">P/B, low first</option><option value="divYield">Yield, high first</option><option value="roe">ROE, high first</option><option value="npm">Net margin, high first</option><option value="mcap">Market cap, big first</option><option value="upside">Analyst upside</option></select></div>
     </div><div class="scroll"><table id="scrT" class="stack"></table></div>
     <p class="cap">From Pluang’s fundamentals: trailing P/E and P/B, trailing 12-month dividend yield, return on equity and net margin. Analyst upside is the consensus target against today’s price (US only). Tap a name for its chart.</p></div></div>
-  <div class="tiles2">
-    <div class="card" id="rotCard"></div>
-    <div class="card" id="checkCard"></div>
   </div>
 </section>
 
@@ -500,6 +533,9 @@ dialog .acts{justify-content:flex-end}
     <div><label class="tog" style="min-height:0;margin-top:22px"><input type="checkbox" id="socT"> Threads</label></div>
   </div>
   <p class="note" id="socNote"></p>
+  <p class="glabel" style="margin-left:0">Insider filings (SEC)</p>
+  <div class="sgrid"><div class="full"><label for="secContact">Contact email for SEC requests</label><input id="secContact" type="email" autocomplete="off" placeholder="SEC asks automated readers to identify themselves"></div></div>
+  <p class="note">Used only in the User-Agent the cloud run sends to sec.gov. The cloud task needs <b>www.sec.gov</b> and <b>data.sec.gov</b> allowed in Claude’s network settings; without them it reads a public insider-trades site instead.</p>
   <div class="acts"><button type="button" class="ghost" id="resetBtn">Reset paper book</button><button type="button" id="saveFees">Save settings</button><button value="close" class="pri">Done</button></div>
 </form></dialog>
 <div id="toast" role="status"></div>
@@ -517,7 +553,7 @@ const TOOLS = {
   tech: { us: 'us_stocks_get_technicals', idx: 'indo_stocks_get_technicals', cx: 'crypto_get_technicals' },
   news: { us: 'us_stocks_get_news', idx: 'indo_stocks_get_news', cx: 'crypto_get_news' },
 };
-const TYPE_LABEL = { rebalance: 'Allocation + rebalance', trend: 'Trend following', meanrev: 'Mean reversion', dca: 'DCA schedule', model: 'ML model', theme: 'Theme rotation' };
+const TYPE_LABEL = { rebalance: 'Allocation + rebalance', trend: 'Trend following', meanrev: 'Mean reversion', dca: 'DCA schedule', model: 'ML model', theme: 'Theme rotation', sector: 'Sector rotation' };
 const MA_KEYS = ['SMA_5', 'SMA_10', 'SMA_20', 'SMA_50', 'SMA_100', 'SMA_200', 'EMA_5', 'EMA_10', 'EMA_20', 'EMA_50', 'EMA_100', 'EMA_200'];
 
 const st = { cfg: null, strats: [], books: { paper: null, live: null }, tickets: [], runs: [], snaps: [], fills: [], history: [], signals: null, hist: {}, bt: null, btPeriod: 12, btBusy: false, sigHist: null, sel: null, cmp: new Set(), showCmp: false, filter: 'all', sort: { k: 'bt', d: -1 }, dtab: 'overview', benchId: null, ovView: 'bt', trView: 'bt', sheet: false,
@@ -680,6 +716,7 @@ function paramsToForm(s) {
   if (s.type === 'trend') return { symbols: (p.symbols || []).join(', '), fast: p.fast || 'SMA_50', slow: p.slow || 'SMA_200' };
   if (s.type === 'meanrev') return { symbols: (p.symbols || []).join(', '), rsiKey: p.rsiKey || 'RSI_12', buyBelow: p.buyBelow ?? 30, sellAbove: p.sellAbove ?? 70, slicePct: p.slicePct ?? 50, stopLossPct: p.stopLossPct ?? 8, takeProfitPct: p.takeProfitPct ?? 12 };
   if (s.type === 'theme') return { theme: p.theme || (themes()[0] || {}).id, topK: p.topK ?? 3, keepTop: p.keepTop ?? 6, minHeat: p.minHeat ?? 0.25, every: p.every || 'weekly' };
+  if (s.type === 'sector') return { symbols: (p.symbols || []).join(', '), top: p.top ?? 3, keepTop: p.keepTop ?? 6, every: p.every || 'weekly', regime: p.regime ? 'on' : 'off', marketKey: p.marketKey || 'us:SPY' };
   if (s.type === 'model') return { model: p.model || 'gbm', keepTop: p.keepTop ?? 2 * (p.topK ?? 3), topK: p.topK ?? 3, minEdgePct: p.minEdgePct ?? 0.3, symbols: (p.symbols || []).join(', ') };
   return { every: p.every || 'weekly', weekday: p.weekday || 1, dom: p.dom || 1, legs: (p.legs || []).map((l) => `${l.key} ${l.amountIDR}`).join('\n') };
 }
@@ -707,6 +744,10 @@ function formToStrategy(s, d) {
     const th = themes().find((t) => t.id === d.theme); if (!th) errs.push('pick a theme');
     p.theme = d.theme; p.topK = Math.min(10, Math.max(1, Math.round(+d.topK || 3))); p.keepTop = Math.max(p.topK, Math.round(+d.keepTop || 2 * p.topK)); p.minHeat = isFinite(+d.minHeat) ? +d.minHeat : 0.25; p.every = d.every === 'daily' ? 'daily' : 'weekly';
     p.symbols = th ? th.keys.slice() : [];
+  } else if (s.type === 'sector') {
+    p.symbols = keys(d.symbols); p.symbols.filter((k) => !keyOk(k)).forEach((k) => errs.push(`bad symbol: ${k}`)); if (p.symbols.length < 3) errs.push('list at least 3 ETFs');
+    p.top = Math.min(8, Math.max(1, Math.round(+d.top || 3))); p.keepTop = Math.max(p.top, Math.round(+d.keepTop || 2 * p.top)); p.every = d.every === 'daily' ? 'daily' : 'weekly'; p.regime = d.regime === 'on';
+    p.marketKey = keyOk((keys(d.marketKey) || [])[0]) ? keys(d.marketKey)[0] : 'us:SPY'; p.requireLeading = true;
   } else if (s.type === 'model') {
     p.model = E.MODELS[d.model] ? d.model : 'gbm'; p.topK = Math.min(10, Math.max(1, Math.round(+d.topK || 3))); p.keepTop = Math.max(p.topK, Math.round(+d.keepTop || 2 * p.topK)); p.minEdgePct = +d.minEdgePct || 0;
     p.symbols = keys(d.symbols); p.symbols.filter((k) => !keyOk(k)).forEach((k) => errs.push(`bad symbol: ${k}`));
@@ -728,6 +769,11 @@ async function marketFor(strats, books) {
   for (const k of new Set([...need.prices, ...need.tech])) m[k] = { price: st.prices[k] && st.prices[k].price, prevClose: st.prices[k] && st.prices[k].prevClose, tech: st.tech[k] && !st.tech[k]._err ? st.tech[k] : null };
   if (st.signals) E.mergeSignals(m, st.signals);
   if (st.scan) E.mergeHeat(m, st.scan);
+  if (need.rot && need.rot.length) {
+    const sec = strats.filter((x) => x.type === 'sector' && x.enabled), mks = [...new Set(sec.map((x) => x.params.marketKey || 'us:SPY'))];
+    await loadHist([...new Set([...need.rot, ...mks])], isoAgo(200));
+    for (const mk of mks) { const r = E.rotationScores(need.rot, st.hist, mk); for (const [k, v] of Object.entries(r)) (m[k] = m[k] || {}).rot = v; }
+  }
   return m;
 }
 async function evaluate() {
@@ -1151,6 +1197,7 @@ function typeFields(s, d) {
   if (s.type === 'trend') return sel(i('fast'), 'Fast average', d.fast, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + sel(i('slow'), 'Slow average', d.slow, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'us:QQQ, idx:BMRI, cx:SOL');
   if (s.type === 'meanrev') return sel(i('rsiKey'), 'RSI', d.rsiKey, [['RSI_6', 'RSI 6'], ['RSI_12', 'RSI 12']]) + field(i('buyBelow'), 'Buy at or below', d.buyBelow) + field(i('sellAbove'), 'Sell at or above', d.sellAbove) + field(i('slicePct'), 'Slice per entry (%)', d.slicePct) + field(i('stopLossPct'), 'Stop-loss (%)', d.stopLossPct) + field(i('takeProfitPct'), 'Take-profit (%)', d.takeProfitPct) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'idx:BBCA, idx:BBRI');
   if (s.type === 'theme') return sel(i('theme'), 'Theme', d.theme, themes().map((t) => [t.id, `${t.name} (${t.keys.length})`])) + sel(i('every'), 'Re-rank', d.every, [['weekly', 'Weekly'], ['daily', 'Daily']]) + field(i('topK'), 'Hold the top', d.topK, 'number', 'min="1" max="10" step="1"') + field(i('keepTop'), 'Keep while in top', d.keepTop, 'number', 'min="1" max="30" step="1"') + field(i('minHeat'), 'Only buy at heat ≥', d.minHeat, 'number', 'step="0.05"');
+  if (s.type === 'sector') return field(i('top'), 'Hold the top', d.top, 'number', 'min="1" max="8" step="1"') + field(i('keepTop'), 'Keep while in top', d.keepTop, 'number', 'min="1" max="15" step="1"') + sel(i('every'), 'Re-rank', d.every, [['weekly', 'Weekly'], ['daily', 'Daily']]) + sel(i('regime'), 'Half size when the market is under its 200-day average', d.regime, [['off', 'Off'], ['on', 'On']]) + field(i('marketKey'), 'Market to beat', d.marketKey, 'text') + area(i('symbols'), 'Sector ETFs — comma or space separated', d.symbols, 'us:ITA, us:XLE, …');
   if (s.type === 'model') return sel(i('model'), 'Model', d.model, Object.entries(E.MODELS)) + field(i('topK'), 'Hold the top', d.topK, 'number', 'min="1" max="10" step="1"') + field(i('keepTop'), 'Keep while in top', d.keepTop, 'number', 'min="1" max="21" step="1"') + field(i('minEdgePct'), 'Only if forecast ≥ (%)', d.minEdgePct, 'number', 'step="0.1"') + area(i('symbols'), 'Candidates — comma separated', d.symbols, 'us:SPY, idx:BBCA, cx:BTC');
   return sel(i('every'), 'Every', d.every, [['daily', 'Day'], ['weekly', 'Week'], ['monthly', 'Month']]) + sel(i('weekday'), 'Weekly on', d.weekday, [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [7, 'Sunday']]) + field(i('dom'), 'Monthly on day', d.dom, 'number', 'min="1" max="28"') + area(i('legs'), 'Buys — one per line: key amountIDR', d.legs, 'us:SPY 300000\ncx:BTC 200000');
 }
@@ -1326,7 +1373,7 @@ function showTab() {
   if (st.tab === 'live') { renderKill(); renderRecon(); }
   if (st.tab === 'markets') { renderCalendar(); renderClocks(); renderHeatmap(); }
   if (st.tab === 'activity') { renderAlerts(); renderActView(); }
-  if (st.tab === 'discover') renderScreen();
+  if (st.tab === 'discover') renderDiscView();
 }
 addEventListener('hashchange', showTab);
 matchMedia('(min-width: 1000px)').addEventListener('change', () => { if (!narrow()) { st.sheet = false; renderDetail(); } });
@@ -1580,6 +1627,7 @@ async function loadCorp(keys, force) {
     } catch (e) { /* keep what we had */ }
   }), 4);
   st.corp = { at: nowIso, byKey: { ...cur, ...add } };
+  saveHolderSnaps(add);
   st.corpBusy = false; updateStamps(); schedule(renderCalendar); if (st.tab === 'discover') schedule(renderScreen); if (st.tab === 'markets') schedule(renderHeatmap);
   if (db && Object.keys(add).length) { try { await db.doc('corp/all').set(st.corp); } catch (e) { toast('Couldn’t save the calendar: ' + errMsg(e)); } }
   if (Object.keys(add).length && st.bt) { btCache.clear(); st.bt = null; runBacktest(); }
@@ -1710,7 +1758,8 @@ setInterval(async () => {
 }, 5 * 60e3);
 
 /* ---------- discover: themes ranked by heat ---------- */
-const themes = () => (st.cfg && st.cfg.themes) || E.THEMES;
+let themesMemo = { cfg: undefined, v: null };
+const themes = () => { const c = st.cfg || null; if (themesMemo.cfg !== c || !themesMemo.v) themesMemo = { cfg: c, v: E.mergeThemes(c && c.themes, c && c.themesRemoved) }; return themesMemo.v; };
 const BUZZ_CLS = { quiet: 'dim', normal: '', elevated: 'up', viral: 'up' };
 st.news = {}; st.scan = null; st.scanPrev = null; st.nlp = null; st.scanlog = []; st.scanBusy = false; st.theme = null; st.openRow = null; st.checks = {};
 const symOf = (k) => E.parseKey(k).sym, clsOf = (k) => E.parseKey(k).cls;
@@ -1727,7 +1776,10 @@ function newsCell(r) {
 }
 function renderDiscover() {
   const ts = themes(); if (!st.theme || !ts.some((t) => t.id === st.theme)) st.theme = ts[0] && ts[0].id;
-  $('themeSeg').innerHTML = ts.map((t) => `<button data-v="${esc(t.id)}" aria-pressed="${t.id === st.theme}">${esc(t.name)}</button>`).join('');
+  const cur = ts.find((t) => t.id === st.theme); st.sector = cur ? cur.sector : 'all';
+  const sopts = sectorsOf().map((x) => `<option value="${esc(x)}" ${x === st.sector ? 'selected' : ''}>${esc(x)} (${ts.filter((t) => t.sector === x).length})</option>`).join('');
+  if ($('sectorSel').innerHTML !== sopts) $('sectorSel').innerHTML = sopts;
+  $('themeSeg').innerHTML = ts.filter((t) => t.sector === st.sector).map((t) => `<button data-v="${esc(t.id)}" aria-pressed="${t.id === st.theme}">${esc(t.name)}</button>`).join('');
   const sc = st.scan;
   // heating up, across themes
   if (!sc) { $('hotList').innerHTML = `<p class="empty">${st.scanBusy ? 'Scanning…' : 'No scan yet. Press Scan now, or wait for the morning cloud run.'}</p>`; $('hotNote').textContent = ''; }
@@ -1810,7 +1862,7 @@ const isoAgo = (days) => new Date(Date.now() - days * 864e5).toISOString().slice
 async function scanNow() {
   if (st.scanBusy || !mcp) return;
   st.scanBusy = true; updateStamps(); renderDiscover();
-  const ts = themes(), keys = [...new Set(ts.flatMap((t) => t.keys))];
+  const ts = themes().filter((t) => t.sector === (st.sector || (curDisc() || {}).sector)), keys = [...new Set(ts.flatMap((t) => t.keys))];
   const msg = (m) => { st.scanMsg = m; $('hotNote').textContent = m; };
   try {
     msg(`Loading price history for ${keys.length} names…`);
@@ -1825,7 +1877,7 @@ async function scanNow() {
     const nlp = st.nlp && Date.now() - Date.parse(st.nlp.at || 0) < 36 * 3600e3 ? st.nlp : null;
     const old = st.scan && Date.now() - Date.parse(st.scan.generatedAt) > 12 * 3600e3;
     const prev = old ? st.scan : st.scanPrev;
-    const scan = E.scanThemes({ themes: ts, series: st.hist, news: st.news, nlp, prev, now: new Date().toISOString() });
+    const scan = E.mergeScans(st.scan, E.scanThemes({ themes: ts, series: st.hist, news: st.news, nlp, prev, now: new Date().toISOString() }));
     scan.source = 'page';
     if (db) {
       if (old) await db.doc('scan/prev').set(st.scan);
@@ -1833,7 +1885,7 @@ async function scanNow() {
       await db.doc('scanlog/' + jDate(scan.generatedAt)).set(E.scanLog(scan));
     }
     st.scan = scan; st.checks = {};
-    toast(`Scanned ${keys.length} names${nlp ? '' : ' · Indonesian news and web reads come from the morning cloud run'}`);
+    toast(`Scanned ${keys.length} names in ${st.sector}${nlp ? '' : ' · Indonesian news and web reads come from the morning cloud run'}`);
   } catch (e) { toast('Scan failed: ' + errMsg(e)); }
   finally { st.scanBusy = false; st.scanMsg = ''; updateStamps(); renderDiscover(); }
 }
@@ -1903,7 +1955,7 @@ function editTheme(id) {
   const ts = themes(), t = ts.find((x) => x.id === id);
   openListEditor({ title: t ? 'Edit theme' : 'New theme', name: t ? t.name : '', keys: t ? t.keys : [], cap: 30, min: 5, hint: 'Heat compares names within a theme, so it needs at least 5. Each name costs a little scan time.',
     onSave: async (name, keys) => {
-      const nt = { id: t ? t.id : slug(name), name, keys };
+      const nt = t ? { ...t, name, keys, pool: (t.pool || []).filter((k) => !keys.includes(k)) } : { id: slug(name), name, keys, sector: st.sector && st.sector !== 'all' ? st.sector : 'My themes' };
       if (!t && ts.some((x) => x.id === nt.id)) nt.id += '-' + Date.now().toString(36).slice(-3);
       const next = t ? ts.map((x) => (x.id === t.id ? nt : x)) : ts.concat([nt]);
       await db.doc('cfg/main').update({ themes: next });
@@ -1916,12 +1968,13 @@ function editTheme(id) {
     },
     onDelete: t && ts.length > 1 ? async () => {
       if (rotStratFor(t.id)) return toast('Delete or retarget its rotation strategy first');
-      if (await ask(`Delete the theme “${t.name}”?`, '<p>It stops being scanned. Past scans keep it in their log.</p>', 'Delete')) { await db.doc('cfg/main').update({ themes: ts.filter((x) => x.id !== t.id) }); logHist('mode', null, 'Deleted theme ' + t.name); }
+      if (await ask(`Delete the theme “${t.name}”?`, '<p>It stops being scanned. Past scans keep it in their log.</p>', 'Delete')) { await db.doc('cfg/main').update({ themes: ts.filter((x) => x.id !== t.id), themesRemoved: [...new Set([...((st.cfg && st.cfg.themesRemoved) || []), t.id])] }); logHist('mode', null, 'Deleted theme ' + t.name); }
     } : null });
 }
 
 /* events */
 $('scanBtn').addEventListener('click', scanNow);
+$('sectorSel').addEventListener('change', (e) => { const t = themes().find((x) => x.sector === e.target.value); if (t) { st.theme = t.id; st.openRow = null; renderDiscover(); } });
 $('themeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.theme = b.dataset.v; st.openRow = null; renderDiscover(); });
 $('editTheme').addEventListener('click', () => { if (!db) return toast('Database not connected'); editTheme(curDisc().id); });
 $('newTheme').addEventListener('click', () => { if (!db) return toast('Database not connected'); editTheme(null); });
@@ -1944,6 +1997,12 @@ $('newBasket').addEventListener('click', () => { if (!db) return toast('Database
 /* ---------- glossary: tap a header or title to see what it means ---------- */
 const BT = () => `Replays these rules over the past ${st.bt ? st.bt.months : st.btPeriod} months of real daily prices, with fees, as if the strategy had been running. A record of the past, not a forecast.`;
 const GL = [
+  [/^quadrant$|^rotation$/i, 'Rotation quadrant', 'Where a theme sits against its market. Leading: stronger and gaining. Weakening: stronger but slowing. Lagging: weaker and slowing. Improving: weaker but catching up. Themes tend to cycle Improving → Leading → Weakening → Lagging.'],
+  [/^verdict$/i, 'Verdict', 'Overweight: leading with broad participation. Explore: turning up from behind. Trim: still ahead but losing momentum. Avoid: behind and slowing. A screen, not advice.'],
+  [/^breadth$/i, 'Breadth', 'Share of the theme’s names trading above their 50-day average. A rise led by many names is sturdier than one led by a few. ▲/▼ shows the change over two weeks.'],
+  [/^owners$/i, 'Owners', 'Insider and big-holder activity. Above 0: insiders bought on the open market, a controller raised its stake or the company bought back shares. Below 0: selling outside pre-arranged plans.'],
+  [/^\dm vs market$/i, 'Against the market', 'The theme’s equal-weight return minus its market’s (S&P 500, IDX blue chips or bitcoin) over the same period.'],
+  [/^suggestion$/i, 'Suggestion', 'keep: stays. add: strong in two reviews running, trades enough. drop: weak in two reviews running; moves to the reserve list. watch: one review away from a change. reserve: kept on file.'],
   // strategies table + detail
   [/^strategy$/i, 'Strategy', 'A set of rules with its own pot of capital (a “sleeve”). Each run it looks at prices and decides what to buy or sell.'],
   [/^paper$/i, 'Paper', 'Return of this strategy’s paper sleeve since it was funded: real prices, simulated fills, no real money.'],
@@ -2075,6 +2134,7 @@ function describeStrategy(s) {
   if (s.type === 'trend') return `Splits ${cap} equally across ${list(p.symbols)}. Owns each one while its price is above the ${String(p.fast).replace('_', ' ')} and that is above the ${String(p.slow).replace('_', ' ')}, and sells when this breaks.`;
   if (s.type === 'meanrev') return `Splits ${cap} across ${list(p.symbols)}. Buys a ${p.slicePct}% slice when ${String(p.rsiKey).replace('_', ' ')} drops to ${p.buyBelow} or lower, adds more while it stays low (up to its equal share), and sells when it reaches ${p.sellAbove}, gains ${p.takeProfitPct}%, or loses ${p.stopLossPct}%.`;
   if (s.type === 'model') return `Ranks ${list(p.symbols)} by the ${E.MODELS[p.model] || p.model} forecast (adjusted for each asset’s volatility). Holds the top ${p.topK} equally from ${cap}, only when the forecast is at least ${p.minEdgePct}%, and keeps a holding while it stays in the top ${p.keepTop}.`;
+  if (s.type === 'sector') return `Ranks ${list(p.symbols)} by relative strength and momentum against ${sym(p.marketKey || 'us:SPY')}. ${p.every === 'daily' ? 'Every day' : 'Once a week'} it holds the top ${p.top} that are Leading or Improving, equally from ${cap}, keeps a holding while it stays in the top ${p.keepTop}, and sells one that turns Lagging${p.regime ? '; half size while the market is under its 200-day average' : ''}.`;
   if (s.type === 'theme') { const th = themes().find((t) => t.id === p.theme); return `Ranks the ${(th ? th.name : p.theme)} theme (${(p.symbols || []).length} names) by heat ${p.every === 'daily' ? 'every day' : 'once a week'} and holds the top ${p.topK} equally from ${cap}, buying only at heat ${p.minHeat} or more. Keeps a holding while it stays in the top ${p.keepTop}; between re-ranks it sells only if heat turns clearly negative.`; }
   if (s.type === 'dca') {
     const when = p.every === 'daily' ? 'every day' : p.every === 'weekly' ? `every ${['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][p.weekday || 1]}` : `on day ${p.dom || 1} of each month`;
@@ -2164,6 +2224,8 @@ function updateStamps() {
     let k, t;
     if (id === 'corp') { const at = st.corp && Date.parse(st.corp.at); [k, t] = st.corpBusy ? ['busy', 'loading…'] : at ? [Date.now() - at > 3 * 864e5 ? 'stale' : Date.now() - at > 864e5 ? 'aging' : 'fresh', ago(at)] : ['none', 'not loaded']; }
     else if (id === 'scan') { const at = st.scan && Date.parse(st.scan.generatedAt); [k, t] = st.scanBusy ? ['busy', 'scanning…'] : at ? [Date.now() - at > 26 * 3600e3 ? 'stale' : Date.now() - at > 12 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'scanned')] : ['none', 'not scanned']; }
+    else if (id === 'review') { const at = st.review && Date.parse(st.review.at); [k, t] = st.reviewBusy ? ['busy', 'reviewing…'] : at ? [Date.now() - at > 30 * 3600e3 ? 'stale' : Date.now() - at > 14 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'reviewed')] : ['none', 'not reviewed']; }
+    else if (id === 'owners') { const at = st.owners && Date.parse(st.owners.at); [k, t] = at ? [Date.now() - at > 3 * 864e5 ? 'stale' : Date.now() - at > 30 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'updated')] : ['none', 'no cloud data yet']; }
     else if (id === 'acct') [k, t] = st.acctBusy ? ['busy', 'loading…'] : st.acctAt ? [Date.now() - st.acctAt > 4 * 3600e3 ? 'stale' : Date.now() - st.acctAt > 3600e3 ? 'aging' : 'fresh', ago(st.acctAt)] : ['none', 'not loaded'];
     else if (id === 'all') [k, t] = stampFor([...new Set(universe().flatMap((b) => b.keys))], st.techBusy.has('all'));
     else { const b = universe().find((x) => x.id === id); if (!b) continue; [k, t] = stampFor(b.keys, st.techBusy.has(id) || st.techBusy.has('all')); }
@@ -2351,13 +2413,13 @@ function renderHeatmap() {
   if (src.held) for (const b of [st.books.paper, st.books.live]) if (b) for (const p of Object.values(b.positions || {})) if (p.qty > 0) heldVal[p.key] = (heldVal[p.key] || 0) + (E.positionValueIDR ? E.positionValueIDR(p, st.prices, f) : 0);
   const mcap = (k) => { const fu = fundOf(k); if (fu && fu.mcapUSD && f) return fu.mcapUSD * f; const pz = st.prices[k]; return pz && pz.mcapIDR ? pz.mcapIDR : null; };
   const byCap = !src.held && keys.every((k) => mcap(k));
-  const met = (k) => { if (st.hmMetric === 'heat') { const r = scanRow(k); return r ? r.heat : null; } if (st.hmMetric === 'd30') { const s = stats(k); if (s.d30 != null) return s.d30; const r = scanRow(k); return r && r.m1 != null ? r.m1 : null; } return stats(k).d1; };
+  const met = (k) => { if (st.hmMetric === 'owners') { const o = ownersAll()[k]; return o ? o.score : null; } if (st.hmMetric === 'heat') { const r = scanRow(k); return r ? r.heat : null; } if (st.hmMetric === 'd30') { const s = stats(k); if (s.d30 != null) return s.d30; const r = scanRow(k); return r && r.m1 != null ? r.m1 : null; } return stats(k).d1; };
   const items = keys.map((k) => ({ id: k, w: src.held ? heldVal[k] || 0 : byCap ? mcap(k) : 1, m: met(k) })).filter((x) => x.w > 0);
   const box = $('hmBox'), W = box.clientWidth || 800, H = box.clientHeight || 380;
   const rects = E.treemap(items, W, H), mOf = Object.fromEntries(items.map((x) => [x.id, x.m]));
-  const full = st.hmMetric === 'heat' ? 2 : st.hmMetric === 'd30' ? 0.2 : 0.04, lab = (m) => (st.hmMetric === 'heat' ? (m == null ? '—' : (m >= 0 ? '+' : '') + m.toFixed(2)) : pc(m));
+  const full = st.hmMetric === 'owners' ? 3 : st.hmMetric === 'heat' ? 2 : st.hmMetric === 'd30' ? 0.2 : 0.04, lab = (m) => (st.hmMetric === 'heat' || st.hmMetric === 'owners' ? (m == null ? '—' : (m >= 0 ? '+' : '') + m.toFixed(2)) : pc(m));
   box.innerHTML = rects.map((r) => { const m = mOf[r.id], small = r.w < 46 || r.h < 30; return `<div class="t" tabindex="0" role="button" data-sym="${esc(r.id)}" data-tip="${esc(symOf(r.id) + ' · ' + lab(m))}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;width:${r.w.toFixed(1)}px;height:${r.h.toFixed(1)}px;background:${divCol(m, full)}">${small ? '' : `<b>${esc(symOf(r.id))}</b><span class="mono">${esc(lab(m))}</span>`}</div>`; }).join('') || '<p class="empty" style="padding:14px">Nothing to show yet.</p>';
-  $('hmCap').textContent = `${src.held ? 'Sized by what you hold' : byCap ? 'Sized by market cap' : 'Equal size per name'}; coloured by ${st.hmMetric === 'heat' ? 'heat from the latest scan (theme names only)' : st.hmMetric === 'd30' ? 'the last month’s change' : 'today’s change'}, olive up and rust down, with the number on each tile. Tap a tile for its chart.`;
+  $('hmCap').textContent = `${src.held ? 'Sized by what you hold' : byCap ? 'Sized by market cap' : 'Equal size per name'}; coloured by ${st.hmMetric === 'owners' ? 'insider and big-holder activity (Discover › Owners)' : st.hmMetric === 'heat' ? 'heat from the latest scan (theme names only)' : st.hmMetric === 'd30' ? 'the last month’s change' : 'today’s change'}, olive up and rust down, with the number on each tile. Tap a tile for its chart.`;
 }
 $('hmBox').addEventListener('pointermove', (e) => { const t = e.target.closest('.t'); tipAt(e, t ? t.dataset.tip : null); });
 $('hmBox').addEventListener('pointerleave', () => tipAt(null, null));
@@ -2599,6 +2661,7 @@ const socCfg = () => { const s = (st.cfg && st.cfg.social) || {}; return { ...SO
 const SOC_PRICE = { x: 0.40, reddit: 3.40, threads: 1.80 }; // USD per 1,000 results, list prices Dec 2026
 function socCost(c) { const perName = Object.entries(c.sources).reduce((a, [k, v]) => a + (v.on ? (v.per * (SOC_PRICE[k] || 2)) / 1000 : 0), 0); return perName * c.names * 30; }
 function fillSocial() {
+  $('secContact').value = (st.cfg && st.cfg.secContact) || '';
   const c = socCfg(); $('socOn').checked = !!c.enabled; $('socN').value = c.names; $('socX').checked = c.sources.x.on; $('socR').checked = c.sources.reddit.on; $('socT').checked = c.sources.threads.on; $('socTok').value = '';
   socNote(c);
 }
@@ -2612,7 +2675,8 @@ $('setBtn').addEventListener('click', fillSocial);
 $('saveFees').addEventListener('click', async () => {
   if (!db) return;
   try {
-    await db.doc('cfg/main').update({ social: readSocial() });
+    const sc = $('secContact').value.trim().slice(0, 120); if (sc && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sc)) { toast('That contact doesn’t look like an email'); return; }
+    await db.doc('cfg/main').update({ social: readSocial(), secContact: sc || null });
     const tok = $('socTok').value.trim();
     if (tok) { if (!/^[A-Za-z0-9_\-]{20,120}$/.test(tok)) { toast('That doesn’t look like an Apify token'); return; } await db.doc('secrets/apify').set({ token: tok, at: new Date().toISOString() }); $('socTok').value = ''; }
   } catch (er) { toast('Couldn’t save social settings: ' + errMsg(er)); }
@@ -2624,6 +2688,207 @@ function wireDb2() {
   db.collection('journal').onSnapshot((s) => { st.journal = Object.fromEntries(s.docs.map((d) => { const x = d.data(); return [x.ref, x]; })); if (st.tab === 'activity' && st.actView === 'journal') schedule(renderJournal); }, err);
   db.collection('goals').onSnapshot((s) => { st.goals = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.id).localeCompare(String(b.id))); if (st.tab === 'activity' && st.actView === 'goals') schedule(renderGoals); }, err);
   db.doc('secrets/apify').onSnapshot((s) => { st.apifySaved = !!(s.exists && s.data() && s.data().token); if ($('setDlg').open) socNote(readSocial()); }, err);
+}
+
+/* ---------- sectors: theme review ---------- */
+st.review = null; st.reviewPrev = null; st.found = null; st.owners = null; st.ownsnap = {}; st.discView = 'heat'; st.secSector = 'all'; st.secTheme = null; st.reviewBusy = false;
+const sectorsOf = () => [...new Set(themes().map((t) => t.sector || 'My themes'))];
+const QUAD_ORDER = { Leading: 0, Improving: 1, Weakening: 2, Lagging: 3 };
+const qchip = (q) => (q ? `<span class="qchip q-${esc(q)}">${esc(q)}</span>` : '<span class="dim">—</span>');
+function renderDiscView() {
+  for (const b of $('discSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.discView));
+  for (const d of document.querySelectorAll('[data-dv]')) d.hidden = d.dataset.dv !== st.discView;
+  if (st.discView === 'sectors') renderSectors();
+  if (st.discView === 'owners') renderOwners();
+  if (st.discView === 'screen') renderScreen();
+}
+$('discSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.discView = b.dataset.v; renderDiscView(); });
+function sectorOptions(cur, extra) {
+  return [['all', 'All sectors'], ...(extra || []), ...sectorsOf().map((x) => [x, x])].map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
+}
+function renderSectors() {
+  const opts = sectorOptions(st.secSector); if ($('secSel').innerHTML !== opts) $('secSel').innerHTML = opts;
+  $('autoApply').checked = !!(st.cfg && st.cfg.review && st.cfg.review.autoApply);
+  const rv = st.review, ts = themes().filter((t) => st.secSector === 'all' || t.sector === st.secSector), ids = new Set(ts.map((t) => t.id));
+  if (!rv || !rv.themes) {
+    $('rrgSvg').innerHTML = `<text x="12" y="30" fill="var(--dim)" font-size="15" font-style="italic">${st.reviewBusy ? 'Reviewing…' : 'No review yet. Pick a sector and press Review now, or wait for the morning cloud run.'}</text>`;
+    $('secT').innerHTML = ''; $('secDet').innerHTML = ''; $('sugBox').innerHTML = ''; $('rrgNote').textContent = ''; $('secTNote').textContent = ''; return;
+  }
+  const rows = Object.values(rv.themes).filter((t) => ids.has(t.id));
+  const live = rows.filter((t) => !t.skipped).sort((a, b) => (b.score ?? -9) - (a.score ?? -9)), skipped = rows.filter((t) => t.skipped);
+  $('rrgNote').textContent = `${live.length} themes${skipped.length ? ` · ${skipped.length} not reviewed yet` : ''} · ${rv.source === 'page' ? 'reviewed here' : 'cloud review'}`;
+  drawRRG(rows.filter((t) => !t.skipped && t.ratio != null && t.mom != null));
+  $('secTNote').textContent = rv.order ? `ranked by score · ${rv.suggestions.length} suggestions` : '';
+  const ago2 = (at) => (at ? ago(Date.parse(at)).replace('loaded ', '') : '—');
+  $('secT').innerHTML = `<thead><tr><th>Theme</th><th>Sector</th><th>Quadrant</th><th>Verdict</th><th>1M vs market</th><th>3M vs market</th><th>Breadth</th><th>Heat</th><th>Owners</th><th>Score</th><th>Reviewed</th></tr></thead><tbody>${live.map((t) => `<tr data-tid="${esc(t.id)}" class="${t.id === st.secTheme ? 'on' : ''}"><td class="c-nm"><b>${esc(t.name)}</b>${t.changed ? ` <span class="sm dim">${esc(t.changed)}</span>` : ''}<span class="psub">${esc(t.verdict || '')} · 3M vs market ${pc(t.rel3)} · breadth ${t.b50 != null ? Math.round(t.b50 * 100) + '%' : '—'}</span></td><td class="sm c-sec">${esc(t.sector)}</td><td class="c-q">${qchip(t.quad)}</td><td class="c-v">${esc(t.verdict || '—')}</td>
+    <td class="mono c-r1 ${cls(t.rel1)}">${pc(t.rel1)}</td><td class="mono c-r3 ${cls(t.rel3)}">${pc(t.rel3)}</td><td class="mono c-b">${t.b50 != null ? Math.round(t.b50 * 100) + '%' : '—'}${t.dB50 != null && Math.abs(t.dB50) >= 0.05 ? ` <span class="${t.dB50 > 0 ? 'up' : 'dn'}">${t.dB50 > 0 ? '▲' : '▼'}</span>` : ''}</td><td class="mono c-h">${fmtN(t.heat, 2)}</td><td class="mono c-o ${cls(t.owners)}">${fmtN(t.owners, 1)}</td><td class="mono c-s"><b>${fmtN(t.score, 2)}</b></td><td class="sm dim c-at">${esc(ago2(t.at))}</td></tr>`).join('')}${skipped.map((t) => `<tr class="miss"><td class="c-nm"><b>${esc(t.name)}</b><span class="psub">${esc(t.skipped)}</span></td><td class="sm c-sec">${esc(t.sector)}</td><td colspan="9" class="sm dim c-skip">${esc(t.skipped)}</td></tr>`).join('')}</tbody>`;
+  if (!st.secTheme || !rows.some((t) => t.id === st.secTheme)) st.secTheme = live[0] && live[0].id;
+  renderSecDet(); renderSug();
+}
+function drawRRG(rows) {
+  const svg = $('rrgSvg'), w = svg.clientWidth || 800, h = svg.clientHeight || 420; svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  if (!rows.length) { svg.innerHTML = '<text x="12" y="30" fill="var(--dim)" font-size="15" font-style="italic">No reviewed themes in this sector yet.</text>'; return; }
+  const xs = rows.map((t) => t.ratio), ys = rows.map((t) => t.mom);
+  const rx = Math.max(1.5, ...xs.map((x) => Math.abs(x - 100))) * 1.25, ry = Math.max(1.5, ...ys.map((y) => Math.abs(y - 100))) * 1.25;
+  const pad = 30, X = (x) => pad + ((x - 100 + rx) / (2 * rx)) * (w - 2 * pad), Y = (y) => pad / 2 + (1 - (y - 100 + ry) / (2 * ry)) * (h - pad * 1.5);
+  const cx = X(100), cy = Y(100), col = { Leading: 'var(--up)', Improving: 'var(--acc)', Weakening: 'var(--warn)', Lagging: 'var(--dn)' };
+  let g = `<defs><clipPath id="rrgClip"><rect x="0" y="0" width="${w}" height="${h}"/></clipPath></defs><rect x="${cx}" y="0" width="${w - cx}" height="${cy}" fill="var(--up)" opacity=".06"/><rect x="0" y="0" width="${cx}" height="${cy}" fill="var(--acc)" opacity=".06"/><rect x="0" y="${cy}" width="${cx}" height="${h - cy}" fill="var(--dn)" opacity=".06"/><rect x="${cx}" y="${cy}" width="${w - cx}" height="${h - cy}" fill="var(--warn)" opacity=".06"/>
+    <line x1="${cx}" x2="${cx}" y1="0" y2="${h}" stroke="var(--sep)"/><line x1="0" x2="${w}" y1="${cy}" y2="${cy}" stroke="var(--sep)"/>
+    <text x="${w - 8}" y="18" text-anchor="end" fill="var(--up)" font-size="13" font-style="italic">Leading</text><text x="8" y="18" fill="var(--acc)" font-size="13" font-style="italic">Improving</text>
+    <text x="8" y="${h - 8}" fill="var(--dn)" font-size="13" font-style="italic">Lagging</text><text x="${w - 8}" y="${h - 8}" text-anchor="end" fill="var(--warn)" font-size="13" font-style="italic">Weakening</text>
+    <text x="${w / 2}" y="${h - 8}" text-anchor="middle" fill="var(--dim)" font-size="11">relative strength →</text><text x="12" y="${h / 2}" fill="var(--dim)" font-size="11" transform="rotate(-90 12 ${h / 2})" text-anchor="middle">momentum →</text>`;
+  const dotBoxes = rows.map((t) => { const x = X(t.ratio), y = Y(t.mom); return [x - 8, y - 8, x + 8, y + 8]; });
+  const maxLab = w < 600 ? 5 : 12, cand = rows.slice().sort((a, b) => (b.id === st.secTheme) - (a.id === st.secTheme) || Math.abs(b.score || 0) - Math.abs(a.score || 0)), boxes = [], labelled = new Map();
+  for (const t of cand) {
+    if (labelled.size >= maxLab) break;
+    const x = X(t.ratio), y = Y(t.mom), txt = t.name.length > 24 ? t.name.slice(0, 22) + '…' : t.name, tw = txt.length * 6.4;
+    const left = x + 10 + tw > w - 4, bx = left ? x - 10 - tw : x + 10, box = [bx, y - 11, bx + tw, y + 5];
+    const hit = (b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1];
+    if (boxes.some(hit) || dotBoxes.some(hit)) continue;
+    boxes.push(box); labelled.set(t.id, { txt, x: left ? x - 10 : x + 10, anchor: left ? 'end' : 'start', y: y + 4 });
+  }
+  g += '<g clip-path="url(#rrgClip)">';
+  for (const t of rows) {
+    const c = col[t.quad] || 'var(--dim)', sel = t.id === st.secTheme;
+    if (sel && (t.tail || []).length > 1) g += `<polyline points="${t.tail.slice(-5).map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')} ${X(t.ratio).toFixed(1)},${Y(t.mom).toFixed(1)}" fill="none" stroke="${c}" stroke-width="${sel ? 2 : 1.2}" opacity="${sel ? 0.9 : 0.35}"/>`;
+  }
+  for (const t of rows) {
+    const c = col[t.quad] || 'var(--dim)', sel = t.id === st.secTheme, x = X(t.ratio), y = Y(t.mom);
+    g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sel ? 8 : 6}" fill="${c}" stroke="var(--grp)" stroke-width="2" data-tid="${esc(t.id)}" style="cursor:pointer" data-tip="${esc(`${t.name}\n${t.quad} · ${t.verdict}\nrelative strength ${t.ratio.toFixed(1)} · momentum ${t.mom.toFixed(1)}\n${t.why || ''}`)}"/>`;
+    const L = labelled.get(t.id); if (L) g += `<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" text-anchor="${L.anchor}" fill="var(--ink)" font-size="12" ${sel ? 'font-weight="600"' : ''} pointer-events="none">${esc(L.txt)}</text>`;
+  }
+  g += '</g>';
+  // a larger hit target over each dot
+  for (const t of rows) g += `<circle cx="${X(t.ratio).toFixed(1)}" cy="${Y(t.mom).toFixed(1)}" r="16" fill="transparent" data-tid="${esc(t.id)}" style="cursor:pointer" data-tip="${esc(`${t.name}\n${t.quad} · ${t.verdict}\nrelative strength ${t.ratio.toFixed(1)} · momentum ${t.mom.toFixed(1)}\n${t.why || ''}`)}"/>`;
+  svg.innerHTML = g;
+  $('rrgNote').textContent += labelled.size < rows.length ? ` · hover or tap a dot for its name` : '';
+}
+$('rrgSvg').addEventListener('pointermove', (e) => tipAt(e, e.target.dataset && e.target.dataset.tip));
+$('rrgSvg').addEventListener('pointerleave', () => tipAt(null, null));
+$('rrgSvg').addEventListener('click', (e) => { const id = e.target.dataset && e.target.dataset.tid; if (id) { st.secTheme = id; renderSectors(); } });
+$('secT').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-tid]'); if (!tr) return; st.secTheme = tr.dataset.tid; renderSectors(); $('secDet').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+$('secSel').addEventListener('change', (e) => { st.secSector = e.target.value; st.secTheme = null; renderSectors(); });
+const ACT_LABEL = { keep: 'keep', add: 'add', drop: 'drop', watch: 'watch', hold: 'reserve' };
+function renderSecDet() {
+  const t = st.review && st.review.themes[st.secTheme]; if (!t || t.skipped) { $('secDet').innerHTML = ''; return; }
+  const pend = (st.review.suggestions || []).filter((x) => x.theme === t.id);
+  $('secDet').innerHTML = `<div class="hd"><h3>${esc(t.name)}</h3><span class="hda">${qchip(t.quad)}<b style="margin-left:8px">${esc(t.verdict)}</b></span></div><div class="bd">
+    <p class="sm" style="margin:0 0 8px">${esc(t.why || '')}. Theme return: 1M ${pc(t.r1)}, 3M ${pc(t.r3)}, 6M ${pc(t.r6)}${t.bench ? ` · benchmark ${esc(symOf(t.bench))}` : ''}.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>List</th><th>Suggestion</th><th>Score</th><th>3M vs theme</th><th>Trend</th><th>Owners</th><th>Why</th></tr></thead><tbody>${t.names.map((x) => `<tr><td><button class="ghost" data-sym="${esc(x.key)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(x.key))}</b></button> <span class="sm dim">${esc(clsOf(x.key))}</span></td>
+      <td class="sm">${esc({ active: 'active', pool: 'reserve', found: 'found in news' }[x.status])}</td><td><span class="qchip act-${esc(x.action)}">${esc(ACT_LABEL[x.action] || x.action)}</span>${(x.action === 'add' || x.action === 'drop') && pend.some((p) => p.key === x.key) ? ` <button class="ghost" data-apply="${esc(t.id)}|${esc(x.key)}|${esc(x.action)}" style="min-height:30px;padding:2px 10px">Apply</button>` : ''}</td>
+      <td class="mono">${fmtN(x.score, 2)}</td><td class="mono ${cls(x.rel3)}">${pc(x.rel3)}</td><td>${x.trend == null ? '—' : x.trend >= 0.5 ? '<span class="up">▲ up</span>' : x.trend <= -0.5 ? '<span class="dn">▼ down</span>' : '<span class="dim">mixed</span>'}</td><td class="mono ${cls(x.owners)}">${fmtN(x.owners, 1)}</td><td class="sm">${esc(x.why || '')}${x.src && /^https:\/\//.test(x.src) ? ` · <a href="${esc(x.src)}" target="_blank" rel="noopener noreferrer">source</a>` : ''}</td></tr>`).join('')}</tbody></table></div>
+    ${pend.length ? `<div class="acts" style="justify-content:flex-start"><button data-applyall="${esc(t.id)}">Apply ${pend.length} change${pend.length > 1 ? 's' : ''} to this theme</button></div>` : ''}</div>`;
+}
+function renderSug() {
+  const rv = st.review, ids = new Set(themes().filter((t) => st.secSector === 'all' || t.sector === st.secSector).map((t) => t.id));
+  const list = (rv.suggestions || []).filter((x) => ids.has(x.theme)), name = (id) => (rv.themes[id] || {}).name || id;
+  const moves = (rv.moves || []).filter((m) => ids.has(m.from) || ids.has(m.to));
+  $('sugBox').innerHTML = (list.length ? `<ul class="sugl">${list.map((x) => `<li><span><span class="qchip act-${esc(x.action)}">${esc(x.action)}</span> <button class="ghost" data-sym="${esc(x.key)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(x.key))}</b></button> ${x.action === 'add' ? 'to' : 'from'} ${esc(name(x.theme))}<br><span class="sm dim">${esc(x.why)}</span></span><button class="ghost" data-apply="${esc(x.theme)}|${esc(x.key)}|${esc(x.action)}">Apply</button></li>`).join('')}</ul>
+    <div class="acts" style="justify-content:flex-start"><button data-applyall="*">Apply all ${list.length}</button></div>` : '<p class="empty">No changes suggested. Names need two strong (or weak) reviews in a row before a change is suggested.</p>')
+    + (moves.length ? `<p class="glabel" style="margin:14px 0 6px">Where attention could move</p><ul class="sugl">${moves.map((m) => `<li><span><b>${esc(name(m.from))}</b> → <b>${esc(name(m.to))}</b><br><span class="sm dim">${esc(m.why)}</span></span><span></span></li>`).join('')}</ul><p class="cap">Theme rotation strategies keep their own capital; to act on a move, change those strategies’ capital or try the Sector rotation strategy.</p>` : '');
+}
+async function applySug(list) {
+  if (!db || !list.length) return;
+  const before = themes(), next = E.applySuggestions(before, list), changed = new Set(list.map((x) => x.theme));
+  try {
+    await db.doc('cfg/main').update({ themes: next });
+    for (const s of st.strats.filter((x) => x.type === 'theme' && changed.has(x.params.theme))) {
+      const th = next.find((t) => t.id === s.params.theme); if (!th) continue;
+      const ns = { ...s, params: { ...s.params, symbols: th.keys.slice() }, version: (s.version || 1) + 1, updatedAt: new Date().toISOString() }; ns.versionAt = ns.updatedAt;
+      await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, `theme ${th.name} now has ${th.keys.length} names`);
+    }
+    const done = new Set(list.map((x) => `${x.theme}|${x.key}|${x.action}`)), rv = JSON.parse(JSON.stringify(st.review));
+    rv.suggestions = rv.suggestions.filter((x) => !done.has(`${x.theme}|${x.key}|${x.action}`));
+    for (const x of list) { const t = rv.themes[x.theme]; const n = t && t.names.find((y) => y.key === x.key); if (n) { n.status = x.action === 'add' ? 'active' : 'pool'; n.action = x.action === 'add' ? 'keep' : 'hold'; } }
+    st.review = rv; await db.doc('review/latest').set(rv);
+    logHist('mode', null, `Applied ${list.length} theme change${list.length > 1 ? 's' : ''}: ${list.map((x) => `${x.action} ${symOf(x.key)}`).join(', ')}`);
+    toast(`Applied ${list.length} change${list.length > 1 ? 's' : ''}`); renderSectors();
+  } catch (e) { toast('Couldn’t apply: ' + errMsg(e)); }
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-apply]'); if (a) { const [theme, key, action] = a.dataset.apply.split('|'); applySug([{ theme, key, action }]); return; }
+  const all = e.target.closest('[data-applyall]'); if (all) { const id = all.dataset.applyall, ids = new Set(themes().filter((t) => st.secSector === 'all' || t.sector === st.secSector).map((t) => t.id)); applySug((st.review.suggestions || []).filter((x) => (id === '*' ? ids.has(x.theme) : x.theme === id))); }
+});
+$('autoApply').addEventListener('change', async (e) => { if (!db) return; try { await db.doc('cfg/main').update({ review: { ...((st.cfg && st.cfg.review) || {}), autoApply: e.target.checked } }); toast(e.target.checked ? 'The cloud run will apply suggestions itself' : 'Suggestions wait for you'); } catch (er) { toast('Couldn’t save: ' + errMsg(er)); } });
+async function reviewNow() {
+  if (st.reviewBusy || !mcp) return;
+  if (st.secSector === 'all') { toast('Pick a sector to review here; the cloud run reviews all of them over a few mornings'); return; }
+  const ts = themes().filter((t) => t.sector === st.secSector);
+  const found = (st.found && st.found.byTheme) || {}, keys = [...new Set(ts.flatMap((t) => [...t.keys, ...(t.pool || []), ...(found[t.id] || []).map((x) => x.key), ...(t.bench ? [t.bench] : [])]))];
+  const mk = [E.MARKET_REF.us, E.MARKET_REF.cx, ...E.MARKET_REF.idx];
+  st.reviewBusy = true; updateStamps(); renderSectors();
+  try {
+    toast(`Loading price history for ${keys.length} names…`);
+    await loadHist([...new Set([...keys, ...mk])], isoAgo(420));
+    const rv = E.reviewThemes({ themes: ts, series: st.hist, scan: st.scan, owners: { byKey: ownersAll() }, prev: st.review, found, rotKeys: ts.map((t) => t.bench).filter(Boolean), now: new Date().toISOString() });
+    const merged = E.mergeReviews(st.review, rv); merged.source = 'page';
+    let applied = 0;
+    if (st.cfg && st.cfg.review && st.cfg.review.autoApply && merged.suggestions.length) { st.review = merged; applied = merged.suggestions.length; await applySug(merged.suggestions.slice()); }
+    else if (db) { if (st.review) await db.doc('review/prev').set(st.review); await db.doc('review/latest').set(merged); st.review = merged; }
+    toast(`Reviewed ${ts.length} themes in ${st.secSector}${applied ? ` · applied ${applied} changes` : ''}`);
+  } catch (e) { toast('Review failed: ' + errMsg(e)); }
+  finally { st.reviewBusy = false; updateStamps(); renderSectors(); }
+}
+$('reviewBtn').addEventListener('click', reviewNow);
+
+/* ---------- owners ---------- */
+function ownersAll() {
+  const out = { ...((st.owners && st.owners.byKey) || {}) };
+  for (const [k, sn] of Object.entries(st.ownsnap)) if (sn && sn.length >= 2) { const sc = E.ownerScoreIDX(sn[0], sn[sn.length - 1]); if (sc && (!out[k] || (out[k].to || '') <= sc.to)) out[k] = { ...sc, at: sc.to }; }
+  return out;
+}
+const usd = (v) => (v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'k' : '$' + Math.round(v));
+function ownerText(o) {
+  if (!o) return '';
+  const parts = [];
+  if (o.src === 'SEC Form 4' || o.buys != null) {
+    if (o.buys) parts.push(`${o.buyers} insider${o.buyers > 1 ? 's' : ''} bought ${usd(o.buyUSD)}${o.top && o.top[0] && o.top[0].side === 'buy' ? ` (${o.top[0].role}${o.top[0].who ? ' ' + o.top[0].who.split(' ').slice(0, 2).join(' ') : ''})` : ''}`);
+    if (o.sells) parts.push(`${o.sells} sale${o.sells > 1 ? 's' : ''} outside plans ${usd(o.sellUSD)}`);
+    if (o.planSells) parts.push(`${o.planSells} planned sale${o.planSells > 1 ? 's' : ''} ignored`);
+    if (!parts.length) parts.push('no open-market trades in 90 days');
+  }
+  if (o.changes) for (const c of o.changes.slice(0, 3)) parts.push(c.kind === 'buyback' ? `treasury shares ${c.d > 0 ? '+' : ''}${c.d.toFixed(2)} pp (buyback)` : c.from == null ? `${c.who} new at ${c.to}%` : c.to == null ? `${c.who} left (was ${c.from}%)` : `${c.who} ${c.from}% → ${c.to}%`);
+  if (o.funds) parts.push(`13F ${o.funds.quarter || ''}: ${(o.funds.buys || 0) + (o.funds.adds || 0)} funds added, ${(o.funds.reduces || 0) + (o.funds.sells || 0)} cut`);
+  return parts.join(' · ');
+}
+function ownScope() {
+  const v = st.ownSel || 'all';
+  if (v === 'held') return [...heldKeySet()];
+  return [...new Set(themes().filter((t) => v === 'all' || t.sector === v).flatMap((t) => t.keys))];
+}
+function renderOwners() {
+  const opts = sectorOptions(st.ownSel || 'all', heldKeySet().size ? [['held', 'Your holdings']] : []); if ($('ownSel').innerHTML !== opts) $('ownSel').innerHTML = opts;
+  const all = ownersAll(), keys = ownScope().filter((k) => !k.startsWith('cx:')), have = keys.filter((k) => all[k]);
+  $('ownNote').textContent = `${have.length} of ${keys.length} names have owner data`;
+  const box = $('ownMap'), W = box.clientWidth || 800, H = box.clientHeight || 380;
+  const rects = E.treemap(keys.map((k) => ({ id: k, w: 1 })), W, H);
+  box.innerHTML = rects.map((r) => { const o = all[r.id], m = o ? o.score : null, small = r.w < 46 || r.h < 30; return `<div class="t" tabindex="0" role="button" data-sym="${esc(r.id)}" data-tip="${esc(symOf(r.id) + (o ? ` · ${fmtN(m, 1)}\n${ownerText(o)}` : ' · no data'))}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;width:${r.w.toFixed(1)}px;height:${r.h.toFixed(1)}px;background:${o && m ? divCol(m, 3) : 'var(--grp2)'}">${small ? '' : `<b>${esc(symOf(r.id))}</b><span class="mono">${o ? (m > 0 ? '+' : '') + fmtN(m, 1) : '·'}</span>`}</div>`; }).join('') || '<p class="empty" style="padding:14px">No names.</p>';
+  const rows = have.map((k) => ({ k, o: all[k] })).filter((x) => x.o.score).sort((a, b) => Math.abs(b.o.score) - Math.abs(a.o.score)).slice(0, 40);
+  $('ownT').innerHTML = rows.length ? `<thead><tr><th>Name</th><th>Source</th><th>Score</th><th>What happened</th><th>As of</th></tr></thead><tbody>${rows.map(({ k, o }) => `<tr><td><button class="ghost" data-sym="${esc(k)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(k))}</b></button> <span class="sm dim">${esc(clsOf(k))}</span></td><td class="sm">${esc(o.src || '')}${o.funds ? ' + 13F' : ''}</td><td class="mono ${cls(o.score)}"><b>${o.score > 0 ? '+' : ''}${fmtN(o.score, 1)}</b></td><td class="sm">${esc(ownerText(o))}</td><td class="sm dim">${esc(o.to || (o.at || '').slice(0, 10))}</td></tr>`).join('')}</tbody>`
+    : `<tbody><tr><td class="empty">${keys.some((k) => k.startsWith('idx:')) ? 'No moves yet. IDX holder changes appear once two shareholder snapshots differ (press Update IDX holders now and again in a week or two). ' : ''}US insider trades come from the morning cloud run.</td></tr></tbody>`;
+}
+$('ownMap').addEventListener('pointermove', (e) => { const t = e.target.closest('.t'); tipAt(e, t ? t.dataset.tip : null); });
+$('ownMap').addEventListener('pointerleave', () => tipAt(null, null));
+$('ownSel').addEventListener('change', (e) => { st.ownSel = e.target.value; renderOwners(); });
+$('ownIdxBtn').addEventListener('click', async () => { const ks = ownScope().filter((k) => k.startsWith('idx:')).slice(0, 40); if (!ks.length) return toast('No IDX names in this selection'); toast(`Reading shareholder lists for ${ks.length} IDX names…`); await loadCorp(ks, true); renderOwners(); });
+async function saveHolderSnaps(add) {
+  const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  for (const [k, c] of Object.entries(add)) {
+    if (!k.startsWith('idx:') || !c.fund || !c.fund.holders || !c.fund.holders.length) continue;
+    const before = st.ownsnap[k] || [], after = E.pushHolderSnap(before, c.fund.holders, day);
+    if (after.length === before.length) continue;
+    st.ownsnap[k] = after;
+    if (db) try { await db.doc('ownsnap/' + k.replace(':', '-')).set({ key: k, snaps: after }); } catch (e) { /* best effort */ }
+  }
+}
+
+/* ---------- extra db wiring (sectors, owners) ---------- */
+function wireDb3() {
+  const err = () => {}, sec = () => { updateStamps(); if (st.tab === 'discover' && (st.discView === 'sectors' || st.discView === 'owners')) schedule(renderDiscView); if (st.tab === 'markets') schedule(renderHeatmap); };
+  db.doc('review/latest').onSnapshot((s) => { if (!st.reviewBusy) st.review = s.exists ? s.data() : null; sec(); }, err);
+  db.doc('review/found').onSnapshot((s) => { st.found = s.exists ? s.data() : null; }, err);
+  db.doc('owners/latest').onSnapshot((s) => { st.owners = s.exists ? s.data() : null; sec(); }, err);
+  db.collection('ownsnap').onSnapshot((s) => { const m = {}; s.docs.forEach((d) => { const x = d.data(); if (x && x.key) m[x.key] = x.snaps || []; }); st.ownsnap = m; sec(); }, err);
 }
 
 /* ---------- boot ---------- */
@@ -2647,7 +2912,7 @@ window.claude?.hot?.ready?.((d) => { if (d && d.drafts) { drafts = d.drafts; sch
   const c = window.claude;
   if (!c || !c.use) { setCon(false, 'Open this page in Claude to connect'); return; }
   [db, mcp] = await Promise.all([c.use('db'), c.use('mcp')]);
-  if (db) { wireDb(); wireDb2(); } else setCon(false, 'Saved data unavailable');
+  if (db) { wireDb(); wireDb2(); wireDb3(); } else setCon(false, 'Saved data unavailable');
   boot();
 })();
 }

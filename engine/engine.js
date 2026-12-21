@@ -19,7 +19,7 @@
   const CCY = { us: 'USD', idx: 'IDR', cx: 'IDR' };
   const ORDER_TYPE = { us: 'MARKET', idx: 'LIMIT', cx: 'MARKET' };
   const DEFAULT_FEES = { us: 15, idxBuy: 15, idxSell: 25, cx: 20 }; // basis points, paper assumptions
-  const TYPES = ['rebalance', 'trend', 'meanrev', 'dca', 'model', 'theme'];
+  const TYPES = ['rebalance', 'trend', 'meanrev', 'dca', 'model', 'theme', 'sector'];
   const MODELS = { ridge: 'Ridge regression', gbm: 'Gradient-boosted trees' };
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -53,6 +53,7 @@
     const p = s.params || {};
     if (s.type === 'rebalance') return Object.keys(p.targets || {});
     if (s.type === 'trend' || s.type === 'meanrev' || s.type === 'model' || s.type === 'theme') return (p.symbols || []).slice();
+    if (s.type === 'sector') return [...new Set([...(p.symbols || []), ...(p.regime !== false ? [p.marketKey || 'us:SPY'] : [])])];
     if (s.type === 'dca') return (p.legs || []).map((l) => l.key);
     return [];
   }
@@ -61,19 +62,20 @@
   }
   /** Which keys need a price, and which need technicals (DAILY). Pass every book you will value. */
   function requiredData(strategies, books) {
-    const prices = new Set(), tech = new Set(), ml = new Set(), models = new Set(), heat = new Set();
+    const prices = new Set(), tech = new Set(), ml = new Set(), models = new Set(), heat = new Set(), rot = new Set();
     for (const s of strategies || []) {
       if (!s.enabled) continue;
       strategyKeys(s).forEach((k) => prices.add(k));
       if (s.type === 'trend' || s.type === 'meanrev') (s.params.symbols || []).forEach((k) => tech.add(k));
       if (s.type === 'model') { (s.params.symbols || []).forEach((k) => ml.add(k)); models.add(s.params.model || 'gbm'); }
       if (s.type === 'theme' && s.params.theme) heat.add(s.params.theme);
+      if (s.type === 'sector') { (s.params.symbols || []).forEach((k) => rot.add(k)); if (s.params.regime !== false) tech.add(s.params.marketKey || 'us:SPY'); }
     }
     const corp = new Set([...prices].filter((k) => !k.startsWith('cx:')));
     for (const b of books || []) heldKeys(b).forEach((k) => prices.add(k));
     const group = (set) => { const g = { us: [], idx: [], cx: [] }; set.forEach((k) => { const { cls, sym } = parseKey(k); (g[cls] = g[cls] || []).push(sym); }); return g; };
     return { prices: [...prices].sort(), tech: [...tech].sort(), pricesByClass: group(prices), techByClass: group(tech),
-      ml: [...ml].sort(), mlByClass: group(ml), models: [...models].sort(), heat: [...heat].sort(), corp: [...corp].sort(), corpByClass: group(corp) };
+      ml: [...ml].sort(), mlByClass: group(ml), models: [...models].sort(), heat: [...heat].sort(), rot: [...rot].sort(), corp: [...corp].sort(), corpByClass: group(corp) };
   }
 
   /* ---------- valuation ---------- */
@@ -327,7 +329,7 @@
     const d = (payload && payload.data) || {}, fd = d.fundamentals || {}, prof = d.companyProfile || {};
     const r = {}; for (const g of fd.ratios || []) for (const f of g.fields || []) r[g.key + '.' + f.key] = f.value;
     const ov = Object.fromEntries(((fd.overview || {}).data || []).map((x) => [x.key, x.value]));
-    return { name: prof.name || null, sector: prof.sector || null, pe: num(r['valuation.pe']), pb: num(r['valuation.pb']), roe: pctN(r['profitability.roe']), npm: pctN(r['profitability.npm']),
+    return { holders: holdersFromIdx(payload).slice(0, 12), name: prof.name || null, sector: prof.sector || null, pe: num(r['valuation.pe']), pb: num(r['valuation.pb']), roe: pctN(r['profitability.roe']), npm: pctN(r['profitability.npm']),
       divYield: pctN(r['dividend.ttm']), eps: num(ov.eps), bvps: num(ov.bvps), netIncome: big(ov.net_income), revenue: big(ov.revenue), ccy: 'IDR' };
   }
   function fundFromUs(payload) {
@@ -468,6 +470,310 @@
     for (const it of area) { const side = Math.min(w, h); if (!row.length || worst(row.concat([it]), side) <= worst(row, side)) row.push(it); else { lay(row); row = [it]; } }
     if (row.length) lay(row);
     return out;
+  }
+
+
+  /* ---------- sector catalog: verified on Pluang, Dec 2026 ---------- */
+  const CATALOG = [{"id":"def-primes","name":"Defense primes & shipbuilding","sector":"Defense & aerospace","bench":"us:ITA","keys":["us:LMT","us:RTX","us:NOC","us:GD","us:LHX","us:HII","us:BA","us:BWXT","us:BAH"],"pool":["us:SHLD","us:VSAT"]},{"id":"def-tech","name":"Drones, space & defense tech","sector":"Defense & aerospace","bench":"us:SHLD","keys":["us:PLTR","us:RKLB","us:LUNR","us:ONDS","us:PL","us:RDW","us:AXON","us:ASTS","us:BBAI","us:VSAT"],"pool":["us:UMAC","us:SPCE","us:ARKX"]},{"id":"aero-civil","name":"Aerospace supply chain & air mobility","sector":"Defense & aerospace","bench":"us:ITA","keys":["us:GE","us:HWM","us:AER","us:ACHR","us:ATI"],"pool":["us:CRS"]},{"id":"ind-grid","name":"Electrification & grid","sector":"Industrials","bench":"us:GRID","keys":["us:ETN","us:GEV","us:VRT","us:PWR","us:HUBB","us:NVT","us:POWL","us:AMSC"],"pool":["us:FLR"]},{"id":"ind-machine","name":"Machinery & heavy equipment","sector":"Industrials","keys":["us:CAT","us:DE","us:CMI","us:PCAR","us:ITW","us:EMR","us:HON","us:DOV","us:AGCO","idx:UNTR"],"pool":["us:MMM"]},{"id":"ind-build","name":"Construction & building systems","sector":"Industrials","keys":["us:FIX","us:ACM","us:CRH","us:TT","us:CARR","us:JCI"],"pool":["us:MTZ"]},{"id":"ind-transport","name":"Transport & logistics","sector":"Industrials","keys":["us:UNP","us:CSX","us:NSC","us:UPS","us:FDX","us:ODFL","us:XPO","us:DAL","us:UAL","idx:ASSA","idx:SMDR","idx:TMAS"],"pool":["us:JBHT","us:CHRW","us:LUV","idx:BIRD","idx:GIAA"]},{"id":"ind-robot","name":"Robotics & automation","sector":"Industrials","bench":"us:BOTZ","keys":["us:ISRG","us:ROK","us:TER","us:SYM","us:CGNX","us:PATH"]},{"id":"ai-power","name":"AI data centers & power","sector":"Industrials","bench":"us:SMH","keys":["us:VRT","us:ETN","us:GEV","us:CEG","us:VST","us:NRG","us:ANET","us:DELL","us:SMCI","us:EQIX","us:DLR","us:CRWV"],"pool":["us:NBIS","us:IREN","us:CORZ","us:APLD"]},{"id":"chem","name":"Chemicals, petrochemicals & industrial gases","sector":"Materials & chemicals","bench":"us:XLB","keys":["us:DOW","us:LYB","us:DD","us:LIN","us:APD","us:SHW","us:PPG","us:ECL","us:IFF","us:AVNT","idx:TPIA","idx:BRPT","idx:AGII"],"pool":["idx:ESSA"]},{"id":"chem-agri","name":"Fertilizers & crop inputs","sector":"Materials & chemicals","bench":"us:XLB","keys":["us:CF","us:NTR","us:CTVA","us:FMC","us:ADM","us:BG"],"pool":["us:ICL"]},{"id":"mat-battery","name":"Lithium, rare earths & battery metals","sector":"Materials & chemicals","bench":"us:LIT","keys":["us:ALB","us:SQM","us:LAC","us:MP","idx:NCKL","idx:MBMA","idx:INCO","idx:ANTM","idx:MDKA"],"pool":["us:USAR","us:UUUU","idx:HRUM","idx:TINS"]},{"id":"mat-copper","name":"Copper, steel & industrial metals","sector":"Materials & chemicals","bench":"us:COPX","keys":["us:FCX","us:SCCO","us:TECK","us:RIO","us:BHP","us:VALE","us:AA","us:NUE","us:STLD","us:CLF"],"pool":["us:CENX","us:HBM","idx:KRAS"]},{"id":"mat-gold","name":"Gold & silver miners","sector":"Materials & chemicals","bench":"us:GDX","keys":["us:NEM","us:AEM","us:B","us:WPM","us:FNV","us:KGC","us:AU","us:PAAS","us:HL","idx:MDKA","idx:ANTM","idx:BRMS","idx:ARCI","idx:PSAB"],"pool":["us:AG","us:CDE","us:GLD","us:SLV","idx:EMAS"]},{"id":"en-nuclear","name":"Nuclear & uranium","sector":"Energy","bench":"us:URA","keys":["us:CCJ","us:CEG","us:VST","us:OKLO","us:SMR","us:LEU","us:BWXT","us:UEC","us:NXE"],"pool":["us:DNN"]},{"id":"en-renew","name":"Solar, wind & storage","sector":"Energy","bench":"us:ICLN","keys":["us:FSLR","us:ENPH","us:SEDG","us:RUN","us:NXT","us:FLNC","us:EOSE","us:BE","us:PLUG","idx:BREN"],"pool":["us:TAN"]},{"id":"en-midstream","name":"Oilfield services, LNG & midstream","sector":"Energy","bench":"us:XLE","keys":["us:SLB","us:HAL","us:BKR","us:WMB","us:KMI","us:OKE","us:LNG","us:TRGP"],"pool":["us:NOV","us:FTI"]},{"id":"idx-coal","name":"IDX coal, oil & gas","sector":"Energy","keys":["idx:PTBA","idx:ITMG","idx:AADI","idx:ADRO","idx:BUMI","idx:INDY","idx:DEWA","idx:BSSR","idx:MEDC","idx:PGAS","idx:ELSA","idx:AKRA","idx:RAJA"],"pool":["idx:GEMS","idx:ENRG","idx:HRUM"]},{"id":"hc-pharma","name":"Pharma & GLP-1","sector":"Health care","bench":"us:XLV","keys":["us:LLY","us:NVO","us:AMGN","us:MRK","us:PFE","us:ABBV","us:GILD","us:BMY","us:AZN"],"pool":["us:JNJ","us:SNY","us:HIMS"]},{"id":"hc-medtech","name":"Medtech & robotic surgery","sector":"Health care","bench":"us:XLV","keys":["us:ISRG","us:SYK","us:BSX","us:MDT","us:ABT","us:DXCM","us:EW"],"pool":["us:ZBH","us:GEHC"]},{"id":"hc-bio","name":"Biotech & gene editing","sector":"Health care","bench":"us:XBI","keys":["us:VRTX","us:REGN","us:ALNY","us:CRSP","us:MRNA","us:BMRN","us:INCY","us:IONS","us:NBIX"]},{"id":"idx-health","name":"IDX health care","sector":"Health care","keys":["idx:KLBF","idx:SIDO","idx:MIKA","idx:HEAL","idx:SILO","idx:SAME","idx:PRDA"],"pool":["idx:TSPC","idx:PYFA"]},{"id":"fin-us","name":"US banks & brokers","sector":"Financials","bench":"us:XLF","keys":["us:JPM","us:BAC","us:WFC","us:C","us:GS","us:MS","us:SCHW","us:IBKR"]},{"id":"fin-pay","name":"Payments & fintech","sector":"Financials","bench":"us:XLF","keys":["us:V","us:MA","us:PYPL","us:XYZ","us:AFRM","us:SOFI","us:NU","us:COIN","us:HOOD"],"pool":["us:TOST","us:UPST"]},{"id":"idx-banks","name":"IDX banks: big four & digital","sector":"Financials","keys":["idx:BBCA","idx:BBRI","idx:BMRI","idx:BBNI","idx:BRIS","idx:BBTN","idx:ARTO","idx:BBYB","idx:BNGA","idx:NISP"],"pool":["idx:BJBR","idx:BTPS"]},{"id":"con-staples","name":"US staples & defensives","sector":"Consumer","bench":"us:XLP","keys":["us:PG","us:KO","us:PEP","us:COST","us:WMT","us:CL","us:MDLZ","us:PM"],"pool":["us:KMB","us:GIS"]},{"id":"con-disc","name":"Brands, restaurants & travel","sector":"Consumer","bench":"us:XLY","keys":["us:NKE","us:LULU","us:SBUX","us:MCD","us:CMG","us:BKNG","us:ABNB","us:MAR","us:RCL"],"pool":["us:DECK","us:ONON"]},{"id":"idx-consumer","name":"IDX consumer & retail","sector":"Consumer","keys":["idx:ICBP","idx:INDF","idx:MYOR","idx:UNVR","idx:AMRT","idx:MIDI","idx:MAPI","idx:MAPA","idx:ACES","idx:ERAA","idx:CPIN","idx:JPFA","idx:HMSP"],"pool":["idx:GGRM","idx:CMRY"]},{"id":"tech-semicap","name":"Chip equipment & foundry","sector":"Technology","bench":"us:SMH","keys":["us:ASML","us:AMAT","us:LRCX","us:KLAC","us:TER","us:ENTG","us:TSM","us:INTC","us:ONTO"],"pool":["us:AMKR"]},{"id":"tech-cyber","name":"Cybersecurity","sector":"Technology","bench":"us:CIBR","keys":["us:CRWD","us:PANW","us:ZS","us:FTNT","us:NET","us:OKTA","us:S","us:CHKP","us:RBRK"]},{"id":"tech-software","name":"AI software & cloud apps","sector":"Technology","bench":"us:XLK","keys":["us:NOW","us:CRM","us:SNOW","us:MDB","us:DDOG","us:ADBE","us:INTU","us:WDAY","us:TEAM","us:HUBS"],"pool":["us:ESTC","us:GTLB"]},{"id":"tech-quantum","name":"Quantum computing","sector":"Technology","bench":"us:XLK","keys":["us:IONQ","us:RGTI","us:QBTS","us:QUBT"],"pool":["us:ARQQ"]},{"id":"crypto-eq","name":"Crypto miners & treasury stocks","sector":"Crypto","bench":"cx:BTC","keys":["us:MSTR","us:COIN","us:MARA","us:RIOT","us:CLSK","us:IREN","us:CIFR","us:HUT","us:GLXY"],"pool":["us:IBIT"]},{"id":"crypto-coins","name":"Crypto majors & large alts","sector":"Crypto","bench":"cx:BTC","keys":["cx:ETH","cx:SOL","cx:XRP","cx:BNB","cx:DOGE","cx:ADA","cx:AVAX","cx:LINK","cx:SUI"],"pool":["cx:DOT"]},{"id":"idx-telco","name":"IDX telco, towers & toll roads","sector":"Indonesia","keys":["idx:TLKM","idx:ISAT","idx:EXCL","idx:TOWR","idx:MTEL","idx:TBIG","idx:JSMR"],"pool":["idx:LINK"]},{"id":"idx-build","name":"IDX construction & cement","sector":"Indonesia","keys":["idx:SMGR","idx:INTP","idx:TOTL","idx:NRCA"],"pool":["idx:WIKA","idx:PTPP","idx:ADHI","idx:WSKT"]},{"id":"idx-property","name":"IDX property","sector":"Indonesia","keys":["idx:BSDE","idx:CTRA","idx:PWON","idx:SMRA","idx:PANI","idx:ASRI","idx:DMAS"],"pool":["idx:KIJA"]},{"id":"idx-conglo","name":"IDX conglomerate groups","sector":"Indonesia","keys":["idx:BRPT","idx:TPIA","idx:BREN","idx:CUAN","idx:PTRO","idx:CDIA","idx:DSSA","idx:INKP","idx:TKIM","idx:BUMI","idx:BRMS","idx:DEWA","idx:INDF","idx:ICBP","idx:PANI","idx:RAJA"],"pool":["idx:ENRG","idx:SMMA","idx:CBDK","idx:RATU"],"groups":{"idx:BRPT":"Prajogo Pangestu","idx:TPIA":"Prajogo Pangestu","idx:BREN":"Prajogo Pangestu","idx:CUAN":"Prajogo Pangestu","idx:PTRO":"Prajogo Pangestu","idx:CDIA":"Prajogo Pangestu","idx:DSSA":"Sinar Mas","idx:INKP":"Sinar Mas","idx:TKIM":"Sinar Mas","idx:SMMA":"Sinar Mas","idx:BUMI":"Bakrie","idx:BRMS":"Bakrie","idx:DEWA":"Bakrie","idx:ENRG":"Bakrie","idx:INDF":"Salim","idx:ICBP":"Salim","idx:PANI":"Agung Sedayu","idx:CBDK":"Agung Sedayu","idx:RAJA":"Happy Hapsoro","idx:RATU":"Happy Hapsoro"}}];
+  const SECTOR_OF = { bigtech: 'Technology', energy: 'Energy', growth: 'Growth', idxplus: 'Indonesia' };
+  // The user's saved themes win; catalog themes they haven't removed are added, and missing catalog fields fill in.
+  function mergeThemes(saved, removed) {
+    const gone = new Set(removed || []), base = (saved && saved.length ? saved : THEMES).map((t) => ({ ...t }));
+    const have = new Set(base.map((t) => t.id)), cat = Object.fromEntries(CATALOG.map((t) => [t.id, t]));
+    for (const t of base) {
+      const c = cat[t.id];
+      if (!t.sector) t.sector = (c && c.sector) || SECTOR_OF[t.id] || 'My themes';
+      if (c && t.bench === undefined && c.bench) t.bench = c.bench;
+      if (c && !t.pool && c.pool) t.pool = c.pool.filter((k) => !t.keys.includes(k));
+      if (c && !t.groups && c.groups) t.groups = c.groups;
+    }
+    for (const c of CATALOG) if (!have.has(c.id) && !gone.has(c.id)) base.push({ ...c, keys: c.keys.slice(), pool: (c.pool || []).slice() });
+    return base;
+  }
+
+  /* ---------- rotation: relative strength against a market, RRG-style ---------- */
+  const MARKET_REF = { us: 'us:SPY', cx: 'cx:BTC', idx: ['idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:TLKM', 'idx:ASII', 'idx:BBNI', 'idx:AMRT', 'idx:UNVR'] };
+  // Equal-weight index of keys on the union of their trading days (mixed calendars are fine: missing days add nothing).
+  function eqIndex(keys, series, n) {
+    const maps = keys.map((k) => series[k]).filter((x) => x && x.dates && x.dates.length > 1);
+    if (!maps.length) return null;
+    const all = [...new Set(maps.flatMap((x) => x.dates))].sort(), dates = n ? all.slice(-n - 1) : all;
+    const pos = maps.map((x) => { const m = new Map(); x.dates.forEach((d, i) => m.set(d, i)); return { x, m, last: null }; });
+    const v = [100];
+    for (let t = 0; t < dates.length; t++) {
+      let sum = 0, cnt = 0;
+      for (const p of pos) {
+        const i = p.m.get(dates[t]); if (i == null) continue;
+        const c = p.x.close[i];
+        if (p.last != null && c > 0 && p.last > 0) { sum += c / p.last - 1; cnt++; }
+        if (c > 0) p.last = c;
+      }
+      if (t > 0) v.push(v[v.length - 1] * (1 + (cnt ? sum / cnt : 0)));
+    }
+    return { dates, close: v, members: maps.length };
+  }
+  const smaAt = (a, i, p) => { if (i + 1 < p) return null; let t = 0; for (let j = i - p + 1; j <= i; j++) { if (a[j] == null) return null; t += a[j]; } return t / p; };
+  // ratio = 100 * EMA5(rs) / SMA50(rs); momentum = 100 * ratio / ratio 10 sessions ago (JdK RS-Ratio/Momentum in spirit).
+  function rrg(ser, mkt) {
+    if (!ser || !mkt) return null;
+    const mm = new Map(); mkt.dates.forEach((d, i) => mm.set(d, mkt.close[i]));
+    const md = mkt.dates; let j = -1, lastM = null;
+    const rs = ser.dates.map((d, i) => { while (j + 1 < md.length && md[j + 1] <= d) { j++; lastM = mkt.close[j]; } return lastM > 0 && ser.close[i] > 0 ? ser.close[i] / lastM : null; });
+    const ema = []; let e = null; for (let i = 0; i < rs.length; i++) { if (rs[i] == null) { ema.push(e); continue; } e = e == null ? rs[i] : e + (2 / 6) * (rs[i] - e); ema.push(e); }
+    const ratio = rs.map((_, i) => { const b = smaAt(rs, i, 50); return b && ema[i] != null ? 100 * ema[i] / b : null; });
+    const mom = ratio.map((r, i) => (r != null && i >= 10 && ratio[i - 10] ? 100 * r / ratio[i - 10] : null));
+    return { dates: ser.dates, ratio, mom };
+  }
+  const quadOf = (r, m) => (r == null || m == null ? null : r >= 100 ? (m >= 100 ? 'Leading' : 'Weakening') : m >= 100 ? 'Improving' : 'Lagging');
+  const rotScore = (r, m) => (r == null || m == null ? null : 0.6 * (r - 100) + 0.4 * (m - 100));
+  function regionOf(keys) { const c = { us: 0, idx: 0, cx: 0 }; for (const k of keys) c[parseKey(k).cls]++; return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; }
+  function marketSeries(region, series) { const r = MARKET_REF[region]; return Array.isArray(r) ? eqIndex(r, series, 400) : series[r] || null; }
+  // Latest rotation for each key (e.g. sector ETFs) against a market key. Used by the sector strategy outside backtests.
+  function rotationScores(keys, series, marketKey) {
+    const mkt = series[marketKey], out = {};
+    for (const k of keys) { const r = rrg(series[k], mkt); if (!r) continue; const i = r.ratio.length - 1; out[k] = { ratio: r.ratio[i], mom: r.mom[i], quad: quadOf(r.ratio[i], r.mom[i]), score: rotScore(r.ratio[i], r.mom[i]), date: r.dates[i] }; }
+    return out;
+  }
+  function mergeRotation(market, review) {
+    const rot = review && review.rot; if (!rot) return market;
+    for (const [k, v] of Object.entries(rot)) { const m = market[k] = market[k] || {}; m.rot = v; }
+    return market;
+  }
+
+  /* ---------- theme review: which themes are rising, which names to keep, add or drop ---------- */
+  const REVIEW_DEFAULT = { maxActive: 20, minIdxTurnoverIDR: 2e9, minPriceUS: 2, minPriceIDR: 50, addAt: 0.8, addStrong: 1.3, dropAt: -0.9, watchAt: 0.4, minNames: 5 };
+  function zMap(obj) { const ks = Object.keys(obj).filter((k) => obj[k] != null && isFinite(obj[k])), v = ks.map((k) => obj[k]); if (v.length < 2) return Object.fromEntries(ks.map((k) => [k, 0])); const m = v.reduce((a, x) => a + x, 0) / v.length, sd = Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / v.length) || 1; return Object.fromEntries(ks.map((k) => [k, Math.max(-3, Math.min(3, (obj[k] - m) / sd))])); }
+  const retN = (c, n) => (c && c.length > n && c[c.length - 1 - n] > 0 ? c[c.length - 1] / c[c.length - 1 - n] - 1 : null);
+  function nameFeatures(ser) {
+    if (!ser || !ser.close || ser.close.length < 30) return null;
+    const c = ser.close, i = c.length - 1, px = c[i], s50 = smaAt(c, i, 50), s200 = smaAt(c, i, 200);
+    const trend = s50 == null ? 0 : (px > s50 ? 0.5 : -0.5) + (s200 == null ? 0 : (px > s200 ? 0.25 : -0.25) + (s50 > s200 ? 0.25 : -0.25));
+    let turn = null; if (ser.vol) { const w = []; for (let j = Math.max(0, i - 19); j <= i; j++) if (ser.vol[j] != null) w.push(ser.vol[j] * c[j]); if (w.length >= 10) turn = w.reduce((a, x) => a + x, 0) / w.length; }
+    const hi = Math.max(...c.slice(-252));
+    return { px, r1: retN(c, 21), r3: retN(c, 63), r6: retN(c, 126), trend, above50: s50 != null ? px > s50 : null, above200: s200 != null ? px > s200 : null, offHigh: px / hi - 1, turnover: turn, last: ser.dates[i] };
+  }
+  function liquidOk(k, f, o) {
+    const { cls } = parseKey(k);
+    if (cls === 'us') return f.px >= o.minPriceUS;
+    if (cls === 'idx') return f.px >= o.minPriceIDR && (f.turnover == null || f.turnover >= o.minIdxTurnoverIDR);
+    return true;
+  }
+  /**
+   * input: { themes, series:{key:{dates,close,vol?}}, scan?, owners?:{byKey:{key:{score}}}, found?:{themeId:[{key,source,note}]}, prev?, now, opts? }
+   * returns { at, themes:{id:{...}}, order:[ids by score], suggestions:[{theme,key,action,why}], moves:[...], rot:{key:{...}} }
+   */
+  function reviewThemes(input) {
+    const o = { ...REVIEW_DEFAULT, ...(input.opts || {}) }, series = input.series || {}, at = input.now || new Date().toISOString();
+    const heatOf = {}; if (input.scan && input.scan.themes) for (const t of Object.values(input.scan.themes)) for (const r of t.rows || []) heatOf[r.key] = r.heat;
+    const own = (input.owners && input.owners.byKey) || {}, prev = (input.prev && input.prev.themes) || {};
+    const mkts = {}, out = {}, rot = {};
+    for (const th of input.themes || []) {
+      const keys = (th.keys || []).filter((k) => series[k]);
+      if (keys.length < 2) { out[th.id] = { id: th.id, name: th.name, sector: th.sector || 'My themes', skipped: `price history for ${keys.length} of ${(th.keys || []).length} names` }; continue; }
+      const region = regionOf(th.keys), mkt = mkts[region] = mkts[region] || marketSeries(region, series);
+      const ix = eqIndex(keys, series, 260), benchSer = th.bench && series[th.bench];
+      const g = rrg(ix, mkt), n = ix.close.length - 1;
+      const ratio = g ? g.ratio[n] : null, mom = g ? g.mom[n] : null;
+      const tail = []; if (g) for (let i = Math.max(0, n - 35); i <= n; i += 5) if (g.ratio[i] != null && g.mom[i] != null) tail.push([+g.ratio[i].toFixed(2), +g.mom[i].toFixed(2)]);
+      // breadth now and two weeks ago
+      const br = (lag) => { let a = 0, b = 0, cnt = 0; for (const k of keys) { const c = series[k].close, i = c.length - 1 - lag, s50 = smaAt(c, i, 50), s200 = smaAt(c, i, 200); if (s50 == null) continue; cnt++; if (c[i] > s50) a++; if (s200 != null && c[i] > s200) b++; } return cnt ? { b50: a / cnt, b200: b / cnt } : { b50: null, b200: null }; };
+      const b0 = br(0), b10 = br(10);
+      const mret = mkt ? { r1: retN(mkt.close, 21), r3: retN(mkt.close, 63) } : {};
+      const r1 = retN(ix.close, 21), r3 = retN(ix.close, 63), r6 = retN(ix.close, 126);
+      // names: active, reserve pool and discovered candidates
+      const cand = [...new Set([...(th.keys || []), ...(th.pool || []), ...((input.found && input.found[th.id]) || []).map((x) => x.key)])];
+      const feats = {}; for (const k of cand) { const f = nameFeatures(series[k]); if (f) feats[k] = f; }
+      const rel3 = {}, rel1 = {}, hz = {}, oz = {};
+      for (const [k, f] of Object.entries(feats)) { rel3[k] = f.r3 != null && r3 != null ? f.r3 - r3 : null; rel1[k] = f.r1 != null && r1 != null ? f.r1 - r1 : null; hz[k] = heatOf[k] ?? null; oz[k] = own[k] ? own[k].score : null; }
+      const z3 = zMap(rel3), z1 = zMap(rel1), zh = zMap(hz), zo = zMap(oz);
+      const prevNames = Object.fromEntries(((prev[th.id] && prev[th.id].names) || []).map((x) => [x.key, x])), foundBy = Object.fromEntries(((input.found && input.found[th.id]) || []).map((x) => [x.key, x]));
+      const names = [];
+      for (const k of cand) {
+        const f = feats[k], status = (th.keys || []).includes(k) ? 'active' : (th.pool || []).includes(k) ? 'pool' : 'found';
+        if (!f) { names.push({ key: k, status, action: status === 'active' ? 'keep' : 'hold', why: 'no price history yet' }); continue; }
+        const sc = 0.35 * (z3[k] || 0) + 0.15 * (z1[k] || 0) + 0.2 * 2 * f.trend + 0.15 * (zh[k] || 0) + 0.15 * (zo[k] || 0);
+        const pv = prevNames[k] && prevNames[k].score, liq = liquidOk(k, f, o);
+        let action = status === 'active' ? 'keep' : 'hold', why = [];
+        if (rel3[k] != null) why.push(`${rel3[k] >= 0 ? '+' : ''}${(rel3[k] * 100).toFixed(1)}% vs theme over 3 months`);
+        why.push(f.trend >= 0.5 ? 'uptrend' : f.trend <= -0.5 ? 'downtrend' : 'mixed trend');
+        if (own[k] && own[k].score) why.push(`owners ${own[k].score > 0 ? '+' : ''}${own[k].score.toFixed(1)}`);
+        if (Object.keys(feats).length < o.minNames) { /* too few names with history to compare fairly */ }
+        else if (status === 'active') {
+          if (sc <= o.dropAt && pv != null && pv <= o.dropAt && f.trend < 0) action = 'drop';
+          else if (sc <= o.dropAt) { action = 'watch'; why.push('weak; drops if still weak at the next review'); }
+          else if (!liq) { action = 'watch'; why.push('thinly traded'); }
+        } else if (Object.keys(feats).length < o.minNames) { /* as above */ }
+        else if (liq && f.trend >= 0 && (sc >= o.addStrong || (sc >= o.addAt && pv != null && pv >= o.watchAt))) action = 'add';
+        else if (sc >= o.watchAt) { action = 'watch'; if (!liq) why.push('thinly traded'); else if (sc < o.addStrong && (pv == null || pv < o.watchAt)) why.push('needs a second strong review'); }
+        names.push({ key: k, status, score: +sc.toFixed(3), r1: f.r1, r3: f.r3, rel3: rel3[k], trend: f.trend, offHigh: f.offHigh, heat: hz[k], owners: oz[k], turnover: f.turnover, liquid: liq, action, why: why.join(' · '), src: foundBy[k] ? foundBy[k].source || null : null });
+      }
+      // keep the active list bounded: lowest scorers beyond maxActive become drop suggestions
+      const act = names.filter((x) => x.status === 'active' && x.score != null).sort((a, b) => a.score - b.score), adds = names.filter((x) => x.action === 'add').length;
+      let over = act.length + adds - o.maxActive; for (const x of act) { if (over <= 0) break; if (x.action !== 'drop') { x.action = 'drop'; x.why += ' · theme is full'; } over--; }
+      names.sort((a, b) => (b.score ?? -9) - (a.score ?? -9));
+      const quad = quadOf(ratio, mom), heats = keys.map((k) => heatOf[k]).filter((x) => x != null).sort((a, b) => b - a).slice(0, 5), owns = keys.map((k) => own[k] && own[k].score).filter((x) => x != null);
+      out[th.id] = { id: th.id, name: th.name, sector: th.sector || 'My themes', region, bench: th.bench || null, members: ix.members, quad, ratio, mom, tail, b50: b0.b50, b200: b0.b200, dB50: b0.b50 != null && b10.b50 != null ? b0.b50 - b10.b50 : null,
+        r1, r3, r6, rel1: r1 != null && mret.r1 != null ? r1 - mret.r1 : null, rel3: r3 != null && mret.r3 != null ? r3 - mret.r3 : null,
+        heat: heats.length ? heats.reduce((a, x) => a + x, 0) / heats.length : null, owners: owns.length ? owns.reduce((a, x) => a + x, 0) / owns.length : null, names };
+      if (benchSer && mkt) { const rb = rrg(benchSer, series[MARKET_REF.us] || mkt); if (rb) { const i = rb.ratio.length - 1; rot[th.bench] = { ratio: rb.ratio[i], mom: rb.mom[i], quad: quadOf(rb.ratio[i], rb.mom[i]), score: rotScore(rb.ratio[i], rb.mom[i]), date: rb.dates[i] }; } }
+    }
+    for (const t of Object.values(out)) t.at = at;
+    const spy = series[MARKET_REF.us];
+    if (spy) for (const k of input.rotKeys || []) if (!rot[k] && series[k] && k !== MARKET_REF.us) { const g = rrg(series[k], spy); if (g) { const i = g.ratio.length - 1; if (g.ratio[i] != null) rot[k] = { ratio: g.ratio[i], mom: g.mom[i], quad: quadOf(g.ratio[i], g.mom[i]), score: rotScore(g.ratio[i], g.mom[i]), date: g.dates[i] }; } }
+    return finishReview({ at, themes: out, rot, opts: o }, input.prev);
+  }
+  // Score themes against each other, set verdicts, and list suggestions and moves. Runs over the merged set, so themes
+  // reviewed on different days still rank together.
+  function finishReview(rv, prevReview) {
+    const out = rv.themes, prev = (prevReview && prevReview.themes) || {}, at = rv.at;
+    const live = Object.values(out).filter((t) => !t.skipped);
+    const zr = zMap(Object.fromEntries(live.map((t) => [t.id, t.ratio]))), zm = zMap(Object.fromEntries(live.map((t) => [t.id, t.mom]))), zb = zMap(Object.fromEntries(live.map((t) => [t.id, t.b50]))),
+      zhh = zMap(Object.fromEntries(live.map((t) => [t.id, t.heat]))), zoo = zMap(Object.fromEntries(live.map((t) => [t.id, t.owners])));
+    for (const t of live) {
+      t.score = +(0.35 * (zr[t.id] || 0) + 0.25 * (zm[t.id] || 0) + 0.2 * (zb[t.id] || 0) + 0.1 * (zhh[t.id] || 0) + 0.1 * (zoo[t.id] || 0)).toFixed(3);
+      const rising = t.dB50 != null && t.dB50 > 0.05, pq = prev[t.id] && prev[t.id].quad;
+      if (t.quad === 'Leading') { t.verdict = t.b50 >= 0.5 ? 'Overweight' : 'Hold'; t.why = `outperforming and still accelerating${t.b50 != null ? `; ${Math.round(t.b50 * 100)}% of names above their 50-day average` : ''}`; }
+      else if (t.quad === 'Improving') { t.verdict = rising || (t.b50 || 0) >= 0.5 ? 'Explore' : 'Watch'; t.why = `still behind the market but turning up${rising ? '; breadth widening' : ''}`; }
+      else if (t.quad === 'Weakening') { t.verdict = 'Trim'; t.why = 'ahead of the market but losing momentum; take profits, don’t add'; }
+      else if (t.quad === 'Lagging') { t.verdict = 'Avoid'; t.why = 'behind the market and still slowing'; if ((t.owners || 0) > 1) t.why += '; insiders are buying, worth watching for a turn'; }
+      else { t.verdict = 'Watch'; t.why = 'not enough history yet'; }
+      if (pq && pq !== t.quad) t.changed = `${pq} → ${t.quad}`;
+    }
+    const order = live.slice().sort((a, b) => b.score - a.score).map((t) => t.id);
+    const suggestions = [];
+    for (const t of live) for (const x of t.names) if (x.action === 'add' || x.action === 'drop') suggestions.push({ theme: t.id, key: x.key, action: x.action, score: x.score, why: x.why });
+    const from = live.filter((t) => t.verdict === 'Trim' || t.verdict === 'Avoid').sort((a, b) => a.score - b.score), to = live.filter((t) => t.verdict === 'Overweight' || t.verdict === 'Explore').sort((a, b) => b.score - a.score);
+    const moves = []; for (let i = 0; i < Math.min(3, from.length, to.length); i++) moves.push({ from: from[i].id, to: to[i].id, why: `${from[i].name} is ${from[i].quad.toLowerCase()}; ${to[i].name} is ${to[i].quad.toLowerCase()}` });
+    return { at, themes: out, order, suggestions, moves, rot: rv.rot || {}, opts: rv.opts };
+  }
+  // Carry forward themes not reviewed this time (each keeps its own `at`), then re-rank everything together.
+  function mergeReviews(prev, cur) {
+    if (!prev || !prev.themes) return cur;
+    const themes = { ...prev.themes, ...cur.themes }, rot = { ...(prev.rot || {}), ...(cur.rot || {}) };
+    return finishReview({ at: cur.at, themes, rot, opts: cur.opts }, prev);
+  }
+  function mergeScans(prev, cur) {
+    if (!prev || !prev.themes) return cur;
+    const themes = {}; for (const [id, t] of Object.entries(prev.themes)) themes[id] = { ...t, at: t.at || prev.generatedAt };
+    for (const [id, t] of Object.entries(cur.themes)) themes[id] = { ...t, at: cur.generatedAt };
+    return { ...cur, themes };
+  }
+  /**
+   * Which themes to scan and review today, within a budget of keys: themes a strategy trades, themes holding your
+   * positions, the best-ranked themes from the last review, then the rest in rotation by day (oldest first).
+   */
+  function scanPlan(themes, o = {}) {
+    const max = o.maxKeys || 160, held = new Set(o.held || []), strat = new Set(o.themeIds || []), rv = o.review, scanAt = o.scanAt || {};
+    const top = new Set(rv && rv.order ? rv.order.filter((id) => rv.themes[id] && /Overweight|Explore/.test(rv.themes[id].verdict || '')).slice(0, 6) : []);
+    const pri = (t) => (strat.has(t.id) ? 0 : (t.keys || []).some((k) => held.has(k)) ? 1 : top.has(t.id) ? 2 : 3);
+    const age = (t) => (scanAt[t.id] ? Date.parse(scanAt[t.id]) : 0);
+    const order = themes.slice().sort((a, b) => pri(a) - pri(b) || age(a) - age(b));
+    const pick = [], keys = new Set();
+    for (const t of order) {
+      const add = [...(t.keys || []), ...(t.pool || []), ...(t.bench ? [t.bench] : [])].filter((k) => !keys.has(k));
+      if (pick.length && keys.size + add.length > max && pri(t) > 1) continue;
+      pick.push(t.id); add.forEach((k) => keys.add(k));
+    }
+    return { themes: pick, keys: [...keys], marketKeys: [MARKET_REF.us, MARKET_REF.cx, ...MARKET_REF.idx] };
+  }
+  // Apply chosen suggestions to themes: add moves a name into the active list, drop moves it to the reserve pool.
+  function applySuggestions(themes, picks) {
+    const by = {}; for (const p of picks || []) (by[p.theme] = by[p.theme] || []).push(p);
+    return themes.map((t) => {
+      const ps = by[t.id]; if (!ps) return t;
+      let keys = (t.keys || []).slice(), pool = (t.pool || []).slice();
+      for (const p of ps) {
+        if (p.action === 'add' && !keys.includes(p.key)) { keys.push(p.key); pool = pool.filter((k) => k !== p.key); }
+        if (p.action === 'drop' && keys.includes(p.key)) { keys = keys.filter((k) => k !== p.key); if (!pool.includes(p.key)) pool.push(p.key); }
+      }
+      return { ...t, keys, pool };
+    });
+  }
+
+  /* ---------- owners: insiders, large holders and conviction funds ---------- */
+  const tag = (x, t) => { const m = new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`).exec(x); return m ? m[1] : null; };
+  const tagAll = (x, t) => { const out = [], re = new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'g'); let m; while ((m = re.exec(x))) out.push(m[1]); return out; };
+  const val = (x, t) => { const v = tag(x || '', t); if (v == null) return null; const inner = tag(v, 'value'); return (inner != null ? inner : v).replace(/<[^>]+>/g, '').trim(); };
+  const flag = (v) => v != null && /^(1|true)$/i.test(String(v).trim());
+  // SEC Form 4 XML (ownershipDocument) -> owner, role and non-derivative transactions.
+  function parseForm4(xml) {
+    if (!xml || !/ownershipDocument/.test(xml)) return null;
+    const iss = tag(xml, 'issuer') || '', rel = tag(xml, 'reportingOwnerRelationship') || '';
+    const owners = tagAll(xml, 'reportingOwner').map((r) => val(r, 'rptOwnerName')).filter(Boolean);
+    const title = val(rel, 'officerTitle') || '';
+    const role = /chief executive|ceo\b|president/i.test(title) ? 'CEO' : /chief financial|cfo\b/i.test(title) ? 'CFO' : flag(val(rel, 'isOfficer')) ? 'Officer' : flag(val(rel, 'isDirector')) ? 'Director' : flag(val(rel, 'isTenPercentOwner')) ? '10% owner' : 'Other';
+    const docPlan = flag(val(xml, 'aff10b5One'));
+    const tx = tagAll(xml, 'nonDerivativeTransaction').map((t) => {
+      const fn = (t.match(/footnoteId id="[^"]+"/g) || []).map((s) => s.slice(15, -1));
+      return { date: (val(t, 'transactionDate') || '').slice(0, 10), code: (val(tag(t, 'transactionCoding') || '', 'transactionCode') || '').trim(), shares: num(val(t, 'transactionShares')), price: num(val(t, 'transactionPricePerShare')),
+        ad: val(t, 'transactionAcquiredDisposedCode'), after: num(val(t, 'sharesOwnedFollowingTransaction')), direct: val(t, 'directOrIndirectOwnership'), fn };
+    }).filter((t) => t.date && t.code);
+    // footnotes that mention a 10b5-1 plan mark those transactions as pre-planned
+    const notes = Object.fromEntries(tagAll(xml, 'footnote').length ? (xml.match(/<footnote id="[^"]+">[\s\S]*?<\/footnote>/g) || []).map((f) => [/id="([^"]+)"/.exec(f)[1], f]) : []);
+    for (const t of tx) t.plan = docPlan || t.fn.some((id) => /10b5-1/i.test(notes[id] || ''));
+    return { ticker: (val(iss, 'issuerTradingSymbol') || '').toUpperCase(), owner: owners.join(' & '), role, title, tx };
+  }
+  const ROLE_W = { CEO: 1.5, CFO: 1.5, Officer: 1.2, Director: 1.0, '10% owner': 0.7, Other: 0.5 };
+  // Open-market purchases (code P) carry the signal; non-plan sales (code S) count lightly against; grants, exercises,
+  // tax withholding and gifts are ignored, as are 10b5-1 plan trades.
+  function ownerScoreUS(filings, now, days) {
+    const t0 = typeof now === 'number' ? now : Date.parse(now || new Date().toISOString()), win = (days || 90) * 864e5;
+    let buyPts = 0, sellPts = 0, buyUSD = 0, sellUSD = 0, planSells = 0; const buyers = new Set(), sellers = new Set(), top = [];
+    for (const f of filings || []) for (const t of f.tx || []) {
+      const age = t0 - Date.parse(t.date); if (!(age >= -864e5 && age <= win)) continue;
+      const value = (t.shares || 0) * (t.price || 0), decay = Math.exp(-Math.max(0, age) / (45 * 864e5)), w = ROLE_W[f.role] || 0.5;
+      if (t.code === 'P' && value > 0) {
+        const frac = t.after > 0 ? t.shares / t.after : 1, size = 1 + Math.min(1, frac * 2);
+        buyPts += w * size * decay * Math.log10(1 + value / 1e4); buyUSD += value; buyers.add(f.owner);
+        top.push({ date: t.date, who: f.owner, role: f.role, side: 'buy', shares: t.shares, price: t.price, value });
+      } else if (t.code === 'S' && value > 0) {
+        if (t.plan) { planSells++; continue; }
+        sellPts += 0.25 * w * decay * Math.log10(1 + value / 1e4); sellUSD += value; sellers.add(f.owner);
+        top.push({ date: t.date, who: f.owner, role: f.role, side: 'sell', shares: t.shares, price: t.price, value });
+      }
+    }
+    const cluster = buyers.size > 1 ? 0.5 * (buyers.size - 1) : 0;
+    top.sort((a, b) => (b.side === 'buy') - (a.side === 'buy') || b.value - a.value);
+    return { score: +(buyPts + (buyPts > 0 ? cluster : 0) - sellPts).toFixed(3), buys: top.filter((x) => x.side === 'buy').length, buyers: buyers.size, buyUSD, sells: top.filter((x) => x.side === 'sell').length, sellers: sellers.size, sellUSD, planSells, top: top.slice(0, 4), src: 'SEC Form 4' };
+  }
+  // Pluang's IDX shareholder list -> a compact snapshot (names, %), insiders flagged by their "(Director)"/"(Commissioner)" suffix.
+  function holdersFromIdx(payload) {
+    const sh = (((payload && payload.data) || {}).companyProfile || {}).shareholders || [];
+    return sh.filter((h) => h && h.name && typeof h.percentage === 'number').map((h) => ({ n: String(h.name).slice(0, 60), p: h.percentage }));
+  }
+  function ownerScoreIDX(older, newer) {
+    if (!older || !newer) return null;
+    const mo = new Map(older.holders.map((h) => [h.n, h.p])), mn = new Map(newer.holders.map((h) => [h.n, h.p])), names = new Set([...mo.keys(), ...mn.keys()]), ch = [];
+    let score = 0;
+    for (const n of names) {
+      if (/^shareholders?\s*</i.test(n) || /scripless|public|masyarakat/i.test(n)) continue;
+      const a = mo.get(n), b = mn.get(n), d = (b ?? 0) - (a ?? 0); if (Math.abs(d) < 0.01) continue;
+      const insider = /\((director|commissioner|direktur|komisaris)/i.test(n), treasury = /treasury/i.test(n);
+      let pts;
+      if (treasury) pts = d > 0 ? Math.min(2, d * 5) : 0;
+      else if (insider) pts = d > 0 ? Math.min(2.5, 1 + d * 10) : Math.max(-1, d * 5);
+      else if (a == null && b >= 5) pts = 1; else if (b == null && a >= 5) pts = -0.5;
+      else pts = d > 0 ? Math.min(2, d / 0.5) : Math.max(-1, d / 1);
+      score += pts; ch.push({ who: n, from: a ?? null, to: b ?? null, d: +d.toFixed(3), kind: treasury ? 'buyback' : insider ? 'insider' : 'holder', pts: +pts.toFixed(2) });
+    }
+    ch.sort((x, y) => Math.abs(y.pts) - Math.abs(x.pts));
+    return { score: +score.toFixed(3), from: older.at, to: newer.at, changes: ch.slice(0, 6), src: 'Pluang shareholder list' };
+  }
+  // Append a snapshot only when holdings changed; keep the last 8.
+  function pushHolderSnap(snaps, holders, at) {
+    const list = (snaps || []).slice(), last = list[list.length - 1], sig = (h) => JSON.stringify(h.map((x) => [x.n, x.p]));
+    if (!holders.length) return list;
+    if (last && sig(last.holders) === sig(holders)) return list;
+    list.push({ at, holders }); return list.slice(-8);
+  }
+  // Fund conviction from the latest 13F quarter (lagged up to 45 days): counts of notable funds adding vs cutting.
+  function ownerScoreFunds(f) { if (!f) return null; const s = (f.buys || 0) + (f.adds || 0) - (f.reduces || 0) - (f.sells || 0); return { score: +(0.3 * Math.sign(s) * Math.log2(1 + Math.abs(s))).toFixed(3), ...f, src: '13F (lagged)' }; }
+  function ownersSummary(parts, now) {
+    const byKey = {};
+    for (const [k, v] of Object.entries(parts.us || {})) byKey[k] = { ...v };
+    for (const [k, v] of Object.entries(parts.idx || {})) if (v) byKey[k] = { ...v };
+    for (const [k, v] of Object.entries(parts.funds || {})) { const f = ownerScoreFunds(v); if (!f) continue; const b = byKey[k] = byKey[k] || { score: 0 }; b.funds = f; b.score = +((b.score || 0) + f.score).toFixed(3); }
+    return { at: typeof now === 'string' ? now : new Date(now || Date.now()).toISOString(), byKey };
   }
 
   /* ---------- risk guardrails ---------- */
@@ -669,6 +975,35 @@
       }
       return out;
     },
+    sector(s, c) {
+      // Rotate among sector ETFs by relative strength against the market: hold the top N in the Leading or Improving
+      // quadrant, re-ranked weekly; between re-ranks only sell a holding that falls into Lagging. With the regime filter,
+      // half the money stays in cash while the market is below its 200-day average.
+      const p = s.params || {}, syms = p.symbols || [], k = Math.max(1, p.top || 3), keepTop = Math.max(k, p.keepTop || 2 * k), mk = p.marketKey || 'us:SPY';
+      if (!syms.length || c.equity <= 0) return [];
+      const scored = syms.map((key) => ({ key, r: c.rot(key) })).filter((x) => x.r && x.r.score != null);
+      if (scored.length < Math.min(3, syms.length)) { c.warn(`${s.name}: rotation scores missing`); return []; }
+      const own = c.ownKeys().filter((x) => x !== mk), out = [], wk = isoWeek(c.local);
+      if ((p.every || 'weekly') === 'weekly' && c.meta.lastRank === wk) {
+        for (const key of own) { const r = c.rot(key); if (r && r.quad === 'Lagging') out.push({ key, side: 'SELL', all: true, reason: `${r.quad} vs market` }); }
+        return out;
+      }
+      c.meta.lastRank = wk;
+      let scale = 1;
+      if (p.regime !== false) { const px = c.price(mk), t = c.tech(mk); if (px != null && t && t.SMA_200 != null && px < t.SMA_200) scale = 0.5; }
+      const okQ = (r) => (p.requireLeading === false ? true : r.quad === 'Leading' || r.quad === 'Improving');
+      const ranked = scored.slice().sort((a, b) => b.r.score - a.r.score), ownSet = new Set(own);
+      const keep = ranked.filter((x, i) => ownSet.has(x.key) && i < keepTop && x.r.quad !== 'Lagging').slice(0, k);
+      const add = ranked.filter((x) => !ownSet.has(x.key) && okQ(x.r)).slice(0, k - keep.length);
+      const pick = new Set(keep.concat(add).map((x) => x.key)), per = c.equity * scale / k;
+      for (const key of own) if (!pick.has(key)) { const r = c.rot(key); if (!r) { c.warn(`${s.name}: no rotation score for held ${key}, holding`); continue; } out.push({ key, side: 'SELL', all: true, reason: `${r.quad}, out of top ${keepTop}` }); }
+      for (const key of pick) {
+        const hv = c.heldValue(key), r = c.rot(key);
+        if (hv < per * 0.5) out.push({ key, side: 'BUY', valueIDR: per - hv, reason: `${r.quad}, rank score ${r.score.toFixed(1)}${scale < 1 ? ' (half size: market under its 200-day)' : ''}` });
+        else if (hv > per * 1.6) out.push({ key, side: 'SELL', valueIDR: hv - per, reason: `trim to ${scale < 1 ? 'half ' : ''}target` });
+      }
+      return out;
+    },
     dca(s, c) {
       const p = s.params || {}, every = p.every || 'weekly';
       const d = c.local; // Date shifted to WIB, read with getUTC*
@@ -751,6 +1086,7 @@
         tech: (k) => (market[k] && market[k].tech) || null,
         ml: (k, m) => (market[k] && market[k].ml && market[k].ml[m]) || null,
         heat: (k, g) => (market[k] && market[k].heat && market[k].heat[g]) || null,
+        rot: (k) => (market[k] && market[k].rot) || null,
         pos: (k) => book.positions[posId(s.id, k)] || null,
         held: (k) => (book.positions[posId(s.id, k)] || {}).qty || 0,
         heldValue: (k) => { const p = book.positions[posId(s.id, k)]; return p && p.qty > 0 ? positionValueIDR(p, market, fx) : 0; },
@@ -945,6 +1281,11 @@
     const corp = input.corp ? adjustCorpForSeries(input.corp, input.series) : null;
     if (corp) { const b0 = emptyBook(); b0.meta._corp = { last: (input.start || '2000-01-01') }; }
     const ids = strategies.map((s) => s.id), themeStrats = strategies.filter((s) => s.type === 'theme' && s.params && s.params.theme);
+    const rotPre = {};
+    for (const s of strategies.filter((x) => x.type === 'sector')) {
+      const mk = (s.params && s.params.marketKey) || 'us:SPY', mser = input.series[mk];
+      for (const k of (s.params && s.params.symbols) || []) if (!rotPre[k] && input.series[k] && mser) { const g = rrg(input.series[k], mser); if (g) rotPre[k] = g; }
+    }
     const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
     const eq = Object.fromEntries(ids.map((id) => [id, []])), fu = Object.fromEntries(ids.map((id) => [id, []]));
     const orders = [], warnCount = {};
@@ -981,6 +1322,11 @@
             const m = market[k] = market[k] || {}; m.ml = Object.assign({}, m.ml || {}, { [name]: f });
           }
         }
+      }
+      for (const [k, g] of Object.entries(rotPre)) {
+        const s = S[k]; if (!s || s.i < 0) continue;
+        const r = g.ratio[s.i], m = g.mom[s.i]; if (r == null || m == null) continue;
+        (market[k] = market[k] || {}).rot = { ratio: r, mom: m, quad: quadOf(r, m), score: rotScore(r, m) };
       }
       for (const ts of themeStrats) {
         const feats = {}; for (const k of ts.params.symbols || []) { const s = S[k]; if (s && s.i >= 0 && s.dates[s.i] >= addDays(d, -5)) feats[k] = heatFeatures(s, s.i); }
@@ -1191,11 +1537,14 @@
     dca: { capital: 15e6, params: { every: 'weekly', weekday: 1, dom: 1, legs: [{ key: 'us:SPY', amountIDR: 300000 }, { key: 'cx:BTC', amountIDR: 200000 }] } },
     theme: { capital: 15e6, params: { theme: 'bigtech', topK: 3, keepTop: 6, minHeat: 0.25, every: 'weekly', symbols: ['us:AAPL', 'us:MSFT', 'us:NVDA', 'us:GOOGL', 'us:AMZN', 'us:META', 'us:TSLA', 'us:AVGO', 'us:TSM', 'us:AMD', 'us:ORCL', 'us:PLTR', 'us:ASML', 'us:MU', 'us:ARM', 'us:QCOM', 'us:CRM', 'us:NFLX', 'us:ANET', 'us:CRWD'] } },
     model: { capital: 15e6, params: { model: 'gbm', topK: 3, keepTop: 6, minEdgePct: 0.3, symbols: ['us:SPY', 'us:QQQ', 'us:DIA', 'us:IWM', 'us:XLK', 'us:SMH', 'us:XLF', 'us:XLE', 'idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:BBNI', 'idx:TLKM', 'idx:ASII', 'idx:ANTM', 'idx:PTBA', 'idx:INCO', 'idx:MDKA', 'cx:BTC', 'cx:ETH', 'cx:SOL'] } },
+    sector: { capital: 20e6, params: { symbols: ['us:ITA', 'us:SHLD', 'us:GRID', 'us:BOTZ', 'us:SMH', 'us:XLB', 'us:LIT', 'us:COPX', 'us:GDX', 'us:URA', 'us:ICLN', 'us:XLE', 'us:XLV', 'us:XBI', 'us:XLF', 'us:XLP', 'us:XLY', 'us:CIBR', 'us:XLK', 'us:XLU'], marketKey: 'us:SPY', top: 3, keepTop: 6, every: 'weekly', regime: false, requireLeading: true } },
   };
 
   return {
     CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, PRESETS, THEMES, mergeSignals, indicators, backtest, scoreSeries,
     heatFeatures, heatScores, HEAT_W, idxTick, toTick, idxLimits, execPrice, DEFAULT_FILL, DEFAULT_RISK, DEFAULT_DIVTAX,
+    CATALOG, mergeThemes, finishReview, mergeReviews, mergeScans, scanPlan, MARKET_REF, eqIndex, rrg, quadOf, rotScore, rotationScores, mergeRotation, reviewThemes, applySuggestions, REVIEW_DEFAULT,
+    parseForm4, ownerScoreUS, holdersFromIdx, ownerScoreIDX, pushHolderSnap, ownerScoreFunds, ownersSummary,
     MARKET_CAL, macroEvents, sessionStatus, usEtOffset, fundFromIdx, fundFromUs, normPost, socialStats, socialQueries,
     perfBreakdown, exposure, correlation, goalSim, monthlyNeeded, taxSummary, treemap,
     corpDate, corpFromIdx, corpFromUs, adjustCorpForSeries, applyCorp, holdingsFromPayload, reconcile, evalAlerts, newsTime, newsStats, scanThemes, mergeHeat, scanLog, forwardCheck, heatCheck,
