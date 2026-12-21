@@ -19,7 +19,8 @@
   const CCY = { us: 'USD', idx: 'IDR', cx: 'IDR' };
   const ORDER_TYPE = { us: 'MARKET', idx: 'LIMIT', cx: 'MARKET' };
   const DEFAULT_FEES = { us: 15, idxBuy: 15, idxSell: 25, cx: 20 }; // basis points, paper assumptions
-  const TYPES = ['rebalance', 'trend', 'meanrev', 'dca'];
+  const TYPES = ['rebalance', 'trend', 'meanrev', 'dca', 'model'];
+  const MODELS = { ridge: 'Ridge regression', gbm: 'Gradient-boosted trees' };
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const parseKey = (k) => { const i = String(k).indexOf(':'); return { cls: k.slice(0, i), sym: k.slice(i + 1) }; };
@@ -51,7 +52,7 @@
   function strategyKeys(s) {
     const p = s.params || {};
     if (s.type === 'rebalance') return Object.keys(p.targets || {});
-    if (s.type === 'trend' || s.type === 'meanrev') return (p.symbols || []).slice();
+    if (s.type === 'trend' || s.type === 'meanrev' || s.type === 'model') return (p.symbols || []).slice();
     if (s.type === 'dca') return (p.legs || []).map((l) => l.key);
     return [];
   }
@@ -60,15 +61,17 @@
   }
   /** Which keys need a price, and which need technicals (DAILY). Pass every book you will value. */
   function requiredData(strategies, books) {
-    const prices = new Set(), tech = new Set();
+    const prices = new Set(), tech = new Set(), ml = new Set(), models = new Set();
     for (const s of strategies || []) {
       if (!s.enabled) continue;
       strategyKeys(s).forEach((k) => prices.add(k));
       if (s.type === 'trend' || s.type === 'meanrev') (s.params.symbols || []).forEach((k) => tech.add(k));
+      if (s.type === 'model') { (s.params.symbols || []).forEach((k) => ml.add(k)); models.add(s.params.model || 'gbm'); }
     }
     for (const b of books || []) heldKeys(b).forEach((k) => prices.add(k));
     const group = (set) => { const g = { us: [], idx: [], cx: [] }; set.forEach((k) => { const { cls, sym } = parseKey(k); (g[cls] = g[cls] || []).push(sym); }); return g; };
-    return { prices: [...prices].sort(), tech: [...tech].sort(), pricesByClass: group(prices), techByClass: group(tech) };
+    return { prices: [...prices].sort(), tech: [...tech].sort(), pricesByClass: group(prices), techByClass: group(tech),
+      ml: [...ml].sort(), mlByClass: group(ml), models: [...models].sort() };
   }
 
   /* ---------- valuation ---------- */
@@ -86,7 +89,7 @@
   function valueBook(book, market, fx) {
     book = normBook(book);
     const by = {}; let equity = 0, cash = 0;
-    for (const sid of Object.keys(book.sleeves)) { const e = sleeveEquity(book, sid, market, fx); by[sid] = e; equity += e.equity; cash += e.cash; }
+    for (const sid of Object.keys(book.sleeves)) { const e = sleeveEquity(book, sid, market, fx); e.funded = book.sleeves[sid].funded || 0; by[sid] = e; equity += e.equity; cash += e.cash; }
     return { equityIDR: equity, cashIDR: cash, byStrat: by };
   }
 
@@ -176,6 +179,25 @@
       }
       return out;
     },
+    model(s, c) {
+      // Hold the top-K symbols whose model forecast (horizon log return) clears minEdgePct; equal weight.
+      const p = s.params || {}, m = p.model || 'gbm', syms = p.symbols || [];
+      const k = Math.max(1, p.topK || 3), edge = (p.minEdgePct ?? 0.3) / 100;
+      if (!syms.length || c.equity <= 0) return [];
+      const scored = syms.map((key) => ({ key, f: c.ml(key, m) })).filter((x) => x.f && typeof x.f.pred === 'number');
+      if (!scored.length) { c.warn(`${s.name}: no ${m} forecasts available`); return []; }
+      const pick = new Set(scored.filter((x) => x.f.pred >= edge).sort((a, b) => b.f.pred - a.f.pred).slice(0, k).map((x) => x.key));
+      const per = c.equity / k, out = [];
+      for (const key of c.ownKeys()) if (!pick.has(key)) {
+        const f = c.ml(key, m);
+        out.push({ key, side: 'SELL', all: true, reason: f ? `${m} forecast ${pct(f.pred)} left top ${k}` : `${m}: no forecast` });
+      }
+      for (const key of pick) {
+        const hv = c.heldValue(key), f = c.ml(key, m);
+        if (hv < per * 0.5) out.push({ key, side: 'BUY', valueIDR: per - hv, reason: `${m} forecast ${pct(f.pred)} (top ${k})` });
+      }
+      return out;
+    },
     dca(s, c) {
       const p = s.params || {}, every = p.every || 'weekly';
       const d = c.local; // Date shifted to WIB, read with getUTC*
@@ -225,6 +247,7 @@
         cash: () => book.sleeves[s.id].cash,
         price: (k) => priceOf(market, k),
         tech: (k) => (market[k] && market[k].tech) || null,
+        ml: (k, m) => (market[k] && market[k].ml && market[k].ml[m]) || null,
         pos: (k) => book.positions[posId(s.id, k)] || null,
         held: (k) => (book.positions[posId(s.id, k)] || {}).qty || 0,
         heldValue: (k) => { const p = book.positions[posId(s.id, k)]; return p && p.qty > 0 ? positionValueIDR(p, market, fx) : 0; },
@@ -310,6 +333,17 @@
     return out;
   }
 
+  /** Merge a predictor output ({models:{name:{preds:{key:{pred,z}}}}}) into a market map, in place. */
+  function mergeSignals(market, sig) {
+    for (const [name, mm] of Object.entries((sig && sig.models) || {})) {
+      for (const [key, f] of Object.entries(mm.preds || {})) {
+        const m = market[key] = market[key] || {};
+        m.ml = Object.assign({}, m.ml || {}, { [name]: f });
+      }
+    }
+    return market;
+  }
+
   /* ---------- defaults ---------- */
   const DEFAULT_UNIVERSE = [
     { id: 'us-idx', name: 'US indexes', keys: ['us:SPY', 'us:QQQ', 'us:DIA', 'us:IWM'] },
@@ -324,10 +358,11 @@
     trend: { capital: 20e6, params: { symbols: ['us:QQQ', 'us:SMH', 'us:XLK', 'idx:BMRI', 'cx:SOL'], fast: 'SMA_50', slow: 'SMA_200' } },
     meanrev: { capital: 15e6, params: { symbols: ['idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:BBNI', 'idx:ASII'], rsiKey: 'RSI_12', buyBelow: 30, sellAbove: 70, slicePct: 50, stopLossPct: 8, takeProfitPct: 12 } },
     dca: { capital: 15e6, params: { every: 'weekly', weekday: 1, dom: 1, legs: [{ key: 'us:SPY', amountIDR: 300000 }, { key: 'cx:BTC', amountIDR: 200000 }] } },
+    model: { capital: 15e6, params: { model: 'gbm', topK: 3, minEdgePct: 0.3, symbols: ['us:SPY', 'us:QQQ', 'us:DIA', 'us:IWM', 'us:XLK', 'us:SMH', 'us:XLF', 'us:XLE', 'idx:BBCA', 'idx:BBRI', 'idx:BMRI', 'idx:BBNI', 'idx:TLKM', 'idx:ASII', 'idx:ANTM', 'idx:PTBA', 'idx:INCO', 'idx:MDKA', 'cx:BTC', 'cx:ETH', 'cx:SOL'] } },
   };
 
   return {
-    CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, DEFAULT_UNIVERSE, TEMPLATES,
+    CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, mergeSignals,
     parseKey, roundQty, emptyBook, requiredData, strategyKeys, heldKeys,
     valueBook, sleeveEquity, applyFill, run, flattenTech, pricesFromPayload, isoWeek,
   };

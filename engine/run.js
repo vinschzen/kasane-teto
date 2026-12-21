@@ -7,7 +7,7 @@
  *   node engine/run.js run     <input.json> [out.json] -> evaluate strategies, print result
  *
  * state.json : { strategies:[...], books:[paperBook, liveBook] }
- * <dir> files: prices-us.json, prices-idx.json, prices-cx.json, tech-<cls>-<SYM>.json
+ * <dir> files: prices-us.json, prices-idx.json, prices-cx.json, tech-<cls>-<SYM>.json, ml.json (optional)
  *              (each = the raw JSON a Pluang price/technicals tool returned)
  * input.json : { now, mode, fx, fees, strategies, book, market }
  */
@@ -51,6 +51,8 @@ function market(dir) {
     const t = E.flattenTech(read(path.join(dir, f)));
     m[key] = Object.assign(m[key] || {}, { tech: t });
   }
+  const mlf = path.join(dir, 'ml.json');
+  if (fs.existsSync(mlf)) E.mergeSignals(m, read(mlf));
   if (missing.length) m._missing = missing;
   return m;
 }

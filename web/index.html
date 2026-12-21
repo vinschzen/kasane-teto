@@ -38,6 +38,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--grp2
  .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5rem;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8rem;margin-inline-start:-8.5rem;color:var(--dim);font-style:italic;font-size:15px}
  .stack td:empty{display:none}.stack td svg{margin-left:0}
  .stack tbody tr:last-child td,table.mk tbody tr:last-child td{border-bottom:0}
+ .stack td.empty{padding-inline-start:0}.stack td.empty::before{content:none}
 }
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -105,7 +106,7 @@ figure{margin:0}
 <section class="hero"><div class="wrap">
   <p class="kicker" id="heroKick">Paper mode</p>
   <h1 id="heroTitle">Portfolio overview</h1>
-  <p class="sub" id="heroSub">Four strategies trade simulated capital against live Pluang prices. Switch to Live and they write order tickets for you to place yourself.</p>
+  <p class="sub" id="heroSub">Your strategies trade simulated capital against live Pluang prices, side by side. Switch to Live and they write order tickets for you to place yourself.</p>
   <div class="figs">
     <div class="fig"><div class="l">Paper book</div><div class="v" id="fPaper">—</div><div class="d dim" id="fPaperD">&nbsp;</div></div>
     <div class="fig"><div class="l">Live book</div><div class="v" id="fLive">—</div><div class="d dim" id="fLiveD">&nbsp;</div></div>
@@ -169,9 +170,10 @@ details.help[open] summary{margin-bottom:10px}
 <nav class="tabs" aria-label="Sections"><div class="wrap"><div class="seg" id="tabs">
   <a href="#markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M5 15l4-5 4 3 6-7"/></svg>Markets</a>
   <a href="#strategies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Strategies</a>
+  <a href="#lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</a>
   <a href="#book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>Book</a>
   <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h4"/></svg>Live</a>
-  <a href="#log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Log</a>
+
 </div></div></nav>
 
 <main class="wrap">
@@ -212,7 +214,7 @@ textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monosp
 <section id="strategies">
   <div class="bar"><h2>Strategies</h2>
     <div class="acts" style="margin:0">
-      <select id="newType" aria-label="New strategy type" style="width:auto"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option></select>
+      <select id="newType" aria-label="New strategy type" style="width:auto"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option></select>
       <button id="addStrat">Add</button>
       <button id="previewBtn">Preview</button>
       <button class="pri" id="runBtn">Run now</button>
@@ -272,9 +274,53 @@ textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monosp
   <p class="note">Holdings, wallets and open orders are your real Pluang account, read-only. The live book can differ from them if you trade outside your tickets.</p>
 </section>
 
-<section id="log">
-  <div class="bar"><h2>Run log</h2></div>
-  <p class="lede">Every evaluation, whether by the scheduled task, “Run now” or setup, with what it did and anything it couldn’t do.</p>
+<style>
+.lb-name b{font-weight:600}.lb-name .type{margin-left:6px}.bench td{font-style:italic;color:var(--dim)}.bench td b{color:var(--dim)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:8px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.cmp{width:100%;height:240px;display:block}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.mcard{background:var(--grp);border-radius:14px;padding:14px 18px;box-shadow:inset 0 0 0 .5px var(--sep)}
+.mcard h3{font-size:22px}.mcard .org{font-size:14px;color:var(--dim);font-style:italic}
+.mcard dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:10px 0 0;font-size:15px}.mcard dt{color:var(--dim)}.mcard dd{margin:0;text-align:right}
+.mcard.locked{opacity:.78}
+.tl{list-style:none;margin:0;padding:0}
+.tl .day{font-family:var(--disp);font-size:20px;font-weight:600;margin:16px 0 4px}
+.tl li.ev{display:grid;grid-template-columns:52px 14px minmax(0,1fr);gap:0 10px;padding:6px 0;align-items:start}
+.tl .t{font-size:14px;color:var(--dim);text-align:right;padding-top:2px}
+.tl .k{width:9px;height:9px;border-radius:50%;margin-top:8px;background:var(--dim)}
+.tl .k.edit{background:var(--acc)}.tl .k.run{background:var(--sep);box-shadow:inset 0 0 0 1.5px var(--dim)}.tl .k.create{background:var(--up)}.tl .k.delete{background:var(--dn)}.tl .k.mode{background:var(--live)}.tl .k.model{background:var(--acc2)}
+.tl .x .sm{display:block}
+.lb .sub{display:none}
+@media(max-width:640px){
+ table.lb thead{display:none}
+ table.lb tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm ret" "nm spk";gap:2px 12px;align-items:center;padding:10px 0;border-bottom:.5px solid var(--sep)}
+ table.lb td{border:0!important;padding:0;white-space:normal}.lb .c-nm{grid-area:nm}.lb .c-ret{grid-area:ret;font-weight:600;text-align:right}.lb .c-spk{grid-area:spk}.lb .c-spk svg{width:80px;height:22px}
+ .lb .c-x{display:none}.lb .sub{display:block;font-size:13px;color:var(--dim);font-style:italic}
+}
+@media(max-width:640px){.cmp{height:200px}.models{grid-template-columns:1fr}}
+</style>
+<section id="lab">
+  <div class="bar"><h2>Lab</h2><div class="seg" id="labSeg" role="group" aria-label="Period"><button data-v="all" aria-pressed="true">All time</button><button data-v="ver" aria-pressed="false">Since last edit</button></div></div>
+  <p class="lede">Every enabled strategy runs side by side on paper. This is where you see which ones earn their keep against the benchmarks, how the models are scoring, and what changed when.</p>
+  <details class="help"><summary>How the leaderboard is scored</summary>
+    <dl class="gloss">
+      <dt>Return</dt><dd>Time-weighted: adding or removing capital doesn’t count as performance. Fees are included.</dd>
+      <dt>Max drawdown</dt><dd>The worst fall from a previous high, in percent. Smaller is better.</dd>
+      <dt>Sharpe</dt><dd>Average daily return divided by its volatility, annualised. Shown once a strategy has 20 days of history; before that it’s mostly noise.</dd>
+      <dt>Version</dt><dd>Goes up each time you change a strategy’s rules or capital. “Since last edit” scores only the current version.</dd>
+      <dt>Benchmarks</dt><dd>Plain buy-and-hold sleeves. A strategy that can’t beat them after fees isn’t adding anything.</dd>
+    </dl>
+  </details>
+  <div class="card"><div class="hd"><h3>Leaderboard</h3><span class="sm dim" id="lbNote"></span></div><div class="bd scroll"><table id="lbT" class="lb"></table>
+    <p class="cap"><b>Table 5.</b> Paper strategies ranked by return over the selected period. Benchmarks in italics.</p></div></div>
+  <div class="card"><div class="hd"><h3>Side by side</h3></div><div class="bd"><svg class="cmp" id="cmp" role="img" aria-label="Strategy comparison chart"></svg><div class="legend" id="cmpLeg"></div>
+    <p class="cap"><b>Figure 3.</b> Each strategy’s time-weighted value, starting at 100 when it began (or at its last edit).</p></div></div>
+  <p class="glabel">Models</p>
+  <div class="models" id="modelCards"></div>
+  <p class="note" id="modelNote"></p>
+  <p class="glabel">Timeline</p>
+  <div class="card"><div class="bd"><ul class="tl" id="timeline"></ul></div></div>
+  <p class="glabel">Runs</p>
   <div class="card"><div class="bd scroll" style="padding-top:16px"><table id="runT" class="stack"></table></div></div>
 </section>
 </main>
@@ -302,10 +348,10 @@ const TOOLS = {
   ohlc: { us: 'us_stocks_get_ohlc', idx: 'indo_stocks_get_ohlc', cx: 'crypto_get_ohlc' },
   tech: { us: 'us_stocks_get_technicals', idx: 'indo_stocks_get_technicals', cx: 'crypto_get_technicals' },
 };
-const TYPE_LABEL = { rebalance: 'Allocation + rebalance', trend: 'Trend following', meanrev: 'Mean reversion', dca: 'DCA schedule' };
+const TYPE_LABEL = { rebalance: 'Allocation + rebalance', trend: 'Trend following', meanrev: 'Mean reversion', dca: 'DCA schedule', model: 'ML model' };
 const MA_KEYS = ['SMA_5', 'SMA_10', 'SMA_20', 'SMA_50', 'SMA_100', 'SMA_200', 'EMA_5', 'EMA_10', 'EMA_20', 'EMA_50', 'EMA_100', 'EMA_200'];
 
-const st = { cfg: null, strats: [], books: { paper: null, live: null }, tickets: [], runs: [], snaps: [], fills: [],
+const st = { cfg: null, strats: [], books: { paper: null, live: null }, tickets: [], runs: [], snaps: [], fills: [], history: [], signals: null, labPeriod: 'all',
   prices: {}, ohlc: {}, tech: {}, fx: null, usStatus: null, acct: null, wallet: null, open: null, bookView: 'paper', tab: 'markets' };
 let db = null, mcp = null, sid = null, drafts = {};
 
@@ -500,6 +546,7 @@ function paramsToForm(s) {
   if (s.type === 'rebalance') return { targets: Object.entries(p.targets || {}).map(([k, w]) => `${k} ${+(w * 100).toFixed(2)}`).join('\n'), driftPct: p.driftPct ?? 5, minTradeIDR: p.minTradeIDR ?? 100000 };
   if (s.type === 'trend') return { symbols: (p.symbols || []).join(', '), fast: p.fast || 'SMA_50', slow: p.slow || 'SMA_200' };
   if (s.type === 'meanrev') return { symbols: (p.symbols || []).join(', '), rsiKey: p.rsiKey || 'RSI_12', buyBelow: p.buyBelow ?? 30, sellAbove: p.sellAbove ?? 70, slicePct: p.slicePct ?? 50, stopLossPct: p.stopLossPct ?? 8, takeProfitPct: p.takeProfitPct ?? 12 };
+  if (s.type === 'model') return { model: p.model || 'gbm', topK: p.topK ?? 3, minEdgePct: p.minEdgePct ?? 0.3, symbols: (p.symbols || []).join(', ') };
   return { every: p.every || 'weekly', weekday: p.weekday || 1, dom: p.dom || 1, legs: (p.legs || []).map((l) => `${l.key} ${l.amountIDR}`).join('\n') };
 }
 function field(id, label, val, type = 'number', extra = '') { return `<div><label for="${id}">${label}</label><input id="${id}" data-f="${id.split('__')[1]}" type="${type}" value="${esc(val)}" ${extra}></div>`; }
@@ -513,14 +560,15 @@ function stratCard(s) {
   if (s.type === 'rebalance') body = field(i('driftPct'), 'Rebalance when off target by (%)', d.driftPct, 'number', 'min="0.5" step="0.5"') + field(i('minTradeIDR'), 'Smallest trade (IDR)', d.minTradeIDR, 'number', 'min="0" step="50000"') + area(i('targets'), 'Targets — one per line: key weight%', d.targets, 'us:SPY 30\nidx:BBCA 15\ncx:BTC 10');
   else if (s.type === 'trend') body = sel(i('fast'), 'Fast average', d.fast, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + sel(i('slow'), 'Slow average', d.slow, MA_KEYS.map((k) => [k, k.replace('_', ' ')])) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'us:QQQ, idx:BMRI, cx:SOL');
   else if (s.type === 'meanrev') body = sel(i('rsiKey'), 'RSI', d.rsiKey, [['RSI_6', 'RSI 6'], ['RSI_12', 'RSI 12']]) + field(i('buyBelow'), 'Buy at or below', d.buyBelow) + field(i('sellAbove'), 'Sell at or above', d.sellAbove) + field(i('slicePct'), 'Slice per entry (%)', d.slicePct) + field(i('stopLossPct'), 'Stop-loss (%)', d.stopLossPct) + field(i('takeProfitPct'), 'Take-profit (%)', d.takeProfitPct) + area(i('symbols'), 'Symbols — comma separated', d.symbols, 'idx:BBCA, idx:BBRI');
+  else if (s.type === 'model') body = sel(i('model'), 'Model', d.model, Object.entries(E.MODELS)) + field(i('topK'), 'Hold the top', d.topK, 'number', 'min="1" max="10" step="1"') + field(i('minEdgePct'), 'Only if forecast ≥ (%)', d.minEdgePct, 'number', 'step="0.1"') + area(i('symbols'), 'Candidates — comma separated', d.symbols, 'us:SPY, idx:BBCA, cx:BTC');
   else body = sel(i('every'), 'Every', d.every, [['daily', 'Day'], ['weekly', 'Week'], ['monthly', 'Month']]) + sel(i('weekday'), 'Weekly on', d.weekday, [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [7, 'Sunday']]) + field(i('dom'), 'Monthly on day', d.dom, 'number', 'min="1" max="28"') + area(i('legs'), 'Buys — one per line: key amountIDR', d.legs, 'us:SPY 300000\ncx:BTC 200000');
   const v = st.books[mode()] && fx() ? E.sleeveEquity(st.books[mode()], s.id, st.prices, fx()) : null;
-  return `<div class="card" id="card-${esc(s.id)}" data-id="${esc(s.id)}"><div class="hd"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3>${esc(d.name || s.name)}</h3><span class="type">${esc(TYPE_LABEL[s.type])}</span>${drafts[s.id] ? '<span class="dirty">unsaved</span>' : ''}</div>
+  return `<div class="card" id="card-${esc(s.id)}" data-id="${esc(s.id)}"><div class="hd"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3>${esc(d.name || s.name)}</h3><span class="type">${esc(s.benchmark ? 'Benchmark' : TYPE_LABEL[s.type])}</span><span class="type">v${esc(s.version || 1)}</span>${drafts[s.id] ? '<span class="dirty">unsaved</span>' : ''}</div>
     <div class="sm dim">${v ? `${mode()} sleeve ${rpS(v.equity)} · cash ${rpS(v.cash)}` : ''}</div></div><div class="bd"><div class="sgrid">
     <div class="full" style="display:flex;gap:16px;flex-wrap:wrap;align-items:end"><div style="flex:1 1 200px"><label for="${i('name')}" class="sm dim">Name</label><input id="${i('name')}" data-f="name" value="${esc(d.name)}"></div>
     <div style="flex:1 1 160px"><label for="${i('capital')}" class="sm dim">Capital (IDR)</label><input id="${i('capital')}" data-f="capital" type="number" min="0" step="1000000" value="${esc(d.capital)}"></div>
     <label class="tog"><input type="checkbox" id="${i('enabled')}" data-f="enabled" ${d.enabled ? 'checked' : ''}> Enabled</label></div>
-    ${body}</div><div class="acts"><button class="pri" data-act="save">Save</button>${drafts[s.id] ? '<button data-act="discard">Discard changes</button>' : ''}<button class="ghost" data-act="del">Delete</button></div><div class="note warn" data-err></div></div></div>`;
+    ${body}</div><div class="acts"><button class="pri" data-act="save">Save</button>${drafts[s.id] ? '<button data-act="discard">Discard changes</button>' : ''}<button data-act="dup">Duplicate</button><button class="ghost" data-act="del">Delete</button></div><div class="note warn" data-err></div></div></div>`;
 }
 function renderStrats() {
   const list = $('stratList');
@@ -553,6 +601,9 @@ function formToStrategy(s, d) {
     p.symbols = keys(d.symbols); p.symbols.filter((k) => !keyOk(k)).forEach((k) => errs.push(`bad symbol: ${k}`));
     if (s.type === 'trend') { p.fast = d.fast; p.slow = d.slow; }
     else Object.assign(p, { rsiKey: d.rsiKey, buyBelow: +d.buyBelow, sellAbove: +d.sellAbove, slicePct: +d.slicePct, stopLossPct: +d.stopLossPct, takeProfitPct: +d.takeProfitPct });
+  } else if (s.type === 'model') {
+    p.model = E.MODELS[d.model] ? d.model : 'gbm'; p.topK = Math.min(10, Math.max(1, Math.round(+d.topK || 3))); p.minEdgePct = +d.minEdgePct || 0;
+    p.symbols = keys(d.symbols); p.symbols.filter((k) => !keyOk(k)).forEach((k) => errs.push(`bad symbol: ${k}`));
   } else {
     Object.assign(p, { every: d.every, weekday: +d.weekday, dom: Math.min(28, Math.max(1, +d.dom || 1)), legs: [] });
     for (const [k, a] of lines(d.legs)) { const kk = keys(k)[0]; if (!keyOk(kk) || !(+a > 0)) { errs.push(`bad buy line: ${k} ${a ?? ''}`); continue; } p.legs.push({ key: kk, amountIDR: +a }); }
@@ -570,6 +621,7 @@ async function marketFor(strats, books) {
   if (techMiss.length) await loadTech(techMiss);
   const m = {};
   for (const k of new Set([...need.prices, ...need.tech])) m[k] = { price: st.prices[k] && st.prices[k].price, tech: st.tech[k] && !st.tech[k]._err ? st.tech[k] : null };
+  if (st.signals) E.mergeSignals(m, st.signals);
   return m;
 }
 async function evaluate() {
@@ -711,6 +763,125 @@ async function execTicket(t) {
   toast('Live book updated');
 }
 
+/* ---------- lab: leaderboard, comparison, models, timeline ---------- */
+const LINE = ['#c98a3a', '#8a9a4b', '#b5562b', '#4f7a78', '#8c6a9a', '#b9a27a', '#9a3a2a', '#6f8a5a', '#a07a4a', '#5a6f8a'];
+const jDate = (iso) => new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(0, 10);
+function stratName(id) { const s = st.strats.find((x) => x.id === id); if (s) return s.name; const h = st.history.find((x) => x.stratId === id && x.name); return (h ? h.name : id) + ' (deleted)'; }
+function seriesFor(sid, since) {
+  const pts = [];
+  for (const s of st.snaps) { if (s.mode !== 'paper' || !s.byStrat || !s.byStrat[sid]) continue; const b = s.byStrat[sid]; pts.push({ ts: s.ts, e: b.equity, f: b.funded }); }
+  const book = st.books.paper, f = fx();
+  if (book && f && book.sleeves && book.sleeves[sid]) { const v = E.valueBook(book, st.prices, f).byStrat[sid]; if (v) pts.push({ ts: new Date().toISOString(), e: v.equity, f: book.sleeves[sid].funded, live: true }); }
+  const fundedNow = book && book.sleeves && book.sleeves[sid] ? book.sleeves[sid].funded : null;
+  const out = []; let prev = null, v = 100;
+  for (const p of pts) {
+    if (p.f == null) p.f = fundedNow;
+    if (since && p.ts < since) { prev = p; continue; }
+    if (!out.length) { v = since && prev ? 100 * (p.e - (p.f - prev.f)) / prev.e : (p.f ? (p.e / p.f) * 100 : 100); if (!isFinite(v)) v = 100; }
+    else { const flow = (p.f || 0) - (prev.f || 0); const r = prev.e > 0 ? (p.e - flow) / prev.e - 1 : 0; v *= 1 + r; }
+    out.push({ ts: p.ts, v }); prev = p;
+  }
+  return out;
+}
+function metrics(series) {
+  if (!series.length) return null;
+  let peak = -Infinity, dd = 0;
+  for (const p of series) { peak = Math.max(peak, p.v); dd = Math.min(dd, p.v / peak - 1); }
+  const daily = new Map(); for (const p of series) daily.set(jDate(p.ts), p.v);
+  const dv = [...daily.values()], rets = dv.slice(1).map((x, i) => x / dv[i] - 1);
+  let sharpe = null;
+  if (rets.length >= 20) { const m = rets.reduce((a, x) => a + x, 0) / rets.length, sd = Math.sqrt(rets.reduce((a, x) => a + (x - m) ** 2, 0) / (rets.length - 1)); sharpe = sd > 0 ? (m / sd) * Math.sqrt(252) : null; }
+  return { ret: series[series.length - 1].v / 100 - 1, dd, sharpe, days: daily.size, from: series[0].ts };
+}
+function renderLab() {
+  if (st.tab !== 'lab') return;
+  for (const b of $('labSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.labPeriod));
+  const book = st.books.paper;
+  const ids = new Set([...Object.keys((book && book.sleeves) || {}), ...st.strats.filter((s) => s.enabled).map((s) => s.id)]);
+  const rows = [...ids].map((id) => {
+    const s = st.strats.find((x) => x.id === id) || {};
+    const since = st.labPeriod === 'ver' ? (s.versionAt || s.createdAt || null) : null;
+    const ser = seriesFor(id, since), m = metrics(ser);
+    const trades = st.fills.filter((f) => f.strat === id && (f.book || 'paper') === 'paper' && (!since || f.ts >= since)).length;
+    return { id, s, ser, m, trades };
+  }).sort((a, b) => (b.m ? b.m.ret : -9) - (a.m ? a.m.ret : -9));
+  rows.forEach((r, i) => (r.col = LINE[i % LINE.length]));
+  $('lbNote').textContent = st.labPeriod === 'ver' ? 'each strategy since its current version' : 'since each strategy started';
+  $('lbT').innerHTML = rows.length ? `<thead><tr><th>Strategy</th><th>Ver.</th><th>Since</th><th>Return</th><th>Max drawdown</th><th>Sharpe</th><th>Trades</th><th>Path</th></tr></thead><tbody>${rows.map((r, i) => {
+    const m = r.m, s = r.s;
+    const shp = m && m.sharpe != null ? m.sharpe.toFixed(2) : null;
+    const sub = `v${s.version || 1}${m ? ` · since ${when(m.from)} · DD ${pc(m.dd)} · Sharpe ${shp ?? m.days + 'd of 20'}` : ''} · ${r.trades} trades`;
+    return `<tr class="${s.benchmark ? 'bench' : ''}"><td class="lb-name c-nm"><span class="dim">${i + 1}.</span> <b>${esc(s.name || stratName(r.id))}</b>${s.enabled === false ? ' <span class="type">paused</span>' : ''}<span class="sub">${esc(sub)}</span></td>
+      <td class="c-x">v${esc(s.version || 1)}</td><td class="c-x">${m ? esc(when(m.from)) : '—'}</td><td class="c-ret ${cls(m && m.ret)}">${m ? pc(m.ret) : 'not started'}</td>
+      <td class="c-x">${m ? (m.dd < 0 ? `<span class="dn">${pc(m.dd)}</span>` : '0.00%') : '—'}</td><td class="c-x">${shp ?? `<span class="dim sm">${m ? m.days + 'd of 20' : '—'}</span>`}</td>
+      <td class="c-x">${r.trades}</td><td class="c-spk">${spark(r.ser.map((p) => p.v), 90, 24)}</td></tr>`;
+  }).join('')}</tbody>` : '<tr><td class="empty">No paper strategies have run yet.</td></tr>';
+  // comparison chart
+  const svg = $('cmp'), w = svg.clientWidth || 600, h = svg.clientHeight || 240;
+  const all = rows.filter((r) => r.ser.length >= 2);
+  if (!all.length) { svg.innerHTML = `<text x="8" y="28" fill="var(--dim)" font-size="15" font-style="italic">The comparison starts after the next run.</text>`; $('cmpLeg').innerHTML = ''; }
+  else {
+    const t0 = Math.min(...all.map((r) => Date.parse(r.ser[0].ts))), t1 = Math.max(...all.map((r) => Date.parse(r.ser[r.ser.length - 1].ts)));
+    const vs = all.flatMap((r) => r.ser.map((p) => p.v)), lo = Math.min(99.5, ...vs), hi = Math.max(100.5, ...vs);
+    const X = (t) => 44 + ((t - t0) / Math.max(1, t1 - t0)) * (w - 54), Y = (v) => 10 + (1 - (v - lo) / (hi - lo)) * (h - 34);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.innerHTML = `<line x1="44" x2="${w - 10}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--sep)" stroke-dasharray="3 4"/>
+      <text x="0" y="${Y(hi) + 5}" fill="var(--dim)" font-size="13">${hi.toFixed(1)}</text><text x="0" y="${Y(100) + 4}" fill="var(--dim)" font-size="13">100</text><text x="0" y="${Y(lo)}" fill="var(--dim)" font-size="13">${lo.toFixed(1)}</text>
+      ${all.map((r) => `<path d="${r.ser.map((p, i) => (i ? 'L' : 'M') + X(Date.parse(p.ts)).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join('')}" fill="none" stroke="${r.col}" stroke-width="${r.s.benchmark ? 1.4 : 2}" ${r.s.benchmark ? 'stroke-dasharray="5 4"' : ''}/>`).join('')}
+      <text x="44" y="${h - 4}" fill="var(--dim)" font-size="13">${esc(when(new Date(t0).toISOString()))}</text><text x="${w - 10}" y="${h - 4}" fill="var(--dim)" font-size="13" text-anchor="end">now</text>`;
+    $('cmpLeg').innerHTML = all.map((r) => `<span><i style="background:${r.col}"></i>${esc(r.s.name || stratName(r.id))}</span>`).join('');
+  }
+  renderModels(); renderTimeline();
+}
+function renderModels() {
+  const sg = st.signals;
+  if (!sg) { $('modelCards').innerHTML = '<div class="empty">No model signals yet — the scheduled run trains the models and writes them here.</div>'; $('modelNote').textContent = ''; return; }
+  const p = (x) => x == null ? '—' : (x * 100).toFixed(1) + '%';
+  const cards = Object.entries(sg.models || {}).map(([name, m]) => {
+    const c = m.card || {}, t = c.icDailyT;
+    const verdict = t == null ? 'Not enough test data' : t >= 2 ? 'Some evidence of skill' : t > 0 ? 'No reliable skill yet' : 'No skill detected';
+    const top = Object.entries(m.preds || {}).sort((a, b) => b[1].pred - a[1].pred).slice(0, 3).map(([k, f]) => `${esc(E.parseKey(k).sym)} ${pc(f.pred)}`).join(' · ');
+    return `<div class="mcard"><h3>${esc(E.MODELS[name] || name)}</h3><div class="org">${esc(m.desc || '')} · trained to ${esc(m.trainedTo || '—')}</div>
+      <dl><dt>Verdict</dt><dd><span class="chip ${t >= 2 ? 'up' : ''}">${esc(verdict)}</span></dd>
+      <dt>Direction hit rate</dt><dd>${p(c.hitRate)} <span class="dim sm">vs ${p(c.baseUpRate)} up-days</span></dd>
+      <dt>Rank IC (daily mean)</dt><dd>${c.icDailyMean != null ? c.icDailyMean.toFixed(3) : '—'} <span class="dim sm">t = ${t != null ? t.toFixed(2) : '—'}</span></dd>
+      <dt>Paper top-${esc(c.paperTopK || 3)}, annualised</dt><dd>${p(c.paperAnnReturn)} <span class="dim sm">vs ${p(c.eqWeightAnnReturn)} equal weight</span></dd>
+      <dt>Sharpe</dt><dd>${c.paperSharpe ?? '—'} <span class="dim sm">vs ${c.eqWeightSharpe ?? '—'}</span></dd>
+      <dt>Top forecasts now</dt><dd class="sm">${top || '—'}</dd></dl></div>`;
+  });
+  const locked = (sg.foundation || []).map((f) => `<div class="mcard locked"><h3>${esc(f.name)}</h3><div class="org">${esc(f.org)}, ${esc(f.year)} · ${esc(f.ref)}</div>
+      <dl><dt>Status</dt><dd class="sm warn" style="text-align:right">${esc(f.status)}</dd><dt>Weights</dt><dd class="sm">${esc(f.hf)}</dd></dl></div>`);
+  $('modelCards').innerHTML = cards.concat(locked).join('');
+  $('modelNote').textContent = `Signals from ${when(sg.generatedAt)} · forecasts the next ${sg.horizon} trading days · tested walk-forward from ${(Object.values(sg.models || {})[0] || {}).card?.testFrom || '—'} (refit monthly, never on data it is scored on). Hit rate and IC are out-of-sample; the paper figures ignore fees and spread.`;
+}
+function renderTimeline() {
+  const ev = st.history.map((h) => ({ ts: h.ts, k: h.kind, title: h.kind === 'mode' ? h.summary : `${h.name || ''}${h.version ? ' · v' + h.version : ''}`, sub: h.kind === 'mode' ? '' : `${({ create: 'Created', edit: 'Edited', enable: 'Enabled', disable: 'Paused', delete: 'Deleted', model: 'Models retrained' })[h.kind] || h.kind}${h.summary ? ': ' + h.summary : ''}` }))
+    .concat(st.runs.map((r) => ({ ts: r.ts, k: 'run', title: `Run · ${r.mode} · ${r.source || 'cloud'}`, sub: `${r.orders} ${r.mode === 'live' ? 'tickets' : 'fills'}${r.equityIDR ? ' · equity ' + rpS(r.equityIDR) : ''}${r.ok === false ? ' · failed: ' + (r.error || '') : ''}` })))
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts))).slice(0, 80);
+  if (!ev.length) { $('timeline').innerHTML = '<li class="empty">Nothing yet.</li>'; return; }
+  let day = '', html = '';
+  for (const e of ev) {
+    const d = jDate(e.ts);
+    if (d !== day) { day = d; html += `<li class="day">${esc(new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }))}</li>`; }
+    const t = new Date(e.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    html += `<li class="ev"><span class="t">${esc(t)}</span><span class="k ${esc(e.k)}"></span><span class="x">${esc(e.title)}<span class="sm dim">${esc(e.sub)}</span></span></li>`;
+  }
+  $('timeline').innerHTML = html;
+}
+function diffSummary(a, b) {
+  const out = [], sh = (x) => { const s = typeof x === 'object' ? JSON.stringify(x) : String(x); return s.length > 48 ? s.slice(0, 45) + '…' : s; };
+  if (a.name !== b.name) out.push(`renamed from “${a.name}”`);
+  if (a.capital !== b.capital) out.push(`capital ${rpS(a.capital)} → ${rpS(b.capital)}`);
+  const pa = a.params || {}, pb = b.params || {};
+  for (const k of new Set([...Object.keys(pa), ...Object.keys(pb)])) if (JSON.stringify(pa[k]) !== JSON.stringify(pb[k])) out.push(`${k} ${sh(pa[k])} → ${sh(pb[k])}`);
+  return out.join('; ');
+}
+async function logHist(kind, s, summary) {
+  if (!db) return;
+  const ts = new Date().toISOString(), id = ts.replace(/[-:.TZ]/g, '') + '-' + (s ? s.id : kind);
+  try { await db.doc('history/' + id).set({ id, ts, kind, stratId: s ? s.id : null, name: s ? s.name : null, version: s ? s.version || 1 : null, summary: summary || '', params: s ? s.params || null : null, capital: s ? s.capital ?? null : null }); } catch (e) { /* timeline is best-effort */ }
+}
+
 /* ---------- log ---------- */
 function renderLog() {
   $('runT').innerHTML = st.runs.length ? `<thead><tr><th>Time</th><th>Source</th><th>Mode</th><th>Orders</th><th>Equity</th><th style="text-align:left">Notes</th></tr></thead><tbody>${st.runs.map((r) =>
@@ -720,15 +891,16 @@ function renderLog() {
 /* ---------- tabs ---------- */
 function showTab() {
   const t = (location.hash || '#markets').slice(1);
-  st.tab = ['markets', 'strategies', 'book', 'live', 'log'].includes(t) ? t : 'markets';
+  st.tab = ['markets', 'strategies', 'lab', 'book', 'live'].includes(t) ? t : 'markets';
   for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === st.tab);
   for (const a of document.querySelectorAll('#tabs a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + st.tab ? 'page' : 'false');
   if (st.tab === 'book') renderBook();
+  if (st.tab === 'lab') renderLab();
 }
 addEventListener('hashchange', showTab);
 
 /* ---------- db wiring ---------- */
-function renderAll() { renderHeader(); renderFigs(); renderStrats(); renderTickets(); renderLog(); if (st.tab === 'book') renderBook(); }
+function renderAll() { renderHeader(); renderFigs(); renderStrats(); renderTickets(); renderLog(); if (st.tab === 'book') renderBook(); schedule(renderLab); }
 function wireDb() {
   const timer = setTimeout(() => setCon(false, 'Saved data not reachable yet'), 10000);
   const done = () => clearTimeout(timer);
@@ -739,12 +911,14 @@ function wireDb() {
     if (st.cfg) { const f = st.cfg.fees || E.DEFAULT_FEES; if (document.activeElement && !document.activeElement.id.startsWith('fee')) { $('feeUs').value = f.us; $('feeIdxB').value = f.idxBuy; $('feeIdxS').value = f.idxSell; $('feeCx').value = f.cx; } }
     renderAll(); schedule(renderMarkets);
   }, err);
-  db.collection('strategies').onSnapshot((s) => { st.strats = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.order ?? a.id).localeCompare(String(b.order ?? b.id))); renderStrats(); }, err);
+  db.collection('strategies').onSnapshot((s) => { st.strats = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.order ?? a.id).localeCompare(String(b.order ?? b.id))); renderStrats(); schedule(renderLab); }, err);
   for (const b of ['paper', 'live']) db.doc('books/' + b).onSnapshot((s) => { st.books[b] = s.exists ? s.data() : null; renderFigs(); renderStrats(); if (st.tab === 'book') renderBook(); }, err);
   db.collection('tickets').orderBy('ts', 'desc').limit(100).onSnapshot((s) => { st.tickets = s.docs.map((d) => d.data()); renderTickets(); renderFigs(); }, err);
-  db.collection('runs').orderBy('ts', 'desc').limit(40).onSnapshot((s) => { st.runs = s.docs.map((d) => d.data()); renderLog(); renderHeader(); }, err);
-  db.collection('snaps').orderBy('ts', 'desc').limit(600).onSnapshot((s) => { st.snaps = s.docs.map((d) => d.data()).reverse(); if (st.tab === 'book') renderBook(); }, err);
-  db.collection('fills').orderBy('ts', 'desc').limit(150).onSnapshot((s) => { st.fills = s.docs.map((d) => d.data()); if (st.tab === 'book') renderBook(); }, err);
+  db.collection('runs').orderBy('ts', 'desc').limit(40).onSnapshot((s) => { st.runs = s.docs.map((d) => d.data()); renderLog(); renderHeader(); schedule(renderLab); }, err);
+  db.collection('snaps').orderBy('ts', 'desc').limit(600).onSnapshot((s) => { st.snaps = s.docs.map((d) => d.data()).reverse(); if (st.tab === 'book') renderBook(); schedule(renderLab); }, err);
+  db.collection('fills').orderBy('ts', 'desc').limit(500).onSnapshot((s) => { st.fills = s.docs.map((d) => d.data()); if (st.tab === 'book') renderBook(); schedule(renderLab); }, err);
+  db.collection('history').orderBy('ts', 'desc').limit(200).onSnapshot((s) => { st.history = s.docs.map((d) => d.data()); schedule(renderLab); }, err);
+  db.doc('signals/latest').onSnapshot((s) => { st.signals = s.exists ? s.data() : null; schedule(renderLab); }, err);
 }
 
 /* ---------- events ---------- */
@@ -756,7 +930,9 @@ $('modeSeg').addEventListener('click', async (e) => {
     if (!ok) return;
   }
   await db.doc('cfg/main').update({ mode: v, modeChangedAt: new Date().toISOString() });
+  logHist('mode', null, v === 'live' ? 'Switched to live mode' : 'Switched to paper mode');
 });
+$('labSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.labPeriod = b.dataset.v; renderLab(); });
 $('bookSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.bookView = b.dataset.v; renderBook(); });
 $('baskets').addEventListener('click', (e) => { const b = e.target.closest('.bk'); if (!b) return; location.hash = '#markets'; showTab(); const c = $('mk-' + b.dataset.b); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 $('mkTables').addEventListener('click', (e) => { const b = e.target.closest('.sigBtn'); if (!b) return; const bk = universe().find((x) => x.id === b.dataset.b); b.disabled = true; loadTech(bk.keys).finally(() => (b.disabled = false)); });
@@ -768,9 +944,13 @@ $('runBtn').addEventListener('click', runNow);
 $('previewOut').addEventListener('click', (e) => { if (e.target.id === 'closePrev') $('previewOut').innerHTML = ''; });
 $('addStrat').addEventListener('click', async () => {
   if (!db) return toast('Database not connected');
-  const type = $('newType').value, t = E.TEMPLATES[type];
-  const id = 's' + Date.now().toString(36);
-  await db.doc('strategies/' + id).set({ id, name: TYPE_LABEL[type], type, enabled: false, capital: t.capital, params: JSON.parse(JSON.stringify(t.params)), order: id, createdAt: new Date().toISOString() });
+  const pick = $('newType').value, id = 's' + Date.now().toString(36), now = new Date().toISOString();
+  const doc = pick === 'bench'
+    ? { id, name: 'Benchmark · S&P 500 hold', type: 'rebalance', benchmark: true, enabled: false, capital: 10e6, params: { targets: { 'us:SPY': 1 }, driftPct: 1000, minTradeIDR: 0 } }
+    : { id, name: TYPE_LABEL[pick], type: pick, enabled: false, capital: E.TEMPLATES[pick].capital, params: JSON.parse(JSON.stringify(E.TEMPLATES[pick].params)) };
+  Object.assign(doc, { order: id, createdAt: now, version: 1, versionAt: now });
+  await db.doc('strategies/' + id).set(doc);
+  logHist('create', doc, doc.benchmark ? 'benchmark' : '');
   toast('Added — disabled until you enable and save it');
 });
 $('stratList').addEventListener('input', (e) => { const c = e.target.closest('.card'); if (!c) return; const id = c.dataset.id; const first = !drafts[id]; drafts[id] = readCard(c); if (first) { const h = c.querySelector('.hd > div'); if (h && !h.querySelector('.dirty')) h.insertAdjacentHTML('beforeend', '<span class="dirty">unsaved</span>'); const sv = c.querySelector('button[data-act=save]'); if (sv && !c.querySelector('button[data-act=discard]')) sv.insertAdjacentHTML('afterend', '<button data-act="discard">Discard changes</button>'); } window.claude?.hot?.snapshot?.(() => ({ drafts })); });
@@ -782,11 +962,21 @@ $('stratList').addEventListener('click', async (e) => {
     card.querySelector('[data-err]').textContent = errs.join(' · ');
     if (errs.length) return;
     btn.disabled = true;
-    try { await db.doc('strategies/' + id).set(ns); delete drafts[id]; card.remove(); renderStrats(); toast('Saved'); } catch (er) { card.querySelector('[data-err]').textContent = 'Save failed: ' + errMsg(er); btn.disabled = false; }
+    const changed = JSON.stringify(s.params) !== JSON.stringify(ns.params) || s.capital !== ns.capital;
+    if (changed) { ns.version = (s.version || 1) + 1; ns.versionAt = ns.updatedAt; }
+    const kind = changed || s.name !== ns.name ? 'edit' : s.enabled !== ns.enabled ? (ns.enabled ? 'enable' : 'disable') : null;
+    try { await db.doc('strategies/' + id).set(ns); if (kind) logHist(kind, ns, kind === 'edit' ? diffSummary(s, ns) + (s.enabled !== ns.enabled ? (ns.enabled ? '; enabled' : '; paused') : '') : ''); delete drafts[id]; card.remove(); renderStrats(); toast('Saved'); } catch (er) { card.querySelector('[data-err]').textContent = 'Save failed: ' + errMsg(er); btn.disabled = false; }
   } else if (btn.dataset.act === 'discard') { delete drafts[id]; card.remove(); renderStrats(); }
   else if (btn.dataset.act === 'del') {
     const ok = await ask(`Delete “${s.name}”?`, '<p>Its sleeve stays in the books until you reset them, so open positions are still counted.</p>', 'Delete');
-    if (ok) { await db.doc('strategies/' + id).delete(); delete drafts[id]; }
+    if (ok) { await db.doc('strategies/' + id).delete(); delete drafts[id]; logHist('delete', s, ''); }
+  } else if (btn.dataset.act === 'dup') {
+    const nid = 's' + Date.now().toString(36), now = new Date().toISOString();
+    const doc = { ...JSON.parse(JSON.stringify(s)), id: nid, name: s.name + ' · variant', enabled: false, order: nid, createdAt: now, version: 1, versionAt: now };
+    delete doc.updatedAt;
+    await db.doc('strategies/' + nid).set(doc);
+    logHist('create', doc, `duplicated from ${s.name} v${s.version || 1}`);
+    toast('Duplicated — change what you want to test, then enable and save');
   }
 });
 $('saveFees').addEventListener('click', async () => {
@@ -809,6 +999,7 @@ $('resetBtn').addEventListener('click', async () => {
     const q = await db.collection(col).where(col === 'fills' ? 'book' : 'mode', '==', 'paper').limit(500).get();
     for (const d of q.docs) await db.doc(col + '/' + d.id).delete();
   }
+  logHist('mode', null, 'Paper book reset');
   toast('Paper book reset');
 });
 

@@ -26,11 +26,12 @@ Work in `/tmp/kt` (create it).
 - `db_get cfg/main` → mode (`paper`|`live`), fx, fees.
 - `db_list strategies` → all strategy docs (data only).
 - `db_get books/paper` and `db_get books/live` (may not exist → treat as null).
+- `db_get signals/latest` (may not exist) → the last model forecasts and their `generatedAt`.
 - If mode is live: `db_list tickets` and note every doc whose `status` is `pending` (with version).
 
 Write `/tmp/kt/state.json` = `{"strategies":[...], "books":[<paper or null>, <live or null>]}` (nulls removed),
 then run `node /tmp/kt/repo/engine/run.js needs /tmp/kt/state.json`. It prints `pricesByClass` and
-`techByClass` (us / idx / cx symbol lists).
+`techByClass` (us / idx / cx symbol lists), plus `models` and `mlByClass` for ML strategies.
 
 ## 3. Market data (Pluang connector)
 - `generate_new_session_id` once; pass `user_query: "kasane-teto scheduled run"` and the id on every call.
@@ -42,6 +43,13 @@ then run `node /tmp/kt/repo/engine/run.js needs /tmp/kt/state.json`. It prints `
   `indo_stocks_get_technicals`, `crypto_get_technicals`. Save each raw result to
   `/tmp/kt/m/tech-<cls>-<SYMBOL>.json` (e.g. `tech-idx-BBCA.json`).
   (`_save_result_to_file: true` then copying the file is fine; so is writing the returned JSON yourself.)
+- **Models** (skip if `models` is empty):
+  - If `signals/latest` exists and its `generatedAt` is less than 20 hours old, reuse it: write its `models` object as
+    `{"models": ...}` to `/tmp/kt/m/ml.json` and skip the rest of this bullet.
+  - Otherwise retrain: `pip install --break-system-packages -q lightgbm scikit-learn pandas numpy`; for every symbol in
+    `mlByClass` call the class's DAILY OHLC tool (`us_stocks_get_ohlc`, `indo_stocks_get_ohlc`, `crypto_get_ohlc`) with
+    `start` = three years before today and `_save_result_to_file: true`, copy each to `/tmp/kt/o/ohlc-<cls>-<SYMBOL>.json`,
+    then run `python3 /tmp/kt/repo/ml/predict.py --ohlc-dir /tmp/kt/o --out /tmp/kt/m/ml.json` (takes seconds).
 - `node /tmp/kt/repo/engine/run.js market /tmp/kt/m /tmp/kt/market.json`. Note any `_missing` symbols.
 
 ## 4. Evaluate
@@ -72,6 +80,9 @@ Never call a place or cancel tool.
 5. set `runs/<runId>` = `{id: runId, ts: now, source: "cloud", mode, orders: orders.length,
    warnings: out.warnings + any _missing symbols, equityIDR: snapshot.equityIDR, ok: true}`.
 6. merge `cfg/main` `{fx: <rate>, lastCloudRun: now}` with its ifVersion.
+7. Only if you retrained: set `signals/latest` (ifVersion if it existed) = the predictor output's `generatedAt`, `horizon`,
+   `asOf`, `models` and `foundation` fields; and set `history/<runId>-model` = `{id, ts: now, kind: "model", summary:
+   "Retrained <model names>: IC t <icDailyT per model>, hit <hitRate per model>"}`.
 
 ## 7. On failure
 set `runs/<UTC yyyymmddHHMMSS>` = `{id, ts: now, source: "cloud", mode, orders: 0, ok: false, error: "<short reason>"}`

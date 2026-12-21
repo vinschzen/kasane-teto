@@ -66,3 +66,19 @@ const pp = E.pricesFromPayload('idx', { data: [{ symbol: 'BBCA', lastPrice: 5950
 assert.strictEqual(pp['idx:BBCA'].price, 5950);
 
 console.log(`ok — ${r.orders.length} paper orders, equity Rp${Math.round(eq).toLocaleString('en-US')}; warnings: ${r.warnings.length}`);
+
+// 7. model strategy: holds top-K by forecast, exits when a name drops out
+{
+  const mk = JSON.parse(JSON.stringify(market));
+  E.mergeSignals(mk, { models: { gbm: { preds: { 'us:SPY': { pred: 0.012 }, 'us:QQQ': { pred: 0.02 }, 'idx:BBCA': { pred: 0.001 }, 'cx:BTC': { pred: 0.008 } } } } });
+  const ms = [{ id: 'm1', name: 'gbm top2', type: 'model', enabled: true, capital: 10e6, params: { model: 'gbm', topK: 2, minEdgePct: 0.3, symbols: ['us:SPY', 'us:QQQ', 'idx:BBCA', 'cx:BTC'] } }];
+  const need = E.requiredData(ms, []);
+  assert.deepStrictEqual(need.models, ['gbm']); assert.strictEqual(need.ml.length, 4);
+  const a = E.run({ now, mode: 'paper', fx, strategies: ms, book: null, market: mk });
+  assert.deepStrictEqual(a.orders.map((o) => o.key).sort(), ['us:QQQ', 'us:SPY'], 'top-2 above edge');
+  mk['us:SPY'].ml.gbm.pred = -0.01; mk['cx:BTC'].ml.gbm.pred = 0.015;
+  const b = E.run({ now, mode: 'paper', fx, strategies: ms, book: a.book, market: mk });
+  assert.deepStrictEqual(b.orders.map((o) => `${o.side} ${o.key}`), ['SELL us:SPY', 'BUY cx:BTC'], 'rotates SPY -> BTC');
+  assert.strictEqual(b.snapshot.byStrat.m1.funded, 10e6, 'snapshot carries funded capital');
+}
+console.log('ok — model strategy');
