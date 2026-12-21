@@ -4,41 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>kasane-teto</title>
-<meta name="claude:search" content="A personal portfolio mission-control dashboard that watches US index ETFs, IDX blue chips, sector baskets and crypto side by side. You tune allocation, trend, mean-reversion and DCA strategies, run them against a paper book, or switch to live mode where they write order tickets to execute by hand. Dark, table-led trading-desk look with basket sparklines, an equity curve and a run log.">
+<meta name="claude:search" content="A personal portfolio dashboard that watches US index ETFs, IDX blue chips, sector baskets and crypto side by side. You tune allocation, trend, mean-reversion and DCA strategies, run them against a paper book, or switch to live mode where they write order tickets to execute by hand. Clean iOS-style grouped layout with journal-style serif headings, ruled tables, numbered figures, an equity curve and a run log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#171513;--pan:#201d1a;--pan2:#2a2622;--line:#3a352f;--ink:#efebe5;--dim:#a39c92;--acc:#e0563c;--brick:#c8371e;--up:#74c493;--dn:#ee6a52;--warn:#e7b04a}
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f7,#000);--grp:light-dark(#fff,#1c1c1e);--grp2:light-dark(#f7f7f9,#2c2c2e);
+--ink:light-dark(#1c1c1e,#f2f2f7);--dim:light-dark(#6e6e73,#98989f);--sep:light-dark(#e3e3e8,#38383a);--rule:light-dark(#1c1c1e,#d1d1d6);
+--acc:light-dark(#0a64d6,#4c9dff);--up:light-dark(#1f7a3a,#30d158);--dn:light-dark(#c4132a,#ff5a4f);--warn:light-dark(#a05a00,#ffb340);--live:light-dark(#c25400,#ff9f0a);
+--serif:"Newsreader",ui-serif,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-h1,h2,h3{margin:0;line-height:1.1;font-weight:700}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:500;line-height:1.1;letter-spacing:-.005em}
 button,select,input,textarea{font:inherit;color:inherit}
-button{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:40px;cursor:pointer}
-button:hover{border-color:var(--dim)}button.pri{background:var(--brick);border-color:var(--brick);color:#fff}button.ghost{background:none}
-button:disabled{opacity:.45;cursor:not-allowed}
-input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:16px;width:100%}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--dim);font-weight:500;font-size:13px}th:first-child,td:first-child{text-align:left}
-.scroll{overflow-x:auto}.dim{color:var(--dim)}.up{color:var(--up)}.dn{color:var(--dn)}.sm{font-size:13px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button{background:var(--grp);border:0;border-radius:10px;padding:9px 16px;min-height:44px;cursor:pointer;color:var(--acc);font-weight:500;box-shadow:inset 0 0 0 1px var(--sep)}
+button:hover{background:var(--grp2)}button.pri{background:var(--acc);color:#fff;box-shadow:none}button.pri:hover{filter:brightness(1.08)}
+button.ghost{background:none;box-shadow:none}button:disabled{opacity:.4;cursor:not-allowed}
+input,select,textarea{background:var(--grp2);border:0;border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:1px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+thead th{border-top:1.5px solid var(--rule);border-bottom:.75px solid var(--rule)}tbody tr:last-child td{border-bottom:1.5px solid var(--rule)}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap}td{border-bottom:.5px solid var(--sep)}
+th{color:var(--dim);font-weight:500;font-size:13px}th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
+.scroll{overflow-x:auto}.dim{color:var(--dim)}.up{color:var(--up)}.dn{color:var(--dn)}.sm{font-size:13px}.warn{color:var(--warn)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--grp2);padding:1px 5px;border-radius:5px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}}
 </style>
 </head>
 <body>
 
 <style>
-header{border-bottom:1px solid var(--line);background:var(--pan)}
-header .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:12px}
-.brand{font-weight:700;font-size:18px;letter-spacing:-.01em}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg)}
-.seg button{border:0;border-radius:999px;background:none;min-height:34px;padding:6px 16px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
-.seg.live button[aria-pressed=true][data-v=live]{background:var(--acc);color:#fff}
-.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-left:auto;align-items:center}
+header{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:8px}
+.brand{font-family:var(--serif);font-size:19px;font-weight:600}
+.seg{display:inline-flex;background:light-dark(#e4e4e9,#2c2c2e);border-radius:9px;padding:2px;gap:2px}
+.seg button{background:none;box-shadow:none;border-radius:7px;min-height:32px;padding:4px 14px;color:var(--ink);font-weight:500;font-size:14px}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#636366);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.seg.live button[aria-pressed=true][data-v=live]{background:var(--live);color:#fff}
+.stat{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-left:auto;align-items:center}
 .stat b{color:var(--ink);font-weight:500}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);margin-right:6px}
-.dot.ok{background:var(--up)}.dot.bad{background:var(--dn)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:1px}.dot.ok{background:var(--up)}.dot.bad{background:var(--dn)}
+#refreshBtn{min-height:32px;padding:4px 10px;font-size:14px}
 </style>
 <header><div class="wrap">
   <span class="brand">kasane-teto</span>
@@ -47,100 +56,139 @@ header .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;paddin
   </div>
   <div class="stat">
     <span><span class="dot" id="conDot"></span><span id="conTxt">Connecting…</span></span>
-    <span>FX <b id="fxTxt">—</b></span>
+    <span>USD/IDR <b id="fxTxt">—</b></span>
     <span>Last run <b id="lastRun">—</b></span>
-    <span>Cloud <b id="schedTxt">—</b></span>
+    <span>Scheduled <b id="schedTxt">—</b></span>
     <button class="ghost" id="refreshBtn">Refresh</button>
   </div>
 </div></header>
 
 <style>
-.hero{padding:28px 0 8px}
-.hero h1{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.02em}
-.hero .sub{color:var(--dim);margin:8px 0 22px;max-width:70ch}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:20px}
-.fig{background:var(--pan);padding:16px 18px}.fig .l{font-size:13px;color:var(--dim)}.fig .v{font-size:clamp(24px,3vw,32px);font-weight:700;letter-spacing:-.01em;margin-top:2px}.fig .d{font-size:13px;margin-top:2px}
-.baskets{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.bk{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px 16px 10px;cursor:pointer;text-align:left;display:block;width:100%}
-.bk:hover{border-color:var(--dim)}
-.bk .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bk .nm{font-weight:700}.bk .ix{font-size:26px;font-weight:700;margin-top:4px}
-.bk svg{display:block;width:100%;height:54px;margin-top:6px}
-.bk .syms{font-size:13px;color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero{padding:34px 0 6px}
+.kicker{font-size:13px;color:var(--dim);margin:0 0 6px}
+.hero h1{font-size:clamp(34px,5vw,50px);font-weight:500}
+.hero .sub{color:var(--dim);margin:10px 0 24px;max-width:66ch;font-size:16px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));background:var(--grp);border-radius:14px;overflow:hidden;margin-bottom:22px}
+.fig{padding:16px 18px;border-right:.5px solid var(--sep);border-bottom:.5px solid var(--sep);margin:0 0 -.5px 0}
+.fig .l{font-size:13px;color:var(--dim)}.fig .v{font-family:var(--serif);font-size:clamp(26px,3vw,34px);font-weight:500;margin-top:2px}.fig .d{font-size:13px;margin-top:2px}
+.baskets{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.bk{background:var(--grp);box-shadow:none;border-radius:14px;padding:14px 16px 12px;text-align:left;display:block;width:100%;color:var(--ink);font-weight:400}
+.bk:hover{background:var(--grp);box-shadow:inset 0 0 0 1px var(--sep)}
+.bk .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bk .nm{font-weight:600;font-size:15px}
+.bk .ix{font-family:var(--serif);font-size:30px;font-weight:500;margin-top:2px}
+.bk svg{display:block;width:100%;height:50px;margin-top:6px}
+.bk .syms{font-size:12px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+figcaption,.cap{font-size:13px;color:var(--dim);margin:10px 2px 0;max-width:80ch;line-height:1.45}
+figcaption b,.cap b{color:var(--ink);font-weight:600}
+figure{margin:0}
 </style>
 <section class="hero"><div class="wrap">
-  <h1 id="heroTitle">Mission control</h1>
-  <p class="sub" id="heroSub">Every basket below is an equal-weight index of its members over the last 30 sessions, rebased to 100. Tap one to see its members.</p>
+  <p class="kicker" id="heroKick">Paper mode</p>
+  <h1 id="heroTitle">Portfolio overview</h1>
+  <p class="sub" id="heroSub">Four strategies trade simulated capital against live Pluang prices. Switch to Live and they write order tickets for you to place yourself.</p>
   <div class="figs">
     <div class="fig"><div class="l">Paper book</div><div class="v" id="fPaper">—</div><div class="d dim" id="fPaperD">&nbsp;</div></div>
-    <div class="fig"><div class="l">Live book (confirmed tickets)</div><div class="v" id="fLive">—</div><div class="d dim" id="fLiveD">&nbsp;</div></div>
+    <div class="fig"><div class="l">Live book</div><div class="v" id="fLive">—</div><div class="d dim" id="fLiveD">&nbsp;</div></div>
     <div class="fig"><div class="l">Pluang account</div><div class="v" id="fAcct">—</div><div class="d dim" id="fAcctD">&nbsp;</div></div>
     <div class="fig"><div class="l">Pending tickets</div><div class="v" id="fTix">—</div><div class="d dim" id="fTixD">&nbsp;</div></div>
   </div>
-  <div class="baskets" id="baskets"></div>
+  <figure>
+    <div class="baskets" id="baskets"></div>
+    <figcaption><b>Figure 1.</b> Basket indices. Each basket is the equal-weighted average of its members’ prices over the last 30 trading sessions, rebased so the first session equals 100. “Today” is the average one-session change of the members.</figcaption>
+  </figure>
 </div></section>
 
 <style>
-nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:26px}
-nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
-nav.tabs a{flex:none;color:var(--dim);text-decoration:none;padding:14px 14px 12px;border-bottom:2px solid transparent;font-weight:500}
-nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
-main section{display:none;padding:22px 0 60px}main section.on{display:block}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.bar h2{font-size:24px}
-.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
-.card>.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
-.card>.bd{padding:14px 16px}
-.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
-.chip.BULLISH,.chip.BUY,.chip.up{color:var(--up);border-color:color-mix(in srgb,var(--up) 50%,transparent)}
-.chip.BEARISH,.chip.SELL,.chip.dn{color:var(--dn);border-color:color-mix(in srgb,var(--dn) 50%,transparent)}
-.chip.live{color:#fff;background:var(--acc);border-color:var(--acc)}
-.empty{color:var(--dim);padding:18px 0}
-.note{font-size:13px;color:var(--dim);margin:8px 0 0}
-.warn{color:var(--warn)}
+nav.tabs{position:sticky;top:49px;z-index:5;padding:14px 0 10px;margin-top:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+nav.tabs .wrap{display:flex;justify-content:center}
+nav.tabs .seg{overflow-x:auto;max-width:100%}
+@media(max-width:760px){nav.tabs{position:static}header{position:static}}
+nav.tabs a{flex:none;color:var(--ink);text-decoration:none;padding:6px 16px;border-radius:7px;font-weight:500;font-size:14px}
+nav.tabs a[aria-current=page]{background:light-dark(#fff,#636366);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+main section{display:none;padding:10px 0 72px}main section.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin:18px 0 6px}
+.bar h2{font-size:32px}
+.lede{color:var(--dim);margin:0 0 18px;max-width:72ch}
+.card{background:var(--grp);border-radius:14px;margin-bottom:12px}
+.card>.hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;justify-content:space-between;padding:14px 18px 4px}
+.card>.hd h3{font-size:21px}
+.card>.bd{padding:8px 18px 16px}
+.glabel{font-size:13px;color:var(--dim);margin:22px 4px 6px}
+.chip{display:inline-block;font-size:12px;font-weight:500;padding:2px 9px;border-radius:999px;background:var(--grp2);color:var(--dim)}
+.chip.BULLISH,.chip.BUY,.chip.up{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent)}
+.chip.BEARISH,.chip.SELL,.chip.dn{color:var(--dn);background:color-mix(in srgb,var(--dn) 12%,transparent)}
+.chip.live{color:#fff;background:var(--live)}
+.empty{color:var(--dim);padding:14px 0}
+.note{font-size:13px;color:var(--dim);margin:10px 2px 0;max-width:80ch}
 td svg{display:block;width:90px;height:24px;margin-left:auto}
-@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}}
+dl.gloss{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:8px 18px;margin:0;font-size:14px}
+dl.gloss dt{font-weight:600}dl.gloss dd{margin:0;color:var(--dim)}
+@media(max-width:600px){dl.gloss{grid-template-columns:1fr;gap:2px}dl.gloss dd{margin-bottom:10px}}
+details.help{background:var(--grp);border-radius:14px;padding:12px 18px;margin-bottom:12px}
+details.help summary{cursor:pointer;color:var(--acc);font-weight:500;min-height:28px}
+details.help[open] summary{margin-bottom:10px}
 </style>
-<nav class="tabs"><div class="wrap" id="tabs">
+<nav class="tabs" aria-label="Sections"><div class="wrap"><div class="seg" id="tabs">
   <a href="#markets">Markets</a><a href="#strategies">Strategies</a><a href="#book">Book</a><a href="#live">Live</a><a href="#log">Log</a>
-</div></nav>
+</div></div></nav>
 
 <main class="wrap">
 
 <section id="markets">
   <div class="bar"><h2>Markets</h2><button id="sigAll">Load signals</button></div>
+  <p class="lede">What each instrument is doing, using Pluang’s own prices and indicators, which are what your orders are priced against.</p>
+  <details class="help"><summary>How to read this table</summary>
+    <dl class="gloss">
+      <dt>1D</dt><dd>Change versus the previous session’s close. For US stocks this is the last regular session; crypto trades around the clock.</dd>
+      <dt>30D</dt><dd>Change versus the close 30 sessions ago, about six weeks.</dd>
+      <dt>Trend, 30 sessions</dt><dd>A small line of the last 30 daily closes. Green if it ended above where it started, red if below.</dd>
+      <dt>Pluang signal</dt><dd>Pluang’s vote across its moving averages and oscillators: bullish, bearish or neutral. A summary of other indicators, not a forecast. For US and crypto it covers the last 24 hours.</dd>
+      <dt>RSI 12</dt><dd>Relative Strength Index over 12 days, from 0 to 100. Gains are compared with losses: under 30 usually reads as oversold (fell fast), over 70 as overbought (rose fast).</dd>
+      <dt>SMA 50 / 200</dt><dd>Simple moving average, the mean close of the last 50 or 200 days. ▲ means the price is above that average, ▼ below. Above both is the classic long-term uptrend.</dd>
+    </dl>
+  </details>
   <div id="mkTables"></div>
-  <p class="note">Prices and indicators come from your Pluang connector. US prices are mid references in USD; IDX is last trade per share in IDR; crypto is the IDR mid. Signals use Pluang's daily technicals; the US and crypto summary covers the last 24 hours.</p>
+  <p class="note">US prices are USD mid references; IDX is the last trade per share in IDR; crypto is the IDR mid. Mid prices are references: a real order fills at Pluang’s quoted price, spread included.</p>
 </section>
 
 <style>
-.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px}
-.sgrid label,.full label{display:block;font-size:13px;color:var(--dim)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px 14px}
+.sgrid label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}
 .full{grid-column:1/-1}
-textarea{min-height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
-.tog{display:inline-flex;gap:8px;align-items:center;font-size:14px}.tog input{width:20px;height:20px}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+textarea{min-height:110px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.tog{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height:44px}.tog input{width:22px;height:22px;accent-color:var(--up)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .dirty{color:var(--warn);font-size:13px}
-.type{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.type{font-size:12px;color:var(--dim);background:var(--grp2);border-radius:6px;padding:2px 8px}
 </style>
 <section id="strategies">
   <div class="bar"><h2>Strategies</h2>
     <div class="acts" style="margin:0">
       <select id="newType" aria-label="New strategy type" style="width:auto"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option></select>
-      <button id="addStrat">Add strategy</button>
-      <button id="previewBtn">Preview next run</button>
+      <button id="addStrat">Add</button>
+      <button id="previewBtn">Preview</button>
       <button class="pri" id="runBtn">Run now</button>
     </div>
   </div>
+  <p class="lede">Each strategy is a rule with its own pool of capital, called a sleeve. On every run, the scheduled one or “Run now”, each enabled rule looks at prices and indicators and decides what it wants to hold.</p>
+  <details class="help"><summary>The four rule types</summary>
+    <dl class="gloss">
+      <dt>Allocation + rebalance</dt><dd>You set target weights (say 30% SPY). When a holding drifts more than the threshold away from its target, it trades back.</dd>
+      <dt>Trend following</dt><dd>Holds a symbol only while price &gt; fast average &gt; slow average, and sells when that order breaks.</dd>
+      <dt>Mean reversion</dt><dd>Buys a slice when RSI falls to “buy at”; sells on RSI reaching “sell at”, or on the stop-loss or take-profit.</dd>
+      <dt>DCA schedule</dt><dd>Buys fixed rupiah amounts once a day, week or month, regardless of price.</dd>
+    </dl>
+  </details>
   <div id="previewOut"></div>
   <div id="stratList"></div>
-  <div class="card"><div class="hd"><h3>Paper fill assumptions</h3><span class="sm dim">basis points, charged on each paper fill — set them to your real Pluang fees</span></div>
-    <div class="bd"><div class="sgrid">
-      <div><label for="feeUs">US stocks</label><input id="feeUs" type="number" min="0" step="1"></div>
-      <div><label for="feeIdxB">IDX buy</label><input id="feeIdxB" type="number" min="0" step="1"></div>
-      <div><label for="feeIdxS">IDX sell</label><input id="feeIdxS" type="number" min="0" step="1"></div>
-      <div><label for="feeCx">Crypto</label><input id="feeCx" type="number" min="0" step="1"></div>
+  <p class="glabel">Paper fill assumptions</p>
+  <div class="card"><div class="bd" style="padding-top:16px"><div class="sgrid">
+      <div><label for="feeUs">US stocks (bps)</label><input id="feeUs" type="number" min="0" step="1"></div>
+      <div><label for="feeIdxB">IDX buy (bps)</label><input id="feeIdxB" type="number" min="0" step="1"></div>
+      <div><label for="feeIdxS">IDX sell (bps)</label><input id="feeIdxS" type="number" min="0" step="1"></div>
+      <div><label for="feeCx">Crypto (bps)</label><input id="feeCx" type="number" min="0" step="1"></div>
     </div><div class="acts"><button id="saveFees">Save fees</button></div></div></div>
-  <p class="note">Asset keys: <code>us:SPY</code> (US, USD), <code>idx:BBCA</code> (IDX, whole lots of 100), <code>cx:BTC</code> (crypto, IDR). Each strategy trades only its own capital sleeve, valued in rupiah. Starting capital and fees are placeholder paper settings — edit them.</p>
+  <p class="note">1 bp = 0.01%. These fees apply to paper fills only, and the defaults are placeholders, so set them to your real Pluang fees. Asset keys: <code>us:SPY</code> (US, USD), <code>idx:BBCA</code> (IDX, whole lots of 100), <code>cx:BTC</code> (crypto, IDR).</p>
 </section>
 
 <style>
@@ -150,34 +198,44 @@ textarea{min-height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospac
   <div class="bar"><h2>Book</h2>
     <div class="acts" style="margin:0">
       <div class="seg" id="bookSeg" role="group" aria-label="Book"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button></div>
-      <button class="ghost" id="resetBtn">Reset paper book</button>
+      <button class="ghost" id="resetBtn">Reset paper</button>
     </div>
   </div>
-  <div class="card"><div class="hd"><h3 id="curveTitle">Equity</h3><span class="sm dim" id="curveNote"></span></div><div class="bd"><svg class="curve" id="curve" role="img" aria-label="Equity curve"></svg></div></div>
-  <div class="card"><div class="hd"><h3>Sleeves</h3></div><div class="bd scroll"><table id="sleeveT"></table></div></div>
-  <div class="card"><div class="hd"><h3>Positions</h3><span class="sm dim">marked to the latest Pluang price</span></div><div class="bd scroll"><table id="posT"></table></div></div>
-  <div class="card"><div class="hd"><h3>Fills</h3></div><div class="bd scroll"><table id="fillT"></table></div></div>
+  <p class="lede">A book is a ledger: what each strategy holds, its cash, and every trade it made. The paper book is simulated. The live book records only tickets you’ve confirmed you placed.</p>
+  <div class="card"><div class="hd"><h3 id="curveTitle">Equity</h3><span class="sm dim" id="curveNote"></span></div><div class="bd"><svg class="curve" id="curve" role="img" aria-label="Equity curve"></svg>
+    <p class="cap"><b>Figure 2.</b> Total book value (cash plus holdings at the latest Pluang price) after each run, in rupiah.</p></div></div>
+  <div class="card"><div class="hd"><h3>Sleeves</h3></div><div class="bd scroll"><table id="sleeveT"></table>
+    <p class="cap"><b>Table 1.</b> One row per strategy. Capital is what you allotted; equity is what it’s worth now; return compares the two.</p></div></div>
+  <div class="card"><div class="hd"><h3>Positions</h3></div><div class="bd scroll"><table id="posT"></table>
+    <p class="cap"><b>Table 2.</b> Open holdings, marked to the latest Pluang price. Avg is the average purchase price; P&amp;L is the unrealised change from it.</p></div></div>
+  <div class="card"><div class="hd"><h3>Fills</h3></div><div class="bd scroll"><table id="fillT"></table>
+    <p class="cap"><b>Table 3.</b> Executed trades, newest first. A fill is a trade that happened, simulated in paper or confirmed by you in live.</p></div></div>
 </section>
 
 <section id="live">
-  <div class="bar"><h2>Live</h2><span class="chip live">You place every order yourself in the Pluang app</span></div>
-  <div class="card"><div class="hd"><h3>Order tickets</h3><span class="sm dim">From live-mode runs. Mark one executed once you've placed it, with the real fill.</span></div><div class="bd scroll"><table id="tixT"></table></div></div>
+  <div class="bar"><h2>Live</h2><span class="chip live">You place every order in the Pluang app</span></div>
+  <p class="lede">In Live mode, runs don’t trade. They write tickets: “buy 2 lots of BBNI at about 3,280”. You place the order in Pluang, then tap Executed with the real fill, and the live book updates.</p>
+  <div class="card"><div class="hd"><h3>Order tickets</h3></div><div class="bd scroll"><table id="tixT"></table>
+    <p class="cap"><b>Table 4.</b> Tickets from live runs. Pending tickets expire when the next live run writes fresh ones. Quote is Pluang’s read-only price check, fees included.</p></div></div>
   <div class="card"><div class="hd"><h3>Pluang holdings</h3><button class="ghost" id="acctBtn">Reload</button></div><div class="bd scroll" id="holdBox"></div></div>
   <div class="card"><div class="hd"><h3>Wallets</h3></div><div class="bd scroll" id="walBox"></div></div>
   <div class="card"><div class="hd"><h3>Open orders at Pluang</h3></div><div class="bd scroll" id="openBox"></div></div>
+  <p class="note">Holdings, wallets and open orders are your real Pluang account, read-only. The live book can differ from them if you trade outside your tickets.</p>
 </section>
 
 <section id="log">
   <div class="bar"><h2>Run log</h2></div>
-  <div class="card"><div class="bd scroll"><table id="runT"></table></div></div>
+  <p class="lede">Every evaluation, whether by the scheduled task, “Run now” or setup, with what it did and anything it couldn’t do.</p>
+  <div class="card"><div class="bd scroll" style="padding-top:16px"><table id="runT"></table></div></div>
 </section>
 </main>
 
 <style>
-dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:min(520px,92vw);padding:20px}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-dialog h3{font-size:20px;margin-bottom:8px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:20;max-width:90vw}
+dialog{background:var(--grp);color:var(--ink);border:0;border-radius:16px;max-width:min(460px,92vw);padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(2px)}
+dialog h3{font-size:22px;margin-bottom:8px}
+dialog .acts{justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:light-dark(rgba(28,28,30,.92),rgba(242,242,247,.95));color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;display:none;z-index:20;max-width:90vw}
 </style>
 <dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="acts"><button value="cancel" class="ghost" id="dlgNo">Cancel</button><button value="ok" class="pri" id="dlgOk">Confirm</button></div></form></dialog>
 <div id="toast" role="status"></div>
@@ -331,7 +389,7 @@ function renderHeader() {
   const lr = st.runs[0];
   $('lastRun').textContent = lr ? `${when(lr.ts)} · ${lr.source || 'cloud'}` : 'never';
   $('schedTxt').textContent = (st.cfg && st.cfg.scheduleText) || 'not set';
-  $('heroTitle').textContent = m === 'live' ? 'Mission control · live tickets' : 'Mission control · paper';
+  $('heroKick').textContent = m === 'live' ? 'Live mode · runs write tickets, you place orders' : 'Paper mode · simulated fills';
 }
 function setCon(ok, txt) { $('conDot').className = 'dot ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); $('conTxt').textContent = txt; }
 
@@ -374,7 +432,7 @@ function renderMarkets() {
   }).join('');
   // tables
   $('mkTables').innerHTML = universe().map((b) => `<div class="card" id="mk-${esc(b.id)}"><div class="hd"><h3>${esc(b.name)}</h3><button class="ghost sigBtn" data-b="${esc(b.id)}">Signals</button></div>
-    <div class="bd scroll"><table><thead><tr><th>Symbol</th><th>Price</th><th>1D</th><th>30D</th><th>30 sessions</th><th>Signal</th><th>RSI 12</th><th>vs SMA 50 / 200</th></tr></thead><tbody>${b.keys.map((k) => {
+    <div class="bd scroll"><table><thead><tr><th>Symbol</th><th>Price</th><th>1D</th><th>30D</th><th>Trend, 30 sessions</th><th>Pluang signal</th><th>RSI 12</th><th>SMA 50 / 200</th></tr></thead><tbody>${b.keys.map((k) => {
       const s = stats(k), t = st.tech[k], c = ccyOf(k), p = s.price;
       const ma = t && !t._err && t.SMA_50 ? `<span class="${p > t.SMA_50 ? 'up' : 'dn'}">${p > t.SMA_50 ? '▲' : '▼'}</span> / <span class="${p > t.SMA_200 ? 'up' : 'dn'}">${p > t.SMA_200 ? '▲' : '▼'}</span>` : '';
       return `<tr><td><b>${esc(E.parseKey(k).sym)}</b> <span class="sm dim">${esc(c)}</span></td><td>${px(p, c)}</td><td class="${cls(s.d1)}">${pc(s.d1)}</td><td class="${cls(s.d30)}">${pc(s.d30)}</td>
@@ -471,7 +529,7 @@ async function evaluate() {
 }
 function ordersTable(orders, withStatus) {
   if (!orders.length) return '<div class="empty">No orders — every strategy is where it wants to be.</div>';
-  return `<table><thead><tr><th>Strategy</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Ref price</th><th>Value</th><th>Why</th>${withStatus ? '<th></th>' : ''}</tr></thead><tbody>${orders.map((o) =>
+  return `<table><thead><tr><th>Strategy</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Ref price</th><th>Value</th><th style="text-align:left">Why</th>${withStatus ? '<th></th>' : ''}</tr></thead><tbody>${orders.map((o) =>
     `<tr><td>${esc(o.stratName)}</td><td class="${o.side === 'BUY' ? 'up' : 'dn'}">${esc(o.side)}</td><td><b>${esc(o.sym)}</b> <span class="sm dim">${esc(o.cls)}</span></td><td>${qtyF(o.qty, o.cls)}</td><td>${px(o.price, o.ccy)}</td><td>${rpS(o.valueIDR)}</td><td class="sm" style="white-space:normal;min-width:180px;text-align:left">${esc(o.reason)}</td></tr>`).join('')}</tbody></table>`;
 }
 async function preview() {
