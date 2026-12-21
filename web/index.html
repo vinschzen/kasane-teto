@@ -54,7 +54,7 @@ header .wrap{display:flex;align-items:center;gap:10px 14px;padding-block:8px}
 .seg button[aria-pressed=true],.seg a[aria-current=page]{background:var(--grp);box-shadow:0 1px 3px rgba(40,20,5,.18)}
 .seg.live button[aria-pressed=true][data-v=live]{background:var(--live);color:#f8efe0}
 .icon{min-height:38px;width:38px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}.icon svg{width:19px;height:19px}
-.status{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13px;color:var(--dim);padding:0 0 7px}.status b{color:var(--ink);font-weight:500}
+.status{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13px;color:var(--dim);padding-top:0;padding-bottom:7px}.status b{color:var(--ink);font-weight:500}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:1px}.dot.ok{background:var(--up)}.dot.bad{background:var(--dn)}
 #liveBanner{display:none;background:var(--live);color:#f8efe0;text-decoration:none}#liveBanner.on{display:block}
 #liveBanner .wrap{display:flex;gap:10px;align-items:center;padding-block:9px;font-size:16px}#liveBanner b{font-family:var(--disp);font-size:20px}
@@ -63,7 +63,8 @@ nav.tabs{padding:12px 0 6px}nav.tabs .wrap{display:flex}
 nav.tabs svg{display:none;width:22px;height:22px}
 main section{display:none;padding:6px 0 80px}main section.on{display:block}
 @media(max-width:640px){
- .brand{font-size:20px}.tot .v{font-size:18px}.status .opt{display:none}
+ header .wrap:has(.tot:not(.empty)) .brand{display:none}.bk .syms{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+ .brand{font-size:19px}.tot .v{font-size:18px}.tot .d{display:none}.status .opt{display:none}header .wrap{gap:8px 10px}header .seg button{padding:3px 10px}
  nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:25;padding:6px 0 calc(6px + var(--safe));border-top:.5px solid var(--sep);background:color-mix(in srgb,var(--grp) 94%,transparent);backdrop-filter:blur(16px)}
  nav.tabs .seg{background:none;width:100%;justify-content:space-around;padding:0}
  nav.tabs a{flex-direction:column;gap:1px;font-size:11px;color:var(--dim);min-width:64px;padding:4px 6px;position:relative}nav.tabs a svg{display:block}
@@ -112,8 +113,29 @@ main section{display:none;padding:6px 0 80px}main section.on{display:block}
 #stT .c-ck{width:34px;padding-right:0}#stT input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);margin:0;vertical-align:middle}
 #stT .c-nm b{font-weight:600}#stT .sub{display:block;font-size:13px;color:var(--dim);font-style:italic}
 #stT .psub{display:none}
+
+.g{cursor:help;text-decoration:underline dotted color-mix(in srgb,var(--dim) 55%,transparent);text-decoration-thickness:1px;text-underline-offset:4px}
+.g:hover{text-decoration-color:var(--acc)}.g:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}
+.stack td.gl::before{text-decoration:underline dotted color-mix(in srgb,var(--dim) 55%,transparent);text-underline-offset:4px;cursor:help}
+#gpop{position:fixed;z-index:70;background:var(--grp);color:var(--ink);border-radius:12px;padding:12px 14px 13px;font-size:16px;line-height:1.42;box-shadow:0 10px 32px rgba(0,0,0,.32),inset 0 0 0 .5px var(--sep)}
+#gpop[hidden]{display:none}#gpop h4{margin:0 0 3px;font-family:var(--disp);font-size:19px;font-weight:600}#gpop p{margin:0;color:var(--ink)}
+@media(max-width:640px){#gpop{left:10px!important;right:10px;width:auto!important;top:auto!important;bottom:calc(80px + env(safe-area-inset-bottom))}}
+.stamp{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-style:italic;color:var(--dim);white-space:nowrap}
+.stamp i{width:7px;height:7px;border-radius:50%;background:var(--up);flex:none}
+.stamp.aging i{background:var(--acc)}.stamp.stale{color:var(--warn)}.stamp.stale i{background:var(--dn)}.stamp.none i{background:transparent;box-shadow:inset 0 0 0 1px var(--dim)}
+.stamp.busy i{background:var(--acc);animation:kpulse 1s ease-in-out infinite}@keyframes kpulse{50%{opacity:.2}}
+.hda{display:inline-flex;align-items:center;gap:10px;margin-left:auto}.bar .stamp{margin-left:auto}
+#stT td,#stT th{padding:9px 6px}#stT .c-nm{white-space:normal;min-width:9em}
+#tixT td:nth-child(2),#tixT td:nth-child(7){white-space:normal;min-width:7em}
+@media(max-width:999px){
+ #tixT thead{display:none}#tixT tr{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding-block:10px;border-bottom:.5px solid var(--sep)}#tixT tbody tr:last-child{border-bottom:1.5px solid var(--rule)}
+ #tixT td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5rem;text-align:start;white-space:normal;min-width:0}#tixT td::before{content:attr(data-l);float:inline-start;width:7rem;margin-inline-start:-7.5rem;color:var(--dim);font-style:italic;font-size:15px}
+ #tixT td:empty{display:none}#tixT td:not([data-l]){padding-inline-start:0;grid-column:1/-1}#tixT td.empty{padding-inline-start:0;grid-column:1/-1}#tixT td.empty::before{content:none}
+}
+@media(max-width:640px){#tixT tr{grid-template-columns:1fr}.stack td:not([data-l]){padding-inline-start:0}}
+#sortSel{display:none}@media(max-width:999px){#sortSel{display:block;width:auto}}
+.panel.list{overflow-x:auto}
 #stT th.c-nm,#stT td.c-nm{text-align:left}
-.panel.list{overflow:hidden}
 #stT.nopaper .c-live{display:none}
 @media (max-width:1399px) and (min-width:1000px){#stT .c-spk{display:none}}
 @media (max-width:1199px) and (min-width:1000px){#stT .c-sh{display:none}}
@@ -185,6 +207,7 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
   <div class="toolbar">
     <div class="seg" id="filterSeg" role="group" aria-label="Show"><button data-v="all" aria-pressed="true">All</button><button data-v="active" aria-pressed="false">Active</button><button data-v="paused" aria-pressed="false">Paused</button><button data-v="bench" aria-pressed="false">Benchmarks</button></div>
     <div class="seg" id="btSeg" role="group" aria-label="Backtest period"><button data-v="3" aria-pressed="false">3M</button><button data-v="6" aria-pressed="false">6M</button><button data-v="12" aria-pressed="true">12M</button><button data-v="24" aria-pressed="false">2Y</button></div>
+    <select id="sortSel" aria-label="Sort strategies"><option value="bt:-1">Sort: backtest, best first</option><option value="live:-1">Sort: paper, best first</option><option value="dd:-1">Sort: shallowest drawdown</option><option value="sharpe:-1">Sort: Sharpe, best first</option><option value="h3:-1">Sort: last 3 months</option><option value="name:1">Sort: name A → Z</option><option value="bt:1">Sort: backtest, worst first</option></select>
     <span class="grow"></span>
     <select id="newType" aria-label="New strategy type"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option><optgroup label="Classic allocations"><option value="preset:sixty40">60/40</option><option value="preset:allweather">All Weather</option><option value="preset:permanent">Permanent Portfolio</option><option value="preset:butterfly">Golden Butterfly</option><option value="preset:threefund">Three-fund</option><option value="preset:idtilt">Rupiah-tilted global</option></optgroup></select>
     <button id="addStrat">Add</button>
@@ -234,7 +257,7 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
 }
 </style>
 <section id="markets">
-  <div class="bar"><h2>Markets</h2><button id="sigAll">Load signals</button></div>
+  <div class="bar"><h2>Markets</h2><span class="stamp" data-stamp="all"></span><button id="sigAll">Load signals</button></div>
   <div class="hgrid" id="baskets"></div>
   <p class="cap"><b>Figure 1.</b> Equal-weight basket indices over the last 30 sessions, rebased to 100. Tap a basket for its members.</p>
   <div id="mkTables" style="margin-top:16px"></div>
@@ -245,7 +268,7 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
   <div class="bar"><h2>Live</h2><span class="chip live">You place every order in the Pluang app</span></div>
   <div class="card"><div class="hd"><h3>Order tickets</h3></div><div class="bd scroll"><table id="tixT" class="stack"></table>
     <p class="cap"><b>Tickets</b> come from live-mode runs. Place the order in Pluang, then mark it executed with the real fill; pending ones expire at the next live run.</p></div></div>
-  <div class="card"><div class="hd"><h3>Pluang holdings</h3><button class="ghost" id="acctBtn">Reload</button></div><div class="bd scroll" id="holdBox"></div></div>
+  <div class="card"><div class="hd"><h3>Pluang holdings</h3><span class="hda"><span class="stamp" data-stamp="acct"></span><button class="ghost" id="acctBtn">Reload</button></span></div><div class="bd scroll" id="holdBox"></div></div>
   <div class="card"><div class="hd"><h3>Wallets</h3></div><div class="bd scroll" id="walBox"></div></div>
   <div class="card"><div class="hd"><h3>Open orders at Pluang</h3></div><div class="bd scroll" id="openBox"></div></div>
 </section>
@@ -375,10 +398,10 @@ async function loadOhlc(keys) {
     } catch (e) { st.ohlc[k] = []; }
   }), 4);
 }
-async function loadTech(keys) {
+async function loadTech(keys, fresh) {
   await pool(keys.map((k) => async () => {
     const { cls, sym } = E.parseKey(k);
-    try { const p = await call(TOOLS.tech[cls], { symbol: sym, timeframe: 'DAILY' }, { cache: { staleTime: 60 * 60e3 } }); st.tech[k] = E.flattenTech(p); }
+    try { const p = await call(TOOLS.tech[cls], { symbol: sym, timeframe: 'DAILY' }, { cache: { staleTime: fresh ? 0 : 60 * 60e3 } }); st.tech[k] = E.flattenTech(p); if (fresh || !st.techAt[k]) st.techAt[k] = Date.now(); }
     catch (e) { st.tech[k] = { _err: errMsg(e) }; }
     schedule(renderMarkets);
   }), 4);
@@ -388,6 +411,7 @@ async function loadFx() {
   renderHeader();
 }
 async function loadAccount() {
+  st.acctBusy = true; updateStamps();
   const [h, w, o] = await Promise.allSettled([
     call('portfolio_get_holdings', { category: 'all' }),
     call('portfolio_get_wallet_balance', {}),
@@ -396,7 +420,8 @@ async function loadAccount() {
   st.acct = h.status === 'fulfilled' ? h.value : { _err: errMsg(h.reason) };
   st.wallet = w.status === 'fulfilled' ? w.value : { _err: errMsg(w.reason) };
   st.open = o.status === 'fulfilled' ? o.value : { _err: errMsg(o.reason) };
-  renderAccount(); renderFigs();
+  st.acctBusy = false; if (h.status === 'fulfilled') st.acctAt = Date.now();
+  renderAccount(); renderFigs(); updateStamps();
 }
 
 /* ---------- market math ---------- */
@@ -438,7 +463,7 @@ function renderMarkets() {
       <div class="syms">${b.keys.map((k) => esc(E.parseKey(k).sym)).join(' · ')}</div></button>`;
   }).join('');
   // tables
-  $('mkTables').innerHTML = universe().map((b) => `<div class="card" id="mk-${esc(b.id)}"><div class="hd"><h3>${esc(b.name)}</h3><button class="ghost sigBtn" data-b="${esc(b.id)}">Signals</button></div>
+  $('mkTables').innerHTML = universe().map((b) => `<div class="card" id="mk-${esc(b.id)}"><div class="hd"><h3>${esc(b.name)}</h3><span class="hda"><span class="stamp" data-stamp="${esc(b.id)}"></span><button class="ghost sigBtn" data-b="${esc(b.id)}">Signals</button></span></div>
     <div class="bd scroll"><table class="mk"><thead><tr><th>Symbol</th><th>Price</th><th>1D</th><th>30D</th><th>Trend, 30 sessions</th><th>Pluang signal</th><th>RSI 12</th><th>SMA 50 / 200</th></tr></thead><tbody>${b.keys.map((k) => {
       const s = stats(k), t = st.tech[k], c = ccyOf(k), p = s.price;
       const ma = t && !t._err && t.SMA_50 ? `<span class="${p > t.SMA_50 ? 'up' : 'dn'}">${p > t.SMA_50 ? '▲' : '▼'}</span> / <span class="${p > t.SMA_200 ? 'up' : 'dn'}">${p > t.SMA_200 ? '▲' : '▼'}</span>` : '';
@@ -644,7 +669,7 @@ function renderModels() {
       <dt>Direction hit rate</dt><dd>${p(c.hitRate)} <span class="dim sm">vs ${p(c.baseUpRate)} up-days</span></dd>
       <dt>Rank IC (daily mean)</dt><dd>${c.icDailyMean != null ? c.icDailyMean.toFixed(3) : '—'} <span class="dim sm">t = ${t != null ? t.toFixed(2) : '—'}</span></dd>
       ${(() => { const users = st.strats.filter((x) => x.type === 'model' && (x.params || {}).model === name); const rs = st.bt ? users.map((u) => [u, st.bt.results[u.id]]).filter(([, r]) => r && r.all) : [];
-        return rs.length ? rs.map(([u, r]) => `<dt>Backtest · ${esc(u.name)}</dt><dd class="${cls(r.all.ret)}">${pc(r.all.ret)} <span class="dim sm">DD ${pc(r.all.maxDD)}</span></dd>`).join('') : `<dt>Trading result</dt><dd class="sm dim">run the backtest above</dd>`; })()}
+        return rs.length ? rs.map(([u, r]) => `<dt>Backtest · ${esc(u.name)}</dt><dd class="${cls(r.all.ret)}">${pc(r.all.ret)} <span class="dim sm">DD ${pc(r.all.maxDD)}</span></dd>`).join('') : `<dt>Trading result</dt><dd class="sm dim">${st.btBusy || !st.bt ? 'backtest loading…' : 'no strategy uses this model'}</dd>`; })()}
       <dt>Top forecasts now</dt><dd class="sm">${top || '—'}</dd></dl></div>`;
   });
   const locked = (sg.foundation || []).map((f) => `<div class="mcard locked"><h3>${esc(f.name)}</h3><div class="org">${esc(f.org)}, ${esc(f.year)} · ${esc(f.ref)}</div>
@@ -798,6 +823,7 @@ function renderTable() {
     b.setAttribute('aria-pressed', String(v === st.filter)); b.textContent = `${({ all: 'All', active: 'Active', paused: 'Paused', bench: 'Benchmarks' })[v]} ${n}`;
   }
   for (const b of $('btSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.v === st.btPeriod));
+  $('sortSel').value = st.sort.k + ':' + st.sort.d;
   const rows = shownStrats().slice().sort((a, b) => { const x = sortKey(a, st.sort.k), y = sortKey(b, st.sort.k); return (x < y ? -1 : x > y ? 1 : 0) * st.sort.d; });
   const th = (k, label) => `<th data-sort="${k}" class="${({ name: 'c-nm', live: 'c-live', bt: 'c-bt', dd: 'c-dd', sharpe: 'c-sh', h3: 'c-h3' })[k]}"${st.sort.k === k ? ` aria-sort="${st.sort.d > 0 ? 'ascending' : 'descending'}"` : ''}>${label}</th>`;
   if (!st.strats.length) { $('stT').innerHTML = `<tbody><tr><td class="empty">${db ? 'No strategies yet — add one above.' : 'Strategies load once the page database connects.'}</td></tr></tbody>`; return; }
@@ -1130,10 +1156,10 @@ $('modeSeg').addEventListener('click', async (e) => {
 });
 $('setBtn').addEventListener('click', () => $('setDlg').showModal());
 $('filterSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.filter = b.dataset.v; renderTable(); });
+$('sortSel').addEventListener('change', (e) => { const [k, d] = e.target.value.split(':'); st.sort = { k, d: +d }; renderTable(); });
 $('btSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || +b.dataset.v === st.btPeriod) return; st.btPeriod = +b.dataset.v; st.bt = null; btCache.clear(); renderStrategiesView(); runBacktest(); });
 $('stT').addEventListener('click', (e) => {
-  const th = e.target.closest('th[data-sort]');
-  if (th) { const k = th.dataset.sort; st.sort = st.sort.k === k ? { k, d: -st.sort.d } : { k, d: k === 'name' ? 1 : -1 }; renderTable(); return; }
+  if (e.target.closest('th')) return; // header tap explains the column and offers sorting
   const tr = e.target.closest('tr[data-id]'); if (!tr) return;
   const id = tr.dataset.id, ck = e.target.closest('input[data-ck]');
   if (ck || e.target.closest('.c-ck')) {
@@ -1203,8 +1229,8 @@ $('detail').addEventListener('input', (e) => {
 });
 const cardTimers = {};
 $('baskets').addEventListener('click', (e) => { const b = e.target.closest('.bk'); if (!b) return; const c = $('mk-' + b.dataset.b); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-$('mkTables').addEventListener('click', (e) => { const b = e.target.closest('.sigBtn'); if (!b) return; const bk = universe().find((x) => x.id === b.dataset.b); b.disabled = true; loadTech(bk.keys).finally(() => (b.disabled = false)); });
-$('sigAll').addEventListener('click', () => { $('sigAll').disabled = true; loadTech([...new Set(universe().flatMap((b) => b.keys))]).finally(() => ($('sigAll').disabled = false)); });
+$('mkTables').addEventListener('click', (e) => { const b = e.target.closest('.sigBtn'); if (!b) return; const bk = universe().find((x) => x.id === b.dataset.b); b.disabled = true; refreshSignals(bk.id, bk.keys).finally(() => (b.disabled = false)); });
+$('sigAll').addEventListener('click', () => { $('sigAll').disabled = true; refreshSignals('all', [...new Set(universe().flatMap((b) => b.keys))]).finally(() => ($('sigAll').disabled = false)); });
 $('acctBtn').addEventListener('click', loadAccount);
 $('runBtn').addEventListener('click', runNow);
 $('previewOut').addEventListener('click', (e) => { if (e.target.id === 'closePrev') $('previewOut').innerHTML = ''; });
@@ -1246,6 +1272,222 @@ $('resetBtn').addEventListener('click', async () => {
   logHist('mode', null, 'Paper book reset');
   toast('Paper book reset');
 });
+
+
+/* ---------- glossary: tap a header or title to see what it means ---------- */
+const BT = () => `Replays these rules over the past ${st.bt ? st.bt.months : st.btPeriod} months of real daily prices, with fees, as if the strategy had been running. A record of the past, not a forecast.`;
+const GL = [
+  // strategies table + detail
+  [/^strategy$/i, 'Strategy', 'A set of rules with its own pot of capital (a “sleeve”). Each run it looks at prices and decides what to buy or sell.'],
+  [/^paper$/i, 'Paper', 'Return of this strategy’s paper sleeve since it was funded: real prices, simulated fills, no real money.'],
+  [/^\d+M backtest$|^\d+-month (return|backtest)$|^return$/i, 'Backtest return', BT],
+  [/^max dd$|^max drawdown$/i, 'Max drawdown', 'The deepest fall from a high point to a later low. It is the worst loss you would have sat through, so closer to zero is better.'],
+  [/^sharpe$/i, 'Sharpe ratio', 'Return per unit of day-to-day swing, annualised. Above 1 is good, around 0 means the swings were not paid for, below 0 means it lost money.'],
+  [/^last 3m$|^last 3 months$/i, 'Last 3 months', 'Return over the final 63 trading days of the backtest. If a strategy only shines before this stretch, it is probably tuned to the past.'],
+  [/^first part$/i, 'First part', 'Return over the backtest before the last 3 months. Compare it with the last 3 months to spot strategies tuned to old data.'],
+  [/^per year$/i, 'Per year', 'The backtest return scaled to a 12-month rate, so different periods compare fairly.'],
+  [/^trades$/i, 'Trades', 'How many orders the strategy placed in the backtest. More trades mean more fees and more tickets to place by hand in live mode.'],
+  [/^path$/i, 'Path', 'The shape of the backtest equity line. Green ends above where it started, rust ends below.'],
+  [/^paper since start$|^paper return$/i, 'Paper since start', 'Return of the paper sleeve since this strategy was first funded.'],
+  [/^against$/i, 'Benchmark', 'The yardstick for comparison. A strategy that can’t beat simply holding the benchmark isn’t worth its fees and effort.'],
+  [/^saved v\d+$/i, 'Saved version', 'The rules as they are saved now. This is what the next run trades.'],
+  [/^your edit$/i, 'Your edit', 'Your unsaved changes, backtested on the same period as you type. Nothing trades until you save.'],
+  [/^benchmark$/i, 'Benchmark', 'The yardstick for comparison. A strategy that can’t beat simply holding the benchmark isn’t worth its fees and effort.'],
+  [/^holding now/i, 'Holding now', 'What this strategy owns in the paper book right now, valued at the latest prices.'],
+  // strategy kinds
+  [/^allocation \+ rebalance$/i, 'Allocation + rebalance', 'Holds fixed target weights and trades back to them when prices push any holding too far off target.'],
+  [/^trend following$/i, 'Trend following', 'Owns an asset while it is trending up (price above a fast average, fast above slow) and sells when the trend breaks.'],
+  [/^mean reversion$/i, 'Mean reversion', 'Buys after sharp drops (low RSI) betting on a bounce, sells on recovery, a stop-loss or a take-profit.'],
+  [/^dca schedule$/i, 'DCA schedule', 'Dollar-cost averaging: buys fixed amounts on a schedule regardless of price, smoothing out entry timing.'],
+  [/^ml model$/i, 'ML model', 'Holds the assets a trained model expects to do best over the next few days, ranked by risk-adjusted forecast.'],
+  [/^allocation( preset)?$/i, 'Allocation preset', 'A well-known portfolio recipe (60/40, All Weather and so on), held at fixed weights. Useful as a benchmark.'],
+  [/^v\d+$/, 'Version', 'Each saved change to the rules bumps the version, so the history shows what changed and when.'],
+  // markets
+  [/^symbol$|^asset$/i, 'Symbol', 'The ticker as Pluang lists it.'],
+  [/^price$/i, 'Price', 'Latest price from Pluang, in the asset’s own currency.'],
+  [/^1d$/i, '1D', 'Change since the previous close.'],
+  [/^30d$/i, '30D', 'Change over the last 30 trading sessions (about six weeks).'],
+  [/^trend, 30 sessions$/i, 'Trend, 30 sessions', 'Price over the last 30 trading sessions (a session is one trading day).'],
+  [/^pluang signal$/i, 'Pluang signal', 'Pluang’s own technical summary (bullish, bearish or neutral), from moving averages and oscillators on daily data. Press Signals to load it.'],
+  [/^rsi 12$/i, 'RSI 12', 'Relative Strength Index over 12 sessions, from 0 to 100. Below 30 means it fell hard (oversold), above 70 means it rose hard (overbought).'],
+  [/^sma 50 \/ 200$/i, 'SMA 50 / 200', 'Whether the price is above (▲) or below (▼) its 50- and 200-day simple moving averages. Above both is the classic uptrend.'],
+  [/^markets$/i, 'Markets', 'Prices and signals for everything the strategies can trade, grouped into baskets.'],
+  // live
+  [/^live$/i, 'Live', 'In live mode, runs write order tickets instead of paper fills. You place each ticket yourself in the Pluang app, then mark it executed here.'],
+  [/^order tickets$/i, 'Order tickets', 'Orders the live runs want placed. Nothing is sent to Pluang: you place each one in the app, then mark it executed or dismiss it.'],
+  [/^time$/i, 'Time', 'When it was written.'],
+  [/^side$|^action$/i, 'Side', 'BUY or SELL.'],
+  [/^qty$|^quantity$/i, 'Quantity', 'Units held or traded. IDX stocks trade in lots of 100 shares.'],
+  [/^ref price$/i, 'Reference price', 'The price when the ticket was written. Pluang’s actual fill can differ.'],
+  [/^quote$/i, 'Quote', 'Pluang’s estimate including fees, if one was fetched.'],
+  [/^status$/i, 'Status', 'Pending tickets wait for you; executed ones are in the live book; dismissed ones were skipped.'],
+  [/^pluang holdings$/i, 'Pluang holdings', 'What your real Pluang account holds, read-only, straight from Pluang.'],
+  [/^category$/i, 'Category', 'Pluang’s asset class: US stocks, Indonesian stocks or crypto.'],
+  [/^value$/i, 'Value', 'Quantity times the latest price, in rupiah.'],
+  [/^p&l$/i, 'P&L', 'Profit or loss against the average price paid.'],
+  [/^wallets$/i, 'Wallets', 'Cash balances in your Pluang account.'],
+  [/^wallet$/i, 'Wallet', 'A cash balance in your Pluang account.'],
+  [/^currency$/i, 'Currency', 'The currency the wallet holds.'],
+  [/^balance$/i, 'Balance', 'Total cash in the wallet, including anything not yet withdrawable.'],
+  [/^withdrawable$/i, 'Withdrawable', 'Cash you can take out now. Recent sales may not have settled yet.'],
+  [/^open orders at pluang$/i, 'Open orders at Pluang', 'Orders placed in the Pluang app that have not filled yet, from your 20 most recent transactions.'],
+  [/^date$/i, 'Date', 'When the order was placed.'],
+  [/^type$/i, 'Order type', 'MARKET fills at the going price; LIMIT only fills at your price or better. IDX accepts LIMIT only.'],
+  // activity
+  [/^activity$/i, 'Activity', 'What the books hold, how the models are doing, every change you made and every run.'],
+  [/^(paper|live) book$/i, 'Book', 'All strategies’ sleeves together: cash and positions. The line shows the book’s total value after each run.'],
+  [/^avg$/i, 'Average price', 'The average price paid for the shares or coins still held, including fees.'],
+  [/^last$/i, 'Last', 'Latest price.'],
+  [/^models$/i, 'Models', 'The forecasting models behind ML strategies, with honest out-of-sample scores.'],
+  [/^verdict$/i, 'Verdict', 'A plain reading of the rank IC t-value: 2 or above is the usual bar for “probably not luck”.'],
+  [/^direction hit rate$/i, 'Direction hit rate', 'How often the model called up versus down correctly, on data it never trained on. Compare it with the share of up-days: beating that is the point.'],
+  [/^rank ic/i, 'Rank IC', 'Correlation between the model’s ranking and what actually happened, averaged per day. 0 is chance; 0.03+ held steadily is useful. t measures how steady.'],
+  [/^backtest · |^trading result$/i, 'Trading result', 'How a strategy using this model did in the backtest, after fees.'],
+  [/^top forecasts now$/i, 'Top forecasts now', 'The highest expected returns over the forecast horizon. Expectations, not promises.'],
+  [/^weights$/i, 'Weights', 'Where the pretrained model is downloaded from. It is locked until the host is allowed.'],
+  [/^timeline$/i, 'Timeline', 'Every strategy change, mode switch and reset, newest first.'],
+  [/^runs$/i, 'Runs', 'Each time the strategies ran: from the twice-daily cloud schedule or from Run now here.'],
+  [/^source$/i, 'Source', 'Cloud means the scheduled task; page means Run now.'],
+  [/^mode$/i, 'Mode', 'Paper fills simulated trades; live writes tickets for you to place.'],
+  [/^orders$/i, 'Orders', 'How many orders that run produced.'],
+  [/^equity$/i, 'Equity', 'Total value of the book after the run, in rupiah.'],
+  [/^notes$|^why$/i, 'Why', 'The rule that triggered the trade, or warnings from the run.'],
+  // header
+  [/^USD\/IDR/, 'USD/IDR', 'Pluang’s dollar-to-rupiah rate. Every value is shown in rupiah using it.'],
+  [/^Last run/, 'Last run', 'The most recent time strategies ran, and where from.'],
+  [/^Scheduled/, 'Scheduled', 'When the cloud task runs the strategies by itself, Jakarta time.'],
+  [/^Pluang live|^Pluang connector|^Connecting|^Loading Pluang/, 'Connection', 'Whether this page can read prices from Pluang. It can only read: orders are never placed from here.'],
+];
+const MODEL_INFO = [
+  [/ridge/i, 'Ridge regression', 'A linear model with a penalty that keeps it from overreacting. Simple, hard to overfit, a solid baseline.'],
+  [/gradient|gbm|lightgbm/i, 'Gradient boosting (LightGBM)', 'Many small decision trees, each correcting the last. Strong on tabular data, but easier to overfit than ridge.'],
+  [/chronos/i, 'Chronos', 'Amazon’s pretrained time-series model: reads a price history like a sentence and forecasts what comes next.'],
+  [/kronos/i, 'Kronos', 'A foundation model trained on candlestick data from many exchanges, published by academic researchers.'],
+];
+const gText = (el) => (el.dataset.l || el.textContent || '').replace(/[↑↓▲▼]/g, '').replace(/\s+/g, ' ').trim();
+function glossFor(el, text) {
+  const t = text ?? gText(el);
+  if (!t) return null;
+  if (el.matches && el.matches('.dhd h2') && !st.showCmp) { const s = st.strats.find((x) => x.id === st.sel); if (s) return [s.name, describeStrategy(s)]; }
+  if (el.matches && el.matches('#mkTables h3, .bk .nm')) {
+    const b = universe().find((x) => x.name === t);
+    if (b) return [b.name, `A basket of ${b.keys.map((k) => E.parseKey(k).sym).join(', ')}. The basket index averages their moves, starting at 100 thirty sessions ago.`];
+  }
+  if (el.matches && el.matches('.mcard h3')) { const m = MODEL_INFO.find(([re]) => re.test(t)); if (m) return [m[1], m[2]]; }
+  const g = GL.find(([re]) => re.test(t));
+  return g ? [g[1], typeof g[2] === 'function' ? g[2]() : g[2]] : null;
+}
+function describeStrategy(s) {
+  const p = s.params || {}, sym = (k) => E.parseKey(k).sym, list = (a) => (a || []).map(sym).join(', ');
+  const cap = rpS(s.capital || 0);
+  if (s.benchmark) return `Buys ${list(Object.keys(p.targets || {}))} with all ${cap} and holds it, never rebalancing. The bar the other strategies should beat.`;
+  if (s.type === 'rebalance') {
+    const w = Object.entries(p.targets || {}).map(([k, v]) => `${sym(k)} ${Math.round(v * 100)}%`).join(', ');
+    return `Holds ${w} of ${cap}. Trades back to these weights when any holding drifts more than ${p.driftPct}% off target; trades under ${rpS(p.minTradeIDR || 0)} are skipped.`;
+  }
+  if (s.type === 'trend') return `Splits ${cap} equally across ${list(p.symbols)}. Owns each one while its price is above the ${String(p.fast).replace('_', ' ')} and that is above the ${String(p.slow).replace('_', ' ')}, and sells when this breaks.`;
+  if (s.type === 'meanrev') return `Splits ${cap} across ${list(p.symbols)}. Buys a ${p.slicePct}% slice when ${String(p.rsiKey).replace('_', ' ')} drops to ${p.buyBelow} or lower, adds more while it stays low (up to its equal share), and sells when it reaches ${p.sellAbove}, gains ${p.takeProfitPct}%, or loses ${p.stopLossPct}%.`;
+  if (s.type === 'model') return `Ranks ${list(p.symbols)} by the ${E.MODELS[p.model] || p.model} forecast (adjusted for each asset’s volatility). Holds the top ${p.topK} equally from ${cap}, only when the forecast is at least ${p.minEdgePct}%, and keeps a holding while it stays in the top ${p.keepTop}.`;
+  if (s.type === 'dca') {
+    const when = p.every === 'daily' ? 'every day' : p.every === 'weekly' ? `every ${['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][p.weekday || 1]}` : `on day ${p.dom || 1} of each month`;
+    return `Buys ${(p.legs || []).map((l) => `${rpS(l.amountIDR || 0)} of ${sym(l.key)}`).join(' and ')} ${when}, whatever the price, until its ${cap} runs out.`;
+  }
+  return TYPE_LABEL[s.type] || s.type;
+}
+const G_SEL = 'main th, main h2, main h3, main .glabel, .dhd .type, .tile .l, .ba .n .l, table.cmpT tbody td:first-child, .mcard dt, .bsel, header .status > span';
+function tagGloss() {
+  // phone labels for stacked tables come from their header row
+  for (const t of document.querySelectorAll('table.stack')) {
+    const hs = [...t.querySelectorAll('thead th')].map((h) => gText(h));
+    for (const tr of t.querySelectorAll('tbody tr')) [...tr.children].forEach((td, i) => {
+      if (hs[i] && !td.classList.contains('empty')) { td.dataset.l = hs[i]; td.classList.toggle('gl', !!glossFor(td, hs[i])); }
+    });
+  }
+  for (const el of document.querySelectorAll(G_SEL)) {
+    if (el.classList.contains('g') || el.closest('dialog')) continue;
+    const text = el.matches('.bsel') ? 'against' : undefined;
+    if (!glossFor(el, text)) continue;
+    el.classList.add('g'); if (!el.matches('button, a, select')) { el.tabIndex = 0; el.setAttribute('role', 'button'); }
+    if (text) el.dataset.gk = text;
+  }
+  updateStamps();
+}
+new MutationObserver(() => schedule(tagGloss)).observe(document.body, { childList: true, subtree: true });
+
+function closeGloss() { const p = $('gpop'); if (p) p.hidden = true; }
+function showGloss(el, title, body, sortKey) {
+  let p = $('gpop');
+  if (!p) { p = document.createElement('div'); p.id = 'gpop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-live', 'polite'); document.body.appendChild(p); }
+  const acts = sortKey ? `<div class="seg" style="margin-top:10px">${(sortKey === 'name' ? [[1, 'A → Z'], [-1, 'Z → A']] : [[-1, 'Best first'], [1, 'Worst first']]).map(([d, l]) => `<button data-gs="${esc(sortKey)}" data-gd="${d}" aria-pressed="${st.sort.k === sortKey && st.sort.d === d}">${l}</button>`).join('')}</div>` : '';
+  p.innerHTML = `<h4>${esc(title)}</h4><p>${esc(body)}</p>${acts}`;
+  p.hidden = false;
+  const r = el.getBoundingClientRect(), w = Math.min(340, innerWidth - 20);
+  p.style.width = w + 'px';
+  p.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.left)) + 'px';
+  const below = r.bottom + 8, h = p.offsetHeight;
+  p.style.top = (below + h < innerHeight - 10 ? below : Math.max(10, r.top - h - 8)) + 'px';
+  st.gEl = el;
+}
+document.addEventListener('click', (e) => {
+  const p = $('gpop');
+  const sb = e.target.closest('#gpop [data-gs]');
+  if (sb) { st.sort = { k: sb.dataset.gs, d: +sb.dataset.gd }; renderTable(); closeGloss(); return; }
+  if (p && p.contains(e.target)) return;
+  let el = e.target.closest('.g'), text;
+  if (!el) {
+    // phone: tap the italic label of a stacked row, or any cell of a market table
+    const td = e.target.closest('table.stack td[data-l], table.mk td');
+    if (td && !e.target.closest('button, a, input, select') && narrow()) {
+      if (td.matches('table.mk td')) { const th = td.closest('table').querySelectorAll('thead th')[td.cellIndex]; text = th ? gText(th) : ''; if (td.cellIndex === 0) text = ''; }
+      else if (e.clientX - td.getBoundingClientRect().left < 8.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) text = td.dataset.l;
+      if (text) el = td;
+    }
+  }
+  if (!el || (el === st.gEl && p && !p.hidden)) { closeGloss(); st.gEl = null; return; }
+  const g = glossFor(el, text ?? el.dataset.gk);
+  if (!g) { closeGloss(); return; }
+  if (el.matches('.bsel')) { if (e.target.closest('select')) return; }
+  showGloss(el, g[0], g[1], el.dataset.sort);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeGloss();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('g') && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); }
+});
+addEventListener('scroll', () => { if (!narrow()) closeGloss(); }, { passive: true });
+addEventListener('hashchange', closeGloss);
+
+/* ---------- freshness stamps for loaded signals and account data ---------- */
+st.techAt = {}; st.techBusy = new Set(); st.acctAt = 0; st.acctBusy = false;
+function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60e3);
+  const hm = new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return m < 1 ? `loaded just now` : m < 60 ? `loaded ${hm} · ${m} min ago` : m < 24 * 60 ? `loaded ${hm} · ${Math.floor(m / 60)} h ago` : `loaded ${new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${hm}`;
+}
+function stampFor(keys, busy) {
+  if (busy) return ['busy', 'loading…'];
+  const ts = keys.map((k) => st.techAt[k] || 0);
+  if (!ts.some(Boolean)) return ['none', 'not loaded'];
+  const oldest = Math.min(...ts.filter(Boolean)), age = Date.now() - oldest, part = ts.some((x) => !x);
+  return [age > 4 * 3600e3 ? 'stale' : age > 3600e3 ? 'aging' : 'fresh', (part ? 'partly ' : '') + ago(oldest)];
+}
+function updateStamps() {
+  for (const el of document.querySelectorAll('[data-stamp]')) {
+    const id = el.dataset.stamp;
+    let k, t;
+    if (id === 'acct') [k, t] = st.acctBusy ? ['busy', 'loading…'] : st.acctAt ? [Date.now() - st.acctAt > 4 * 3600e3 ? 'stale' : Date.now() - st.acctAt > 3600e3 ? 'aging' : 'fresh', ago(st.acctAt)] : ['none', 'not loaded'];
+    else if (id === 'all') [k, t] = stampFor([...new Set(universe().flatMap((b) => b.keys))], st.techBusy.has('all'));
+    else { const b = universe().find((x) => x.id === id); if (!b) continue; [k, t] = stampFor(b.keys, st.techBusy.has(id) || st.techBusy.has('all')); }
+    const cl = 'stamp ' + k;
+    if (el.className !== cl) el.className = cl;
+    const html = `<i aria-hidden="true"></i>${esc(t)}`;
+    if (el.innerHTML !== html) { el.innerHTML = html; el.title = k === 'stale' ? 'Older than 4 hours: press to refresh' : ''; }
+  }
+}
+setInterval(updateStamps, 30e3);
+async function refreshSignals(id, keys) {
+  st.techBusy.add(id); updateStamps();
+  try { await loadTech(keys, true); } finally { st.techBusy.delete(id); updateStamps(); }
+}
 
 /* ---------- boot ---------- */
 async function boot() {
