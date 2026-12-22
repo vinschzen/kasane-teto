@@ -184,29 +184,34 @@ major Indonesian outlet quoting it. Only if you find the official list: merge `c
 ifVersion. This is the one cfg field besides fx and lastCloudRun you may write. Never guess dates.
 
 ## 4. Evaluate
-Write `/tmp/kt/input.json`:
+Paper always runs; live runs as a second pass only when cfg mode is `live`.
+Write `/tmp/kt/input-paper.json`:
 ```json
-{ "now": "<current UTC ISO time>", "mode": "<cfg mode>", "fx": <rate>, "fees": <cfg fees>,
+{ "now": "<current UTC ISO time>", "mode": "paper", "fx": <rate>, "fees": <cfg fees>,
   "fill": <cfg fill or omit>, "risk": <cfg risk or omit>, "divTax": <cfg divTax or omit>, "corp": <corp.json byKey>,
-  "strategies": <strategies>, "book": <books/<mode> data or null>, "market": <market.json without _missing> }
+  "strategies": <strategies>, "book": <books/paper data or null>, "market": <market.json without _missing> }
 ```
-Run `node /tmp/kt/repo/engine/run.js run /tmp/kt/input.json /tmp/kt/out.json`.
-`out.json` has `runId, mode, orders, fills, tickets, book, snapshot, warnings, halted, income, killed`. Fills with
+Run `node /tmp/kt/repo/engine/run.js run /tmp/kt/input-paper.json /tmp/kt/out-paper.json`.
+If cfg mode is `live`: write `/tmp/kt/input-live.json`, the same but with `"mode": "live"` and `"book": <books/live data
+or null>`, and run it into `/tmp/kt/out-live.json`. Only strategies with `live: true` write tickets (the engine
+enforces this); every enabled strategy fills on paper.
+Each out file has `runId, mode, orders, fills, tickets, book, snapshot, warnings, halted, income, killed`. Fills with
 side `DIV` are dividends credited to the book; `halted` names strategies the drawdown guardrail just stopped.
+Below, "out" means out-paper for paper items and out-live for live items.
 
 ## 4b. Live book check and alerts (every run, both modes)
 In `/tmp/kt/a`:
 - `portfolio_get_holdings` {category: "all"} → `holdings.json`; `portfolio_get_transaction_history` {} → `tx.json`.
-- `book-live.json` = the live book after this run (`out.book` if mode is live, else `books/live` data or `{}`);
-  `book-paper.json` = the paper book after this run (`out.book` if paper, else `books/paper` data or `{}`);
-  `tickets.json` = the tickets you listed plus `out.tickets`; `strategies.json` = the strategies;
+- `book-live.json` = the live book after this run (out-live `book` if mode is live, else `books/live` data or `{}`);
+  `book-paper.json` = out-paper `book`;
+  `tickets.json` = the tickets you listed plus out-live `tickets`; `strategies.json` = the strategies;
   `alerts.json` = the alert docs as a list, each with its `id` (only those with `active` not false);
   copy `/tmp/kt/market.json` → `market.json`, `/tmp/kt/corp.json` → `corp.json`, `/tmp/kt/m/scan.json` → `scan.json` if present.
 - `node /tmp/kt/repo/engine/run.js reconcile /tmp/kt/a /tmp/kt/a/recon.json`
 - `node /tmp/kt/repo/engine/run.js alerts /tmp/kt/a /tmp/kt/alerts-out.json` → `{fired, state}`.
 
 ## 5. Live mode only — price the tickets (read-only)
-For each ticket in `out.tickets`:
+For each ticket in out-live `tickets`:
 - `us`: `us_stocks_quote_order` {symbol, side, quantity: qty, order_type: MARKET}.
 - `cx`: `crypto_quote_order` with side and quantity qty (read its schema; size by quantity).
 - `idx`: `indo_stocks_get_order_config` {symbol, side}, then `indo_stocks_quote_order` as a LIMIT order at the
@@ -216,13 +221,15 @@ any `notice`/`note` text) to the ticket. A failed quote is fine: set `quote: {no
 Never call a place or cancel tool.
 
 ## 6. Write results (`db_write`, ≤50 ops per call, one call at a time, wait 2 s between calls)
-1. `books/<mode>`: set `out.book` plus `updatedAt: now` (ifVersion = the version you read, omit if it didn't exist).
-2. Paper: each of `out.fills` → set `fills/<fill.id>`.
-3. Live: each pending ticket you read → `update` `{status: "expired"}` with its ifVersion;
-   then each of `out.tickets` → set `tickets/<ticket.id>`.
-4. set `snaps/<runId>-<mode>` = `out.snapshot`.
-5. set `runs/<runId>` = `{id: runId, ts: now, source: "cloud", mode, orders: orders.length,
-   warnings: out.warnings + any _missing symbols, equityIDR: snapshot.equityIDR, ok: true}`.
+1. `books/paper`: set out-paper `book` plus `updatedAt: now` (ifVersion = the version you read, omit if it didn't exist).
+   If mode is live, also `books/live`: set out-live `book` plus `updatedAt: now` (its ifVersion).
+2. Each of out-paper `fills` → set `fills/<fill.id>`.
+3. Live mode: each pending ticket you read → `update` `{status: "expired"}` with its ifVersion;
+   then each of out-live `tickets` → set `tickets/<ticket.id>`.
+4. set `snaps/<runId>-paper` = out-paper `snapshot`; if live, `snaps/<runId>-live` = out-live `snapshot`.
+5. set `runs/<runId>` = `{id: runId, ts: now, source: "cloud", mode: <cfg mode>, orders: <paper orders + live tickets>,
+   fills: <paper orders count>, tickets: <live tickets count>, warnings: both passes' warnings + any _missing symbols,
+   equityIDR: out-paper snapshot equityIDR (live: out-live), ok: true}`.
 6. merge `cfg/main` `{fx: <rate>, lastCloudRun: now}` with its ifVersion.
 7. Only if you retrained: set `signals/latest` (ifVersion if it existed) = the predictor output's `generatedAt`, `horizon`,
    `asOf`, `models` and `foundation` fields; and set `history/<runId>-model` = `{id, ts: now, kind: "model", summary:
@@ -257,7 +264,7 @@ and stop.
 ## 8. Report
 End with a short summary. Start with one line per fired alert, "🔔 <msg>" (at most 5; if more, add "+N more"). If `halted`
 is not empty, add "Stopped by guardrail: <names>". If the live book check has issues, add "Live book differs from Pluang
-(<issues>)". Then: mode, number of fills or tickets, equity. If live tickets were created, start with
+(<issues>)". Then: mode, number of paper fills and live tickets, equity. If live tickets were created, start with
 "N live tickets waiting in kasane-teto". If SCANNED and the scan's `hot` list has names, add one line:
 "Heating up: <up to 3 tickers with their theme>". If the review ran, add "Sectors: <top 3 theme names with their
 verdict>" and, if any theme moved into Leading or Improving since the last review, "🔔 <theme> turned <quad>" (these

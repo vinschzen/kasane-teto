@@ -848,12 +848,21 @@
         const days = a.value || 3, held = new Set(ctx.heldKeys || []), hits = [];
         for (const [k, c] of Object.entries(ctx.corp)) { if (!held.has(k)) continue; for (const e of c.events || []) if (e.type === 'div' && e.cum && e.cum >= today && (Date.parse(e.cum) - Date.parse(today)) / 864e5 <= days) hits.push(`${sym(k)} cum ${e.cum} (${e.amt}/share)`); }
         on = hits.length > 0; val = hits.join('|'); msg = `Dividend cum date soon: ${hits.join(', ')}`;
+      } else if (a.kind === 'group_dd' && ctx.books) {
+        // a group of strategies (by their `group`, or every non-benchmark one) falling a % from its high, from the
+        // equity and peak each run stores per sleeve; summing peaks makes it a little early, never late
+        const bk = ctx.books[a.book === 'live' ? 'live' : 'paper'] || {}, meta = bk.meta || {};
+        const ids = (ctx.strategies || []).filter((s) => s.enabled && !s.benchmark && (a.group ? s.group === a.group : true) && (a.book !== 'live' || s.live)).map((s) => s.id);
+        let eq = 0, pk = 0; for (const id of ids) { const mm = meta[id]; if (mm && mm.eq > 0 && mm.peak > 0) { eq += mm.eq; pk += mm.peak; } }
+        if (!(pk > 0)) continue;
+        const dd = eq / pk - 1; on = dd <= -Math.abs(a.value || 0) / 100; val = +(dd * 100).toFixed(1);
+        msg = `${a.group || 'Your strategies'} ${(-dd * 100).toFixed(1)}% below their high (${a.book === 'live' ? 'live' : 'paper'})`;
       } else continue;
       // fire on the rising edge (or when what matches changed), at most once per cooldown
       const was = a.state && a.state.on, sameVal = a.state && String(a.state.val) === String(val);
       const cool = (a.cooldownH ?? 20) * 3600e3, recent = a.lastFired && Date.parse(now) - Date.parse(a.lastFired) < cool;
       state[a.id] = { on, val, at: now };
-      const numeric = typeof val === 'number' && !/heat|ticket|halted|mismatch/.test(a.kind);
+      const numeric = typeof val === 'number' && !/heat|ticket|halted|mismatch/.test(a.kind);  // group_dd is numeric: fires once per breach
       if (on && (!was || (!numeric && !sameVal)) && !recent) fired.push({ id: a.id, kind: a.kind, key: a.key || null, msg: (a.note ? a.note + ' — ' : '') + msg, at: now });
     }
     return { fired, state };
@@ -1054,14 +1063,16 @@
     }
     const killed = mode === 'live' && risk.killLive;
     if (killed) warnings.push('Live kill switch is on: no tickets written');
-    for (const s of (input.strategies || []).filter((x) => x.enabled && TYPES.includes(x.type))) {
+    // Live tickets only ever come from strategies explicitly marked live; every enabled strategy keeps running on paper.
+    if (mode === 'live' && !(input.strategies || []).some((x) => x.enabled && x.live === true)) warnings.push('No strategy is marked live: no tickets written');
+    for (const s of (input.strategies || []).filter((x) => x.enabled && TYPES.includes(x.type) && (mode !== 'live' || x.live === true))) {
       const sl = book.sleeves[s.id] = book.sleeves[s.id] || { cash: 0, funded: 0 }, cap = +s.capital || 0;
       if (sl.funded !== cap) { sl.cash += cap - (sl.funded || 0); sl.funded = cap; }
     }
     const startVal = valueBook(book, market, fx), classVal = { us: 0, idx: 0, cx: 0 };
     for (const p of Object.values(book.positions)) if (p.qty > 0) classVal[p.cls] = (classVal[p.cls] || 0) + positionValueIDR(p, market, fx);
 
-    for (const s of (input.strategies || []).filter((x) => x.enabled && TYPES.includes(x.type))) {
+    for (const s of (input.strategies || []).filter((x) => x.enabled && TYPES.includes(x.type) && (mode !== 'live' || x.live === true))) {
       const sl = book.sleeves[s.id] = book.sleeves[s.id] || { cash: 0, funded: 0 };
       const cap = +s.capital || 0;
       if (sl.funded !== cap) { sl.cash += cap - (sl.funded || 0); sl.funded = cap; }
@@ -1071,6 +1082,7 @@
       if (meta.peakFor !== cap || !(meta.peak > 0)) { meta.peak = eq0; meta.peakFor = cap; }
       meta.peak = Math.max(meta.peak, eq0);
       const dd = meta.peak > 0 ? eq0 / meta.peak - 1 : 0;
+      meta.eq = eq0; meta.eqAt = now;
       const ddLim = s.ddPausePct != null ? +s.ddPausePct : risk.ddPausePct;   // a strategy may carry its own, looser or tighter, pause level
       if (!s.benchmark && ddLim > 0 && dd <= -ddLim / 100 && !meta.halted) {
         if (bt) { if (!meta.wouldHalt) meta.wouldHalt = { at: today, dd }; }

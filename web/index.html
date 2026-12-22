@@ -571,8 +571,8 @@ svg.rrg{width:100%;height:360px;display:block;touch-action:pan-y}@media(max-widt
   <div class="card" id="alertCard"><div class="hd"><h3>Alerts</h3><span class="sm dim" id="alertNote"></span></div><div class="bd">
     <div id="alertList"></div>
     <form id="alertForm" class="alertform" autocomplete="off">
-      <select id="alKind" aria-label="Alert type"><option value="price_below">Price at or below</option><option value="price_above">Price at or above</option><option value="rsi_below">RSI 12 at or below</option><option value="rsi_above">RSI 12 at or above</option><option value="heat_above">Heat at or above</option><option value="heat_jump">Heat jumps by</option><option value="cum_soon">Dividend cum date within (days)</option><option value="ticket_pending">Live ticket waiting</option><option value="strategy_halted">Strategy paused by guardrail</option><option value="book_mismatch">Live book differs from Pluang</option></select>
-      <input id="alKey" list="keyList" placeholder="Symbol, e.g. idx:BBCA" aria-label="Symbol"><input id="alVal" type="number" step="any" placeholder="Value" aria-label="Value"><button type="submit">Add alert</button>
+      <select id="alKind" aria-label="Alert type"><option value="price_below">Price at or below</option><option value="price_above">Price at or above</option><option value="rsi_below">RSI 12 at or below</option><option value="rsi_above">RSI 12 at or above</option><option value="heat_above">Heat at or above</option><option value="heat_jump">Heat jumps by</option><option value="cum_soon">Dividend cum date within (days)</option><option value="ticket_pending">Live ticket waiting</option><option value="group_dd">Portfolio falls from its high (%)</option><option value="strategy_halted">Strategy paused by guardrail</option><option value="book_mismatch">Live book differs from Pluang</option></select>
+      <input id="alKey" list="keyList" placeholder="Symbol, e.g. idx:BBCA" aria-label="Symbol"><select id="alGroup" aria-label="Which strategies" hidden></select><select id="alBook" aria-label="Book" hidden><option value="paper">Paper</option><option value="live">Live</option></select><input id="alVal" type="number" step="any" placeholder="Value" aria-label="Value"><button type="submit">Add alert</button>
     </form><datalist id="keyList"></datalist>
     <p class="cap">Checked while this page is open (every 5 minutes) and at each cloud run, which sends them in its phone notification. Each alert fires once when its condition turns true.</p>
     <div id="alertLog"></div></div></div>
@@ -902,12 +902,16 @@ async function marketFor(strats, books) {
   }
   return m;
 }
-async function evaluate() {
+// Paper always runs every enabled strategy; in live mode a second pass writes tickets for the strategies marked live.
+async function evaluateAll() {
   if (!fx()) { await loadFx(); if (!fx()) throw new Error('No USD→IDR rate yet'); }
   const books = [st.books.paper, st.books.live].filter(Boolean);
-  const market = await marketFor(st.strats, books);
-  return E.run({ now: new Date().toISOString(), mode: mode(), fx: fx(), fees: fees(), strategies: st.strats, book: st.books[mode()], market, ...runExtras() });
+  const market = await marketFor(st.strats, books), now = new Date().toISOString(), base = { now, fx: fx(), fees: fees(), strategies: st.strats, market, ...runExtras() };
+  const out = [E.run({ ...base, mode: 'paper', book: st.books.paper })];
+  if (mode() === 'live') out.push(E.run({ ...base, mode: 'live', book: st.books.live }));
+  return out;
 }
+async function evaluate() { const rs = await evaluateAll(); return rs[rs.length - 1]; }
 function ordersTable(orders, withStatus) {
   if (!orders.length) return '<div class="empty">No orders — every strategy is where it wants to be.</div>';
   return `<table class="stack"><thead><tr><th>Strategy</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Ref price</th><th>Value</th><th style="text-align:left">Why</th>${withStatus ? '<th></th>' : ''}</tr></thead><tbody>${orders.map((o) =>
@@ -923,15 +927,17 @@ async function preview() {
 async function runNow() {
   if (!db) return toast('Database not connected');
   const m = mode();
-  const ok = await ask(`Run all enabled strategies now (${m})?`, m === 'live'
-    ? '<p>Live mode writes order tickets for you to place in the Pluang app. Nothing is ordered. Older pending tickets are marked expired.</p>'
-    : '<p>Paper mode fills orders into the paper book at the current Pluang reference price, with your fee assumptions.</p>', 'Run');
+  const nLive = st.strats.filter((x) => x.enabled && x.live).length;
+  const ok = await ask(`Run all enabled strategies now${m === 'live' ? ' (paper + live)' : ' (paper)'}?`, (m === 'live'
+    ? `<p>Every enabled strategy fills on paper, and the ${nLive === 1 ? 'one strategy' : nLive + ' strategies'} marked live ${nLive === 1 ? 'writes' : 'write'} order tickets for you to place in the Pluang app. Nothing is ordered. Older pending tickets are marked expired.</p>`
+    : '<p>Paper mode fills orders into the paper book at the current Pluang reference price, with your fee assumptions.</p>'), 'Run');
   if (!ok) return;
   $('runBtn').disabled = true;
   try {
-    const r = await evaluate();
-    await applyRun(r, 'page');
-    toast(`${r.orders.length} ${m === 'live' ? 'tickets' : 'paper fills'} · ${r.warnings.length} warnings`);
+    const rs = await evaluateAll();
+    for (const x of rs) await applyRun(x, 'page');
+    const r = rs[rs.length - 1];
+    toast(rs.map((x) => `${x.orders.length} ${x.mode === 'live' ? 'tickets' : 'paper fills'}`).join(' · ') + ` · ${r.warnings.length} warnings`);
     $('previewOut').innerHTML = `<div class="card"><div class="hd"><h3>Run ${esc(r.runId)} · ${esc(m)}</h3><button class="ghost" id="closePrev">Close</button></div><div class="bd scroll">${ordersTable(r.orders)}${r.warnings.length ? `<p class="note warn">${r.warnings.map(esc).join('<br>')}</p>` : ''}</div></div>`;
   } catch (e) { toast('Run failed: ' + errMsg(e)); }
   $('runBtn').disabled = false;
@@ -1364,7 +1370,7 @@ function renderTable() {
   $('stT').innerHTML = `<thead><tr><th class="c-ck"><span class="sr" style="position:absolute;left:-9999px">Compare</span></th>${th('name', 'Strategy')}${th('live', 'Paper')}${th('bt', st.btPeriod + 'M backtest')}${th('dd', 'Max DD')}${th('sharpe', 'Sharpe')}${th('h3', 'Last 3M')}<th class="c-luck">Luck</th><th class="c-spk">Path</th></tr></thead><tbody>${rows.map((s) => {
     const r = btRes(s.id), a = r && r.all, p = paperRes(s.id);
     const kind = s.benchmark ? 'benchmark' : s.preset ? 'allocation' : TYPE_LABEL[s.type];
-    const sub = `${kind} · v${s.version || 1}${s.enabled ? '' : ' · paused'}${haltedOf(s.id) ? ' · stopped by guardrail' : ''}`;
+    const sub = `${kind} · v${s.version || 1}${s.live ? ' · LIVE' : ''}${s.enabled ? '' : ' · paused'}${haltedOf(s.id) ? ' · stopped by guardrail' : ''}`;
     const psub = a ? `DD ${pc(a.maxDD)} · last 3M ${pc(r.holdout && r.holdout.ret)}${p ? ' · paper ' + pc(p.ret) : ''}` : (st.btBusy ? 'backtesting…' : '');
     return `<tr data-id="${esc(s.id)}" class="${s.id === st.sel && st.cmp.size < 2 ? 'on' : ''} ${isBench(s) ? 'bench' : ''}">
       <td class="c-ck"><input type="checkbox" data-ck aria-label="Compare ${esc(s.name)}" ${st.cmp.has(s.id) ? 'checked' : ''}></td>
@@ -1422,7 +1428,7 @@ function renderDetail() {
   else body = overviewHtml(s);
   el.innerHTML = `<button class="ghost close" data-d="close">‹ Strategies</button>
     <div class="dhd"><h2>${esc(s.name)}</h2><span class="type">${esc(kind)}</span><span class="type">v${esc(s.version || 1)}</span>
-      <label class="tog" style="min-height:0;margin-left:auto;font-size:16px"><input type="checkbox" data-d="enable" ${s.enabled ? 'checked' : ''}> Active</label></div>
+      <label class="tog" style="min-height:0;margin-left:auto;font-size:16px"><input type="checkbox" data-d="enable" ${s.enabled ? 'checked' : ''}> Active</label>${s.benchmark ? '' : `<label class="tog livetog" style="min-height:0;font-size:16px" title="Real tickets in live mode"><input type="checkbox" data-d="live" ${s.live ? 'checked' : ''}> Live</label>`}</div>
     ${haltedOf(s.id) ? `<div class="banner"><span class="grow"><b>Stopped by guardrail</b> ${esc(when(haltedOf(s.id).at))}: ${esc(haltedOf(s.id).reason)}. It trades again only when you resume it.</span><button data-d="resume">Resume</button></div>` : ''}
     ${s.note ? `<p class="note" style="margin:0 0 10px">${esc(s.note)}</p>` : ''}
     <div class="seg dtabs" role="group" aria-label="Strategy detail">${['overview', 'chart', 'rules', 'trades', 'history'].map((t) => `<button data-dt="${t}" aria-pressed="${st.dtab === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
@@ -1710,7 +1716,7 @@ $('modeSeg').addEventListener('click', async (e) => {
   const v = e.target.closest('button') && e.target.closest('button').dataset.v;
   if (!v || v === mode() || !db) return;
   if (v === 'live') {
-    const ok = await ask('Switch to live mode?', '<p>Runs, from this page and from the cloud task, will write <b>order tickets</b> instead of paper fills. You place each one yourself in the Pluang app, then mark it executed here. Nothing is ever ordered automatically.</p><p class="sm dim">The paper book keeps its history and picks up again when you switch back.</p>', 'Switch to live');
+    const ok = await ask('Switch to live mode?', `<p>Strategies you've marked <b>Live</b> (${st.strats.filter((x) => x.enabled && x.live).map((x) => esc(x.name)).join(', ') || 'none yet'}) will write <b>order tickets</b> at each run. You place each one yourself in the Pluang app, then mark it executed here. Nothing is ever ordered automatically. Every strategy keeps running on paper.</p>`+'<p class="sm dim">Mark a strategy live with the Live switch in its detail panel. Only those write tickets.</p>', 'Switch to live');
     if (!ok) return;
   }
   await db.doc('cfg/main').update({ mode: v, modeChangedAt: new Date().toISOString() });
@@ -1776,6 +1782,17 @@ $('detail').addEventListener('click', async (e) => {
 });
 $('detail').addEventListener('change', async (e) => {
   if (e.target.id === 'dBench') { st.benchId = e.target.value; renderDetail(); return; }
+  if (e.target.dataset.d === 'live') {
+    const s = st.strats.find((x) => x.id === st.sel); if (!s || !db) return;
+    const on = e.target.checked;
+    if (on) {
+      const ok = await ask(`Mark “${s.name}” live?`, `<p>When the dashboard is in <b>live mode</b>, this strategy writes real order tickets for its ${rpS(s.capital)}. You place each one yourself in the Pluang app; nothing is ordered automatically. It keeps running on paper too.</p><p class="sm dim">${mode() === 'live' ? 'Live mode is on, so the next run writes its tickets.' : 'The dashboard is in paper mode, so nothing changes until you switch to live.'}</p>`, 'Mark live');
+      if (!ok) { e.target.checked = false; return; }
+    }
+    const ns = { ...s, live: on, updatedAt: new Date().toISOString() };
+    await db.doc('strategies/' + s.id).set(ns); logHist(on ? 'enable' : 'disable', ns, on ? 'marked live: real tickets in live mode' : 'no longer live: paper only', { strats: stratBefore([s.id, s]) });
+    toast(on ? 'Marked live' : 'Paper only'); return;
+  }
   if (e.target.dataset.d === 'enable') {
     const s = st.strats.find((x) => x.id === st.sel); if (!s || !db) return;
     const ns = { ...s, enabled: e.target.checked, updatedAt: new Date().toISOString() };
@@ -1963,9 +1980,10 @@ $('reconBox').addEventListener('click', (e) => { const b = e.target.closest('[da
 
 /* ---------- alerts ---------- */
 st.alerts = []; st.alertLog = [];
-const AL_LABEL = { price_below: 'Price at or below', price_above: 'Price at or above', rsi_below: 'RSI 12 at or below', rsi_above: 'RSI 12 at or above', heat_above: 'Heat at or above', heat_jump: 'Heat jumps by', cum_soon: 'Dividend cum date within', ticket_pending: 'Live ticket waiting', strategy_halted: 'Strategy paused by guardrail', book_mismatch: 'Live book differs from Pluang' };
-const AL_NEEDS = { price_below: ['key', 'value'], price_above: ['key', 'value'], rsi_below: ['key', 'value'], rsi_above: ['key', 'value'], heat_above: ['value'], heat_jump: ['value'], cum_soon: ['value'], ticket_pending: [], strategy_halted: [], book_mismatch: [] };
+const AL_LABEL = { group_dd: 'falls from its high by', price_below: 'Price at or below', price_above: 'Price at or above', rsi_below: 'RSI 12 at or below', rsi_above: 'RSI 12 at or above', heat_above: 'Heat at or above', heat_jump: 'Heat jumps by', cum_soon: 'Dividend cum date within', ticket_pending: 'Live ticket waiting', strategy_halted: 'Strategy paused by guardrail', book_mismatch: 'Live book differs from Pluang' };
+const AL_NEEDS = { group_dd: ['group', 'value'], price_below: ['key', 'value'], price_above: ['key', 'value'], rsi_below: ['key', 'value'], rsi_above: ['key', 'value'], heat_above: ['value'], heat_jump: ['value'], cum_soon: ['value'], ticket_pending: [], strategy_halted: [], book_mismatch: [] };
 function alertText(a) {
+  if (a.kind === 'group_dd') return `${a.group || 'All strategies'} (${a.book === 'live' ? 'live' : 'paper'}) falls ${a.value}% from its high`;
   const k = a.key ? E.parseKey(a.key).sym + ' ' : '';
   const v = a.value != null && AL_NEEDS[a.kind].includes('value') ? ` ${a.value}${a.kind === 'cum_soon' ? ' days' : ''}` : '';
   return `${k}${AL_LABEL[a.kind] || a.kind}${v}`;
@@ -1978,12 +1996,15 @@ function renderAlerts() {
   $('alertLog').innerHTML = st.alertLog.length ? `<p class="glabel" style="margin-left:0">Recently fired</p><ul class="alog">${st.alertLog.slice(0, 10).map((l) => `<li><span class="dim">${esc(when(l.at))}</span>${esc(l.msg)} <span class="sm dim">${esc(l.source || '')}</span></li>`).join('')}</ul>` : '';
   const need = AL_NEEDS[$('alKind').value] || [];
   $('alKey').hidden = !need.includes('key'); $('alVal').hidden = !need.includes('value');
+  $('alGroup').hidden = $('alBook').hidden = !need.includes('group');
+  if (need.includes('group')) { const gs = [...new Set(st.strats.map((x) => x.group).filter(Boolean))]; const html = gs.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('') + '<option value="">All strategies</option>'; if ($('alGroup').innerHTML !== html) $('alGroup').innerHTML = html; $('alVal').placeholder = '% e.g. 15'; } else $('alVal').placeholder = 'Value';
 }
 $('alKind').addEventListener('change', renderAlerts);
 $('alertForm').addEventListener('submit', async (e) => {
   e.preventDefault(); if (!db) return toast('Database not connected');
   const kind = $('alKind').value, need = AL_NEEDS[kind], a = { kind, active: true, createdAt: new Date().toISOString() };
   if (need.includes('key')) { const k = $('alKey').value.trim().replace(/^(US|IDX|CX):/i, (m) => m.toLowerCase()).replace(/:(.+)$/, (m, x) => ':' + x.toUpperCase()); if (!keyOk(k)) return toast('Pick a symbol like idx:BBCA or us:NVDA'); a.key = k; }
+  if (need.includes('group')) { a.group = $('alGroup').value || null; a.book = $('alBook').value; }
   if (need.includes('value')) { const v = +$('alVal').value; if (!isFinite(v) || $('alVal').value === '') return toast('Enter a value'); a.value = v; }
   a.id = 'a' + Date.now().toString(36);
   await db.doc('alerts/' + a.id).set(a); $('alKey').value = ''; $('alVal').value = '';
@@ -1998,7 +2019,7 @@ $('alertList').addEventListener('click', async (e) => {
 function alertCtx() {
   const market = {}; for (const [k, p] of Object.entries(st.prices)) market[k] = { price: p.price, tech: st.tech[k] && !st.tech[k]._err ? st.tech[k] : null };
   const m = mode(), b = st.books[m], halted = b && b.meta ? st.strats.filter((s) => b.meta[s.id] && b.meta[s.id].halted).map((s) => s.name) : [];
-  return { market, scan: st.scan, tickets: st.tickets, halted, recon: st.recon, corp: corpMap(), heldKeys: [...heldKeySet()], now: new Date().toISOString() };
+  return { market, books: { paper: st.books.paper, live: st.books.live }, strategies: st.strats, scan: st.scan, tickets: st.tickets, halted, recon: st.recon, corp: corpMap(), heldKeys: [...heldKeySet()], now: new Date().toISOString() };
 }
 let alertBusy = false;
 async function checkAlerts() {

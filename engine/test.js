@@ -44,7 +44,7 @@ const r3 = E.run({ now: '2026-12-22T09:13:00Z', mode: 'paper', fx, strategies, b
 assert(r3.orders.some((o) => o.strat === 's2' && o.side === 'SELL' && /stop-loss/.test(o.reason)), 'stop-loss fires');
 
 // 4. live mode returns tickets, book unchanged except funding/meta
-const rl = E.run({ now, mode: 'live', fx, strategies, book: null, market });
+const rl = E.run({ now, mode: 'live', fx, strategies: strategies.map((x) => ({ ...x, live: true })), book: null, market });
 assert.strictEqual(rl.fills.length, 0);
 assert.strictEqual(rl.tickets.length, r.orders.length, 'same decisions as paper');
 assert.strictEqual(Object.keys(rl.book.positions).length, 0, 'live book untouched until confirmed');
@@ -298,3 +298,24 @@ console.log('ok — sectors, review, owners');
   assert.strictEqual(scan.themes.t.coverage.flow, 4);
 }
 console.log('ok — overfitting, HRP, foreign flow, heat working');
+
+// ---------- live flag and group drawdown alert ----------
+{
+  const strategies2 = [{ id: 'a', name: 'A', type: 'rebalance', enabled: true, capital: 10e6, group: 'Mine', params: { targets: { 'us:SPY': 1 }, driftPct: 5 } },
+    { id: 'b', name: 'B', type: 'rebalance', enabled: true, capital: 10e6, live: true, group: 'Mine', params: { targets: { 'us:QQQ': 1 }, driftPct: 5 } }];
+  const mk = { 'us:SPY': { price: 700 }, 'us:QQQ': { price: 600 } };
+  const live = E.run({ now, mode: 'live', fx, strategies: strategies2, book: null, market: mk });
+  assert.ok(live.tickets.length > 0 && live.tickets.every((t) => t.strat === 'b'), 'only the live-marked strategy makes tickets');
+  const none = E.run({ now, mode: 'live', fx, strategies: strategies2.map((x) => ({ ...x, live: false })), book: null, market: mk });
+  assert.strictEqual(none.tickets.length, 0); assert.ok(none.warnings.some((w) => /marked live/.test(w)));
+  const paper = E.run({ now, mode: 'paper', fx, strategies: strategies2, book: null, market: mk });
+  assert.ok(paper.fills.some((f) => f.strat === 'a') && paper.fills.some((f) => f.strat === 'b'), 'paper runs everything');
+  // group drawdown from stored peaks
+  const bk = { meta: { a: { eq: 8.5e6, peak: 10e6 }, b: { eq: 8.4e6, peak: 10e6 } } };
+  const al = [{ id: 'g', kind: 'group_dd', group: 'Mine', value: 15, book: 'paper' }];
+  const r1 = E.evalAlerts(al, { books: { paper: bk }, strategies: strategies2, now });
+  assert.strictEqual(r1.fired.length, 1); assert.ok(/15.5% below/.test(r1.fired[0].msg));
+  assert.strictEqual(E.evalAlerts([{ ...al[0], state: r1.state.g }], { books: { paper: bk }, strategies: strategies2, now }).fired.length, 0, 'fires once per breach');
+  assert.ok(paper.book.meta.a.eq > 0, 'run stores current sleeve equity');
+}
+console.log('ok — live flag, group drawdown alert');
