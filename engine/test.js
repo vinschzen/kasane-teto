@@ -255,3 +255,46 @@ console.log('ok — analytics');
   const fi = E.fundFromIdx(require('./fixtures/fund-idx-BBRI.json')); assert.ok(fi.holders.length > 3 && fi.holders[0].p > 50);
 }
 console.log('ok — sectors, review, owners');
+
+// ---------- overfitting, HRP, foreign flow, heat working ----------
+{
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const g = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  assert.ok(Math.abs(E.normInv(0.975) - 1.95996) < 1e-3 && Math.abs(E.normCdf(1.96) - 0.975) < 1e-3);
+  const noise = Array.from({ length: 600 }, () => Array.from({ length: 20 }, () => 0.01 * g()));
+  const pn = E.pboCscv(noise, 12); assert.strictEqual(pn.splits, 924); assert.ok(pn.pbo > 0.25 && pn.pbo < 0.75, 'noise: picking the best is a coin flip');
+  const edge = noise.map((r) => r.map((v, j) => (j === 3 ? v + 0.002 : v)));
+  assert.ok(E.pboCscv(edge, 12).pbo < 0.05, 'a real edge survives cross-validation');
+  const st = E.retStats(noise.map((r) => r[0])), many = E.deflatedSharpe(st, 200, 0.002), few = E.deflatedSharpe(st, 2, 0.002);
+  assert.ok(many.sr0 > few.sr0 && many.dsr <= few.dsr, 'more trials raise the bar');
+  assert.ok(E.tBar(7) > E.tBar(1) && Math.abs(E.tBar(1) - 1.96) < 0.01);
+  // report from a backtest-shaped object
+  const dates = Array.from({ length: 300 }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * 864e5).toISOString().slice(0, 10));
+  const mk = (drift) => { let v = 100; return dates.map(() => (v *= 1 + drift + 0.01 * g())); };
+  const rep = E.overfitReport({ dates, results: { a: { index: mk(0) }, b: { index: mk(0) }, c: { index: mk(0.003) } } }, null, { trials: 12 });
+  assert.ok(rep.cscv && rep.strat.c.dsr > rep.strat.a.dsr && rep.trials === 12, 'report ranks the real edge');
+  // HRP: two blocks of correlated assets; weights sum to 1; the riskier block gets less
+  const R = Array.from({ length: 400 }, () => { const a = g(), b = g(); return [a + 0.3 * g(), a + 0.3 * g(), a + 0.3 * g(), 2 * (b + 0.3 * g()), 2 * (b + 0.3 * g())].map((x) => x * 0.01); });
+  const h = E.hrp(R); assert.ok(Math.abs(h.w.reduce((s, x) => s + x, 0) - 1) < 1e-9);
+  assert.ok(h.w[3] + h.w[4] < h.w[0] + h.w[1] + h.w[2], 'riskier cluster gets less'); assert.ok(h.vol.hrp < h.vol.ew);
+  assert.deepStrictEqual(new Set(h.order.slice(0, 2)).size, 2); assert.ok(Math.abs(h.rc.hrp.reduce((s, x) => s + x, 0) - 1) < 1e-6);
+  const ser = {}; ['A', 'B', 'C', 'D'].forEach((k, j) => { let v = 100; ser['us:' + k] = { dates: dates.concat(dates.map((d) => d.replace('2026', '2027'))), close: [] }; for (let i = 0; i < 600; i++) ser['us:' + k].close.push(v *= 1 + 0.0003 + 0.01 * (j + 1) * g()); });
+  const hb = E.hrpBacktest(ser, Object.keys(ser), { lookback: 120, every: 21 }); assert.ok(hb && hb.curve.hrp.length > 100 && hb.stats.hrp.vol < hb.stats.ew.vol);
+  // KSEI foreign ownership
+  const k1 = E.kseiParse(fs.readFileSync(path.join(__dirname, 'fixtures/ksei-20261130.txt'), 'utf8')), k0 = E.kseiParse(fs.readFileSync(path.join(__dirname, 'fixtures/ksei-20261030.txt'), 'utf8'));
+  const fk = E.flowFromKsei(k1, k0); assert.strictEqual(k1.asOf, '2026-11-30'); assert.ok(fk['idx:BBCA'].dpp > 0 && fk['idx:TLKM'].dpp < 0 && fk['idx:BBCA'].fpct > 60);
+  assert.deepStrictEqual(E.ipotForeign('<td>T. Val : 1.7 T</td><td>F. NVal : -2.3 T</td>'), { buy: 1.7e12, net: -2.3e12, sell: 4e12 });
+  let led = E.mergeFlowDaily({}, [{ key: 'idx:BBCA', d: '2026-12-18', net: 5e10, src: 'news' }, { key: 'idx:BBCA', d: '2026-12-19', net: -1e10, src: 'news' }]);
+  led = E.mergeFlowDaily(led, [{ key: 'idx:BBCA', d: '2026-12-18', net: 6e10, src: 'ipot' }, { key: 'idx:BBCA', d: '2026-12-19', net: 9e10, src: 'news' }]);
+  assert.deepStrictEqual(led['idx:BBCA'].map((x) => x.net), [6e10, 9e10], 'complete source replaces news; same rank updates');
+  // heat with a flow group, and its working
+  const S = {}, keys = ['idx:A1', 'idx:A2', 'idx:A3', 'idx:A4'];
+  keys.forEach((k, j) => { let v = 1000; S[k] = { dates: dates.slice(0, 200), close: [], vol: [] }; for (let i = 0; i < 200; i++) { S[k].close.push(v *= 1 + 0.001 * (j - 1.5) + 0.01 * g()); S[k].vol.push(1e6); } });
+  const flow = E.flowRecords({ 'idx:A1': [{ d: 'x', net: 5e9 }, { d: 'y', net: 5e9 }, { d: 'z', net: 5e9 }], 'idx:A2': [{ d: 'x', net: -5e9 }, { d: 'y', net: 0 }, { d: 'z', net: -5e9 }], 'idx:A3': [{ d: 'x', net: 0 }, { d: 'y', net: 1e8 }, { d: 'z', net: 0 }] }, { 'idx:A4': { dpp: 0.5, dIDR: 3e10 } });
+  const scan = E.scanThemes({ themes: [{ id: 't', name: 'T', keys }], series: S, flow, now: '2026-12-21T00:00:00Z' });
+  const row = scan.themes.t.rows.find((r) => r.key === 'idx:A1'), wk = E.unpackWorking(row.x);
+  assert.ok(row.flow > 0 && wk.groups.flow.score > 0 && wk.groups.flow.parts[0].z != null, 'net buying lifts flow');
+  const sum = Object.values(wk.groups).reduce((s, G) => s + G.contrib, 0); assert.ok(Math.abs(sum - row.heat) < 0.01, 'contributions add up to heat');
+  assert.strictEqual(scan.themes.t.coverage.flow, 4);
+}
+console.log('ok — overfitting, HRP, foreign flow, heat working');

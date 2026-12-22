@@ -34,6 +34,7 @@ Work in `/tmp/kt` (create it).
 - `db_get scan/latest` (may not exist) → the last discovery scan and its `generatedAt`. Keep its data and version.
 - `db_get corp/all` (may not exist) → corporate actions and its `at`. `db_list alerts` → alert rules (keep ids and versions).
 - `db_get review/latest`, `db_get review/found`, `db_get owners/latest` (each may not exist; keep data and versions).
+- `db_get ml/foundation` and `db_get flow/latest` (each may not exist; keep data and versions).
 - `db_list tickets` → all tickets (any status), for the live book check.
 - If mode is live: `db_list tickets` and note every doc whose `status` is `pending` (with version).
 
@@ -58,6 +59,15 @@ then run `node /tmp/kt/repo/engine/run.js needs /tmp/kt/state.json`. It prints `
     `mlByClass` call the class's DAILY OHLC tool (`us_stocks_get_ohlc`, `indo_stocks_get_ohlc`, `crypto_get_ohlc`) with
     `start` = three years before today and `_save_result_to_file: true`, copy each to `/tmp/kt/o/ohlc-<cls>-<SYMBOL>.json`,
     then run `python3 /tmp/kt/repo/ml/predict.py --ohlc-dir /tmp/kt/o --out /tmp/kt/m/ml.json --history-out /tmp/kt/ml-history.json` (takes seconds).
+  - Foundation models, right after (best effort; a failure here never stops the run). Install once:
+    `pip install --break-system-packages -q "chronos-forecasting>=3" einops einshape && pip install --break-system-packages -q --no-deps timesfm uni2ts && pip install --break-system-packages -q lightning gluonts jaxtyping hydra-core orjson python-dotenv multiprocess`
+    and `git clone -q --depth 1 https://github.com/shiyu-coder/Kronos.git /tmp/kt/kronos`. If `ml/foundation` exists, write
+    its data to `/tmp/kt/fm-prev.json`. Run
+    `python3 /tmp/kt/repo/ml/foundation.py --ohlc-dir /tmp/kt/o --ml /tmp/kt/m/ml.json --out /tmp/kt/m/ml.json --history /tmp/kt/ml-history.json --history-out /tmp/kt/ml-history.json --prev /tmp/kt/fm-prev.json --state-out /tmp/kt/fm-state.json --kronos-dir /tmp/kt/kronos`
+    (weights come from huggingface.co; only missing weekly dates are computed, so a normal run takes a few minutes; the
+    first run on a new set of symbols can take 30+). It adds `kronos`, `chronos2`, `chronos3`, `timesfm25` and `moirai2`
+    to `ml.json` and their weekly forecasts to the history. A model that fails to load is listed with its error in
+    `foundation` and keeps its old forecasts. Keep the printed status line for the report.
 - **Corporate actions** (dividends, splits, earnings): if `corp/all` exists and its `at` is under 20 hours old, write its data
   to `/tmp/kt/corp.json` and set CORPED = false. Otherwise CORPED = true: for each symbol in `corpByClass` from step 2,
   `indo_stocks_get_fundamentals` {symbol} (idx) or `us_stocks_get_fundamentals` {symbol} (us), saved to
@@ -72,6 +82,19 @@ then run `node /tmp/kt/repo/engine/run.js needs /tmp/kt/state.json`. It prints `
 - If `scan/latest` exists and its `generatedAt` is under 20 hours old: write its data to `/tmp/kt/m/scan.json`, set
   SCANNED = false and skip the rest of 3b.
 - Otherwise SCANNED = true. Work in `/tmp/kt/s`.
+  0. Foreign flow for IDX names (best effort; never stops the run). Work in `/tmp/kt/f`. If `flow/latest` exists, write its
+     data to `/tmp/kt/f/flow-prev.json`. After sub-step 1 below has written `plan.json`, write its IDX keys to
+     `/tmp/kt/f/keys.json` and run `node /tmp/kt/repo/runner/flow.js /tmp/kt/f --keys /tmp/kt/f/keys.json`. It downloads
+     KSEI's two newest monthly holding files (local vs foreign, public, no login) and tries Indo Premier's public broker
+     summary for each IDX name's foreign net on the latest completed session; it prints `{ksei, ipot}`.
+     If `ipot.ok` is 0: find the latest completed session's published foreign lists instead. WebSearch (Bahasa Indonesia)
+     `net foreign buy saham hari ini <dd Month yyyy>` and `top net foreign sell <dd Month yyyy>` and WebFetch at most three
+     articles from kabarbursa.com, databoks.katadata.co.id, kontan.co.id, bisnis.com, idxchannel.com or cnbcindonesia.com
+     that report the whole session (all market, at the close — never "Sesi I" figures). Write `/tmp/kt/f/flow-news.json` =
+     `[{"key": "idx:<CODE>", "d": "<session date YYYY-MM-DD>", "net": <rupiah, positive = foreigners net bought>}]` only
+     for values an article states in rupiah (juta = 1e6, miliar = 1e9, triliun = 1e12). Never estimate, never use share
+     counts, never fill a missing name. Then `node /tmp/kt/repo/engine/run.js flow /tmp/kt/f /tmp/kt/s/flow.json`
+     (keeps 30 sessions per name and the latest KSEI month; the scan in sub-step 4 reads it).
   1. Themes and today's plan. Write `cfg/main` data to `/tmp/kt/s/cfg.json` and run
      `node /tmp/kt/repo/engine/run.js mergethemes /tmp/kt/s/cfg.json /tmp/kt/s/themes-all.json` (the user's themes plus
      the sector catalog). Write `/tmp/kt/s/strategies.json` (the strategies), `/tmp/kt/s/books.json` (`[paper, live]`
@@ -205,6 +228,8 @@ Never call a place or cancel tool.
    `asOf`, `models` and `foundation` fields; and set `history/<runId>-model` = `{id, ts: now, kind: "model", summary:
    "Retrained <model names>: IC t <icDailyT per model>, hit <hitRate per model>"}`.
 
+7b. Only if you retrained and `/tmp/kt/fm-state.json` exists: set `ml/foundation` = its contents (ifVersion if it existed).
+   If refused as too large, drop rows older than 400 days and write once more.
 8. Only if you retrained: upload the forecast history the dashboard backtest replays. Call `list_files` on the slug,
    then `publish_files` with `slug`, `base_version` from that answer, `mode: "patch"` and
    `files: [{"as": "ml-history.json", "path": "/tmp/kt/ml-history.json"}]`. Never send other files.
@@ -223,6 +248,7 @@ Never call a place or cancel tool.
    `{at, order: review.order, quads: {<id>: quad}, suggestions: review.suggestions.length}`; set `owners/latest` =
    `/tmp/kt/owners.json`; for each key in `/tmp/kt/o2/snaps-changed.json`, set `ownsnap/<key with ':' replaced by '-'>`
    = `{key, snaps}`; set `review/found` if you changed it.
+14. Only if SCANNED and `/tmp/kt/s/flow.json` exists: set `flow/latest` = its contents (ifVersion if it existed).
 
 ## 7. On failure
 set `runs/<UTC yyyymmddHHMMSS>` = `{id, ts: now, source: "cloud", mode, orders: 0, ok: false, error: "<short reason>"}`
@@ -236,3 +262,5 @@ is not empty, add "Stopped by guardrail: <names>". If the live book check has is
 "Heating up: <up to 3 tickers with their theme>". If the review ran, add "Sectors: <top 3 theme names with their
 verdict>" and, if any theme moved into Leading or Improving since the last review, "🔔 <theme> turned <quad>" (these
 count toward the 5 bell lines). If there are suggestions, add "N theme changes suggested in Discover › Sectors".
+If you retrained, add "Models: <the foundation status line, short>". If the flow step ran, add "Foreign flow: KSEI <month>,
+daily from <ipot|news lists|none>".

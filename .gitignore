@@ -6,3 +6,5 @@ out.json
 market.json
 .env*
 web/ml-history.json
+__pycache__/
+*.pyc

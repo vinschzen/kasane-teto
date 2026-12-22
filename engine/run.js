@@ -118,7 +118,9 @@ function scan(dir) {
   for (const f of fs.readdirSync(dir)) { const m = /^social-(us|idx|cx)-(.+)\.json$/.exec(f); if (m) social[`${m[1]}:${m[2]}`] = read(path.join(dir, f)); }
   const themes = opt('themes.json') || E.THEMES;
   const prev = opt('prev-scan.json');
-  return E.mergeScans(prev, E.scanThemes({ themes: Array.isArray(themes) ? themes : themes.themes, series: loadSeries(dir), news, social, nlp: opt('nlp.json'), prev }));
+  // foreign flow (IDX): flow.json = { ledger: {key:[{d, net, src}]}, ksei: {key:{asOf, fpct, dpp, dIDR}} } from `run.js flow`
+  const fl = opt('flow.json'), flow = fl ? E.flowRecords(fl.ledger, fl.ksei) : null;
+  return E.mergeScans(prev, E.scanThemes({ themes: Array.isArray(themes) ? themes : themes.themes, series: loadSeries(dir), news, social, nlp: opt('nlp.json'), prev, flow }));
 }
 
 try {
@@ -179,11 +181,23 @@ try {
     for (const v of Object.values(cur.byKey)) if (!v.at) v.at = now;
     out(cur, b);
   }
+  else if (cmd === 'flow') {
+    // flow <dir> [out]: merge flow-prev.json (db doc flow/latest) with ksei-*.txt (newest two months), ipot-*.json and
+    // flow-news.json ([{key, d, net}], from news top lists) into flow.json; keeps 30 sessions per name.
+    const o = (f) => (fs.existsSync(path.join(a, f)) ? read(path.join(a, f)) : null), prev = o('flow-prev.json') || {};
+    const ks = fs.readdirSync(a).filter((f) => /^ksei-\d{8}\.txt$/.test(f)).sort().reverse().slice(0, 2).map((f) => E.kseiParse(fs.readFileSync(path.join(a, f), 'utf8')));
+    const ksei = ks.length === 2 ? E.flowFromKsei(ks[0], ks[1]) : prev.ksei || {};
+    const rows = [];
+    for (const f of fs.readdirSync(a)) { const m = /^ipot-(.+)-(\d{4}-\d{2}-\d{2})\.html$/.exec(f); if (!m) continue; const r = E.ipotForeign(fs.readFileSync(path.join(a, f), 'utf8')); if (r) rows.push({ key: 'idx:' + m[1], d: m[2], net: r.net, src: 'ipot' }); }
+    for (const r of o('flow-news.json') || []) rows.push({ ...r, src: 'news' });
+    const ledger = E.mergeFlowDaily(prev.ledger || {}, rows, 30);
+    const res = { at: new Date().toISOString(), ledger, ksei, kseiAsOf: ks.length ? ks[0].asOf : prev.kseiAsOf || null, sources: { ipot: rows.filter((r) => r.src === 'ipot').length, news: rows.filter((r) => r.src === 'news').length, ksei: ks.length === 2 } };
+    out(res, b); }
   else if (cmd === 'scan') { const r = scan(a); fs.writeFileSync(b || 'scan.json', JSON.stringify(r)); console.log(JSON.stringify({ generatedAt: r.generatedAt, hot: r.hot.slice(0, 10), coverage: Object.fromEntries(Object.entries(r.themes).map(([k, t]) => [k, t.coverage])) }, null, 1)); }
   else if (cmd === 'market') out(market(a), b);
   else if (cmd === 'run') out(run(a), b);
   else if (cmd === 'backtest') { const r = backtest(a); if (b) fs.writeFileSync(b, JSON.stringify(r)); else out(r); }
-  else { console.error('usage: run.js needs|market|run|backtest|scan|scanlog|slim|themes|corp|reconcile|alerts <file|dir> [out]'); process.exit(2); }
+  else { console.error('usage: run.js needs|market|run|backtest|flow|scan|scanlog|slim|themes|corp|reconcile|alerts <file|dir> [out]'); process.exit(2); }
 } catch (e) {
   console.error('error:', e.message);
   process.exit(1);

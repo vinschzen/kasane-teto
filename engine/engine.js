@@ -20,7 +20,8 @@
   const ORDER_TYPE = { us: 'MARKET', idx: 'LIMIT', cx: 'MARKET' };
   const DEFAULT_FEES = { us: 15, idxBuy: 15, idxSell: 25, cx: 20 }; // basis points, paper assumptions
   const TYPES = ['rebalance', 'trend', 'meanrev', 'dca', 'model', 'theme', 'sector'];
-  const MODELS = { ridge: 'Ridge regression', gbm: 'Gradient-boosted trees' };
+  const MODELS = { ridge: 'Ridge regression', gbm: 'Gradient-boosted trees', kronos: 'Kronos (candlestick foundation model)', chronos2: 'Chronos-2 (Amazon)', chronos3: 'Chronos-3 mini (Amazon)', timesfm25: 'TimesFM 2.5 (Google)', moirai2: 'Moirai 2.0 (Salesforce)' };
+  const FOUNDATION_IDS = ['kronos', 'chronos2', 'chronos3', 'timesfm25', 'moirai2'];
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const parseKey = (k) => { const i = String(k).indexOf(':'); return { cls: k.slice(0, i), sym: k.slice(i + 1) }; };
@@ -1315,7 +1316,7 @@
         }
         {
           for (const [name, byKey] of Object.entries(mlLast)) for (const [k, last] of Object.entries(byKey)) {
-            if ((Date.parse(d) - Date.parse(last.d)) / 864e5 > 7) continue;
+            if ((Date.parse(d) - Date.parse(last.d)) / 864e5 > (ml.maxAgeDays || 7)) continue;
             const v = last.v;
             let f = { pred: v };
             if (ml.value === 'z') { const s = S[k], vol = s && s.i >= 0 ? s.rv[s.i] : null; if (vol == null) continue; f = { z: v, pred: v * vol * Math.sqrt(ml.horizon || 5) }; }
@@ -1348,6 +1349,165 @@
     return { dates: cal, results, orders, missing, warnings: warnCount, holdout, book };
   }
 
+  /* ---------- overfitting: is the best backtest just the luckiest? ---------- */
+  // Standard normal CDF and inverse (Acklam), enough precision for these tests.
+  function normCdf(x) { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; }
+  function normInv(p) {
+    if (p <= 0) return -Infinity; if (p >= 1) return Infinity;
+    const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924], b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857], c = [-0.00778489400243029, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878], d = [0.00778469570904146, 0.32246712907004, 2.445134137143, 3.75440866190742];
+    const q = p < 0.02425 ? Math.sqrt(-2 * Math.log(p)) : p > 0.97575 ? Math.sqrt(-2 * Math.log(1 - p)) : null;
+    if (q != null) { const x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); return p < 0.5 ? x : -x; }
+    const r = p - 0.5, r2 = r * r; return (((((a[0] * r2 + a[1]) * r2 + a[2]) * r2 + a[3]) * r2 + a[4]) * r2 + a[5]) * r / (((((b[0] * r2 + b[1]) * r2 + b[2]) * r2 + b[3]) * r2 + b[4]) * r2 + 1);
+  }
+  // Per-period Sharpe with the higher moments the deflated Sharpe needs.
+  function retStats(r) {
+    const x = (r || []).filter((v) => v != null && isFinite(v)), n = x.length; if (n < 10) return null;
+    const m = x.reduce((a, v) => a + v, 0) / n, v2 = x.reduce((a, v) => a + (v - m) ** 2, 0) / n, sd = Math.sqrt(v2);
+    if (!(sd > 0)) return { n, mean: m, sd: 0, sr: 0, skew: 0, kurt: 3 };
+    const skew = x.reduce((a, v) => a + ((v - m) / sd) ** 3, 0) / n, kurt = x.reduce((a, v) => a + ((v - m) / sd) ** 4, 0) / n;
+    return { n, mean: m, sd, sr: m / sd, skew, kurt };
+  }
+  // Probabilistic Sharpe ratio (Bailey & López de Prado 2012): P(true SR > srStar) given n, skew and kurtosis.
+  function psr(st, srStar) { if (!st || st.n < 10) return null; const den = Math.sqrt(Math.max(1e-12, 1 - st.skew * st.sr + ((st.kurt - 1) / 4) * st.sr * st.sr)); return normCdf(((st.sr - (srStar || 0)) * Math.sqrt(st.n - 1)) / den); }
+  // Deflated Sharpe ratio (Bailey & López de Prado 2014): the PSR against the best Sharpe you would expect from
+  // `trials` tries of pure noise, given how much the tried Sharpes vary.
+  function expectedMaxSR(trials, srVar) { const N = Math.max(2, trials), g = 0.5772156649; return Math.sqrt(Math.max(0, srVar)) * ((1 - g) * normInv(1 - 1 / N) + g * normInv(1 - 1 / (N * Math.E))); }
+  function deflatedSharpe(st, trials, srVar) { if (!st) return null; const sr0 = expectedMaxSR(trials, srVar); return { sr0, dsr: psr(st, sr0) }; }
+  // Probability of backtest overfitting via combinatorially symmetric cross-validation (Bailey, Borwein, López de Prado
+  // & Zhu 2017). M: T rows (periods) x N columns (strategies) of returns. Split rows into S blocks; for every way of
+  // picking half the blocks as "in sample", find the best strategy there and see where it ranks on the other half.
+  // PBO = share of splits where the in-sample winner lands in the bottom half out of sample.
+  function pboCscv(M, S) {
+    const T = M.length, N = T ? M[0].length : 0; S = S || 10; if (N < 2 || T < S * 5) return null;
+    const blk = []; for (let b = 0; b < S; b++) blk.push([Math.floor((b * T) / S), Math.floor(((b + 1) * T) / S)]);
+    // per block sums for fast Sharpe: sum, sum of squares, count per strategy
+    const bs = blk.map(([a, z]) => { const s1 = new Array(N).fill(0), s2 = new Array(N).fill(0); for (let t = a; t < z; t++) for (let j = 0; j < N; j++) { const v = M[t][j] || 0; s1[j] += v; s2[j] += v * v; } return { s1, s2, n: z - a }; });
+    const sr = (sel) => { const out = new Array(N).fill(0); let n = 0; const s1 = new Array(N).fill(0), s2 = new Array(N).fill(0); for (const b of sel) { n += bs[b].n; for (let j = 0; j < N; j++) { s1[j] += bs[b].s1[j]; s2[j] += bs[b].s2[j]; } } for (let j = 0; j < N; j++) { const m = s1[j] / n, v = s2[j] / n - m * m; out[j] = v > 0 ? m / Math.sqrt(v) : 0; } return out; };
+    const combos = []; (function rec(start, cur) { if (cur.length === S / 2) { combos.push(cur.slice()); return; } for (let i = start; i < S; i++) { cur.push(i); rec(i + 1, cur); cur.pop(); } })(0, []);
+    const lambdas = [], isSR = [], oosSR = [], winners = {};
+    for (const c of combos) {
+      const inSet = new Set(c), oos = []; for (let b = 0; b < S; b++) if (!inSet.has(b)) oos.push(b);
+      const a = sr(c), o = sr(oos); let best = 0; for (let j = 1; j < N; j++) if (a[j] > a[best]) best = j;
+      const below = o.filter((v) => v < o[best]).length, eq = o.filter((v) => v === o[best]).length;
+      const w = (below + (eq + 1) / 2) / (N + 1);           // relative rank in (0,1)
+      lambdas.push(Math.log(w / (1 - w))); isSR.push(a[best]); oosSR.push(o[best]); winners[best] = (winners[best] || 0) + 1;
+    }
+    const pbo = lambdas.filter((l) => l <= 0).length / lambdas.length;
+    // slope of OOS on IS Sharpe for the selected strategies: negative = what looked best did worse later
+    const mi = isSR.reduce((a, v) => a + v, 0) / isSR.length, mo = oosSR.reduce((a, v) => a + v, 0) / oosSR.length;
+    const cov = isSR.reduce((a, v, i) => a + (v - mi) * (oosSR[i] - mo), 0), vi = isSR.reduce((a, v) => a + (v - mi) ** 2, 0);
+    return { pbo, splits: combos.length, S, N, T, lambdas, isSR, oosSR, slope: vi > 0 ? cov / vi : null, probLoss: oosSR.filter((v) => v < 0).length / oosSR.length, winners };
+  }
+  // Report for a backtest run. bt: {dates, results:{id:{index}}}; ids: strategies to compare; trials: how many variants
+  // were tried in total (versions, models, parameter edits), which is what the deflated Sharpe deflates by.
+  function overfitReport(bt, ids, opt) {
+    opt = opt || {}; ids = (ids || Object.keys((bt && bt.results) || {})).filter((id) => bt.results[id] && bt.results[id].index);
+    if (!bt || ids.length < 2) return null;
+    const idx = ids.map((id) => bt.results[id].index), T = bt.dates.length, rows = [], dates = [];
+    for (let t = 1; t < T; t++) {
+      const r = idx.map((a) => (a[t] != null && a[t - 1] != null && a[t - 1] > 0 ? a[t] / a[t - 1] - 1 : null));
+      if (r.some((v) => v == null)) continue;          // only periods where every strategy was running
+      if (r.every((v) => v === 0)) continue;           // closed days (weekends without crypto)
+      rows.push(r); dates.push(bt.dates[t]);
+    }
+    if (rows.length < 60) return { ids, short: true, periods: rows.length };
+    const per = ids.map((id, j) => retStats(rows.map((r) => r[j])));
+    const srs = per.map((p) => (p ? p.sr : 0)), msr = srs.reduce((a, v) => a + v, 0) / srs.length;
+    const srVar = srs.reduce((a, v) => a + (v - msr) ** 2, 0) / Math.max(1, srs.length - 1);
+    const trials = Math.max(ids.length, opt.trials || 0), ann = Math.sqrt(opt.periodsPerYear || 252);
+    const strat = {};
+    ids.forEach((id, j) => { const p = per[j]; if (!p) return; const d = deflatedSharpe(p, trials, srVar); strat[id] = { sharpe: p.sr * ann, psr: psr(p, 0), dsr: d.dsr, sr0: d.sr0 * ann, skew: p.skew, kurt: p.kurt, n: p.n }; });
+    const S = opt.S || (rows.length >= 160 ? 16 : rows.length >= 100 ? 10 : 8);
+    const cv = pboCscv(rows, Math.min(S, 12));       // 12 blocks -> 924 splits; plenty, and quick in a browser
+    return { ids, periods: rows.length, from: dates[0], to: dates[dates.length - 1], trials, srVar, strat, cscv: cv,
+      verdict: !cv ? null : cv.pbo < 0.2 ? 'low' : cv.pbo < 0.5 ? 'some' : 'high' };
+  }
+  // Model forecasts: Bonferroni-style bar for the IC t-value when several models were tried.
+  function tBar(models, alpha) { const m = Math.max(1, models || 1); return normInv(1 - (alpha || 0.05) / (2 * m)); }
+
+  /* ---------- hierarchical risk parity (López de Prado 2016) ---------- */
+  function covCorr(R) {
+    const T = R.length, N = T ? R[0].length : 0, mean = new Array(N).fill(0);
+    for (const r of R) for (let j = 0; j < N; j++) mean[j] += r[j] / T;
+    const cov = Array.from({ length: N }, () => new Array(N).fill(0));
+    for (const r of R) for (let i = 0; i < N; i++) { const di = r[i] - mean[i]; for (let j = i; j < N; j++) cov[i][j] += di * (r[j] - mean[j]); }
+    for (let i = 0; i < N; i++) for (let j = i; j < N; j++) { cov[i][j] /= Math.max(1, T - 1); cov[j][i] = cov[i][j]; }
+    const sd = cov.map((row, i) => Math.sqrt(Math.max(0, row[i])));
+    const corr = cov.map((row, i) => row.map((v, j) => (sd[i] > 0 && sd[j] > 0 ? Math.max(-1, Math.min(1, v / (sd[i] * sd[j]))) : i === j ? 1 : 0)));
+    return { cov, corr, sd, mean };
+  }
+  // Agglomerative clustering on correlation distance d = sqrt((1 - rho) / 2). linkage: 'single' (the paper) or 'average'.
+  function hcluster(corr, linkage) {
+    const N = corr.length, dist = corr.map((r) => r.map((v) => Math.sqrt(Math.max(0, (1 - v) / 2))));
+    let clusters = new Map(); for (let i = 0; i < N; i++) clusters.set(i, { id: i, items: [i], h: 0 });
+    const D = new Map(), key = (a, b) => (a < b ? a + ',' + b : b + ',' + a);
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) D.set(key(i, j), dist[i][j]);
+    const merges = []; let next = N;
+    while (clusters.size > 1) {
+      let best = null; const ids = [...clusters.keys()];
+      for (let x = 0; x < ids.length; x++) for (let y = x + 1; y < ids.length; y++) { const d = D.get(key(ids[x], ids[y])); if (best == null || d < best[2]) best = [ids[x], ids[y], d]; }
+      const [a, b, d] = best, A = clusters.get(a), B = clusters.get(b), C = { id: next, items: A.items.concat(B.items), h: d, left: a, right: b };
+      clusters.delete(a); clusters.delete(b);
+      for (const o of clusters.keys()) {
+        const da = D.get(key(a, o)), db = D.get(key(b, o));
+        D.set(key(next, o), linkage === 'average' ? (da * A.items.length + db * B.items.length) / (A.items.length + B.items.length) : Math.min(da, db));
+      }
+      clusters.set(next, C); merges.push({ id: next, left: a, right: b, h: d, size: C.items.length }); next++;
+    }
+    const nodes = new Map(); for (let i = 0; i < N; i++) nodes.set(i, { id: i, leaf: true });
+    for (const m of merges) nodes.set(m.id, m);
+    const order = []; (function walk(id) { const n = nodes.get(id); if (n.leaf) order.push(id); else { walk(n.left); walk(n.right); } })(next - 1);
+    return { merges, order, dist };
+  }
+  function hrpWeights(cov, order) {
+    const N = cov.length, w = new Array(N).fill(1);
+    const clusterVar = (items) => { const iv = items.map((i) => 1 / Math.max(1e-12, cov[i][i])), s = iv.reduce((a, v) => a + v, 0), ww = iv.map((v) => v / s); let v = 0; items.forEach((i, a) => items.forEach((j, b) => { v += ww[a] * ww[b] * cov[i][j]; })); return v; };
+    const stack = [order.slice()];
+    while (stack.length) {
+      const c = stack.pop(); if (c.length < 2) continue;
+      const half = Math.floor(c.length / 2), L = c.slice(0, half), R = c.slice(half), vL = clusterVar(L), vR = clusterVar(R), a = 1 - vL / (vL + vR);
+      for (const i of L) w[i] *= a; for (const i of R) w[i] *= 1 - a; stack.push(L, R);
+    }
+    return w;
+  }
+  // R: T x N returns. Returns HRP, inverse-variance and equal weights, plus the tree for drawing.
+  function hrp(R, opt) {
+    opt = opt || {}; const N = R.length ? R[0].length : 0; if (N < 2) return null;
+    const { cov, corr, sd } = covCorr(R), tree = hcluster(corr, opt.linkage || 'single'), w = hrpWeights(cov, tree.order);
+    const iv = sd.map((s) => 1 / Math.max(1e-12, s * s)), ivs = iv.reduce((a, v) => a + v, 0);
+    const portVol = (ww) => { let v = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) v += ww[i] * ww[j] * cov[i][j]; return Math.sqrt(Math.max(0, v)); };
+    const ew = new Array(N).fill(1 / N), ivp = iv.map((v) => v / ivs);
+    // risk contribution: w_i (Σw)_i / σ_p², the share of portfolio variance each holding carries
+    const rc = (ww) => { const pv = portVol(ww) ** 2; return ww.map((wi, i) => (pv > 0 ? (wi * cov[i].reduce((a, c, j) => a + c * ww[j], 0)) / pv : 0)); };
+    return { w, ivp, ew, corr, sd, cov, order: tree.order, merges: tree.merges, vol: { hrp: portVol(w), ivp: portVol(ivp), ew: portVol(ew) }, rc: { hrp: rc(w), ivp: rc(ivp), ew: rc(ew) } };
+  }
+  // Daily log-ish returns on a common calendar (dates where every series has a close), from {key:{dates, close}}.
+  function alignReturns(series, keys, from, to) {
+    const ok = keys.filter((k) => series[k] && series[k].dates && series[k].dates.length > 30);
+    const maps = ok.map((k) => { const m = new Map(); series[k].dates.forEach((d, i) => { if (series[k].close[i] > 0) m.set(d, series[k].close[i]); }); return m; });
+    let dates = [...maps[0] ? maps[0].keys() : []].filter((d) => maps.every((m) => m.has(d)) && (!from || d >= from) && (!to || d <= to)).sort();
+    const R = []; for (let t = 1; t < dates.length; t++) R.push(maps.map((m) => m.get(dates[t]) / m.get(dates[t - 1]) - 1));
+    return { keys: ok, dates: dates.slice(1), R };
+  }
+  // Walk-forward check: every `every` sessions re-estimate on the trailing `lookback` sessions, hold until the next refit.
+  function hrpBacktest(series, keys, opt) {
+    opt = opt || {}; const lb = opt.lookback || 252, ev = opt.every || 21, a = alignReturns(series, keys);
+    if (a.keys.length < 3 || a.R.length < lb + ev * 3) return null;
+    const N = a.keys.length, curve = { hrp: [100], ivp: [100], ew: [100] }, dates = [a.dates[lb - 1]];
+    let W = null, drift = null;
+    for (let t = lb; t < a.R.length; t++) {
+      if ((t - lb) % ev === 0) { const h = hrp(a.R.slice(t - lb, t), opt); W = { hrp: h.w.slice(), ivp: h.ivp.slice(), ew: h.ew.slice() }; drift = { hrp: W.hrp.slice(), ivp: W.ivp.slice(), ew: W.ew.slice() }; }
+      for (const m of ['hrp', 'ivp', 'ew']) {
+        const ww = drift[m], r = a.R[t]; let pr = 0; for (let j = 0; j < N; j++) pr += ww[j] * r[j];
+        const tot = ww.reduce((s, x, j) => s + x * (1 + r[j]), 0); drift[m] = ww.map((x, j) => (x * (1 + r[j])) / (tot || 1));
+        curve[m].push(curve[m][curve[m].length - 1] * (1 + pr));
+      }
+      dates.push(a.dates[t]);
+    }
+    const stats = (c) => { const r = c.slice(1).map((v, i) => v / c[i] - 1), m = r.reduce((s, x) => s + x, 0) / r.length, sd = Math.sqrt(r.reduce((s, x) => s + (x - m) ** 2, 0) / (r.length - 1)); let pk = -Infinity, dd = 0; for (const v of c) { pk = Math.max(pk, v); dd = Math.min(dd, v / pk - 1); } return { ret: c[c.length - 1] / c[0] - 1, vol: sd * Math.sqrt(252), sharpe: sd > 0 ? (m / sd) * Math.sqrt(252) : null, maxDD: dd }; };
+    return { keys: a.keys, dates, curve, stats: { hrp: stats(curve.hrp), ivp: stats(curve.ivp), ew: stats(curve.ew) }, lookback: lb, every: ev };
+  }
+
   /* ---------- heat: what is "heating up" in a theme ---------- */
   // Price features at index i of a series {close, high?, low?, vol?}. Pure and causal: uses data up to i only.
   function heatFeatures(ser, i) {
@@ -1373,34 +1533,152 @@
     return vals.map((v) => (v == null || !isFinite(v) ? null : Math.max(-3, Math.min(3, (v - m) / sd))));
   };
   const BUZZ = { quiet: -0.5, normal: 0, elevated: 0.7, viral: 1.2 };
-  const HEAT_W = { price: 0.6, news: 0.3, web: 0.1 };
-  // feats: {key: heatFeatures}, news: {key: {n3, n14, bull, bear, neutral, score?}}, web: {key: {sent, buzz}}
+  const HEAT_W = { price: 0.6, news: 0.3, web: 0.1, flow: 0.15 };
+  // Sub-signals inside each group: weights are relative within the group (renormalised over those available).
+  const HEAT_PARTS = {
+    price: [['m1z', '1-month move, per unit of volatility', 1], ['m3z', '3-month move, per unit of volatility', 1], ['hi', 'Closeness to the 52-week high', 1], ['act', 'Trading activity vs its usual (volume, or daily range)', 1]],
+    news: [['sent', 'Pluang news sentiment, 7 days', 0.6], ['buzz', 'News count, last 3 days vs before', 0.4]],
+    web: [['wsent', 'Web read: tone', 1], ['wbuzz', 'Web read: buzz level', 1], ['soc', 'Social posts and engagement', 1]],
+    flow: [['f5', 'Net foreign buying, 5 sessions', 0.4], ['f20', 'Net foreign buying, 20 sessions', 0.3], ['fk', 'Foreign ownership change, last month (KSEI)', 0.3]],
+  };
+  // Foreign flow (IDX): rec = { daily:[{d, net}] (IDR, newest last), ksei:{asOf, fpct, dpp, dIDR} }; ser = price series with vol.
+  // Intensities are net rupiah over the stock's own typical daily value traded, so big and small caps compare.
+  function flowFeatures(rec, ser, i) {
+    if (!rec) return null;
+    let adv = null;
+    if (ser && ser.close && ser.vol) {
+      if (i == null) i = ser.close.length - 1;
+      let sum = 0, n = 0; for (let j = Math.max(0, i - 19); j <= i; j++) if (ser.vol[j] > 0 && ser.close[j] > 0) { sum += ser.vol[j] * ser.close[j]; n++; }
+      adv = n ? sum / n : null;
+    }
+    const d = (rec.daily || []).filter((x) => x && typeof x.net === 'number');
+    const net = (n) => (d.length >= Math.min(n, 3) ? d.slice(-n).reduce((a, x) => a + x.net, 0) : null);
+    const n5 = net(5), n20 = d.length >= 10 ? net(20) : null;
+    let streak = 0; for (let j = d.length - 1; j >= 0; j--) { const sg = Math.sign(d[j].net); if (!sg) break; if (!streak || Math.sign(streak) === sg) streak += sg; else break; }
+    const k = rec.ksei || null;
+    return { n5, n20, f5: adv && n5 != null ? n5 / adv : null, f20: adv && n20 != null ? n20 / adv : null,
+      fk: k && k.dIDR != null && adv ? k.dIDR / (adv * 21) : k && k.dpp != null ? k.dpp : null,
+      adv, streak, days: d.length, last: d.length ? d[d.length - 1].d : null, fpct: k ? k.fpct : null, dpp: k ? k.dpp : null, kAsOf: k ? k.asOf : null };
+  }
+  // feats: {key: heatFeatures}, news: {key: {n3, n14, bull, bear, neutral, score?}}, web: {key: {sent, buzz, social?}}, flow: {key: flowFeatures}
   // Scores are relative within the group (a theme): heat 0 is the theme's average, +1 is one spread above it.
-  function heatScores(feats, news, web, weights) {
+  // Each name also gets `x`, the full working: every sub-signal's raw value and z-score, each group's score,
+  // weight and contribution, so the page can show exactly how the number was made.
+  function heatScores(feats, news, web, weights, flow) {
     const w = Object.assign({}, HEAT_W, weights || {}), keys = Object.keys(feats).filter((k) => feats[k]);
-    const col = (f) => zs(keys.map((k) => f(feats[k])));
-    const Z = [col((f) => f.m1z), col((f) => f.m3z), col((f) => f.nearHi), col((f) => f.act)];
-    news = news || {}; web = web || {};
+    news = news || {}; web = web || {}; flow = flow || {};
     const sentOf = (n) => (typeof n.score === 'number' ? n.score : ((n.bull || 0) - (n.bear || 0)) / ((n.bull || 0) + (n.bear || 0) + (n.neutral || 0) + 2));
     const buzzOf = (n) => { const prior = Math.max(0, (n.n14 || 0) - (n.n3 || 0)) * 3 / 11; return Math.log(((n.n3 || 0) + 1) / (prior + 1)); };
-    const zSent = zs(keys.map((k) => (news[k] ? sentOf(news[k]) : null))), zBuzz = zs(keys.map((k) => (news[k] ? buzzOf(news[k]) : null)));
-    const zSoc = zs(keys.map((k) => { const so = web[k] && web[k].social; return so ? Math.log1p(so.n24) + 0.3 * Math.log1p(so.eng24 || 0) + 0.2 * Math.log1p(so.n7) : null; }));
+    const socOf = (wb) => { const so = wb && wb.social; return so ? Math.log1p(so.n24) + 0.3 * Math.log1p(so.eng24 || 0) + 0.2 * Math.log1p(so.n7) : null; };
+    const raw = {
+      m1z: (k) => feats[k].m1z, m3z: (k) => feats[k].m3z, hi: (k) => feats[k].nearHi, act: (k) => feats[k].act,
+      sent: (k) => (news[k] ? sentOf(news[k]) : null), buzz: (k) => (news[k] ? buzzOf(news[k]) : null),
+      soc: (k) => socOf(web[k]),
+      f5: (k) => (flow[k] ? flow[k].f5 : null), f20: (k) => (flow[k] ? flow[k].f20 : null), fk: (k) => (flow[k] ? flow[k].fk : null),
+    };
+    const R = {}, Z = {};
+    for (const [id, f] of Object.entries(raw)) { R[id] = keys.map((k) => { const v = f(k); return v == null || !isFinite(v) ? null : v; }); Z[id] = zs(R[id]); }
     const out = {};
     keys.forEach((k, i) => {
-      const parts = Z.map((z) => z[i]).filter((x) => x != null);
-      const price = parts.length ? parts.reduce((a, x) => a + x, 0) / parts.length : null;
-      const nz = [zSent[i] != null ? 0.6 * zSent[i] : null, zBuzz[i] != null ? 0.4 * zBuzz[i] : null].filter((x) => x != null);
-      const newsH = nz.length ? nz.reduce((a, x) => a + x, 0) / (zSent[i] != null && zBuzz[i] != null ? 1 : 0.6) : null;
-      const wb = web[k], webH = wb ? Math.max(-1, Math.min(1, +wb.sent || 0)) * 0.5 + (BUZZ[wb.buzz] ?? 0) + (zSoc[i] != null ? 0.4 * zSoc[i] : 0) : null;
+      const x = { groups: {}, w: {} };
+      // web: an absolute read (tone and a buzz label from the cloud run) plus the social z-score
+      const wb = web[k];
+      const webParts = wb ? { wsent: Math.max(-1, Math.min(1, +wb.sent || 0)) * 0.5, wbuzz: BUZZ[wb.buzz] ?? 0, soc: Z.soc[i] != null ? 0.4 * Z.soc[i] : null } : null;
+      for (const [g, list] of Object.entries(HEAT_PARTS)) {
+        const parts = list.map(([id, label, pw]) => {
+          if (g === 'web') return { id, label, w: pw, raw: id === 'wsent' ? (wb ? +wb.sent || 0 : null) : id === 'wbuzz' ? (wb ? wb.buzz || null : null) : R.soc[i], z: webParts ? webParts[id] : null };
+          return { id, label, w: pw, raw: R[id][i], z: Z[id][i] };
+        });
+        let score = null;
+        if (g === 'web') score = webParts ? parts.reduce((a, p) => a + (p.z || 0), 0) : null;
+        else if (g === 'news') { const s0 = parts[0].z, s1 = parts[1].z; score = s0 == null && s1 == null ? null : s0 != null && s1 != null ? 0.6 * s0 + 0.4 * s1 : s0 != null ? s0 : s1; }
+        else { const ok = parts.filter((p) => p.z != null), ws = ok.reduce((a, p) => a + p.w, 0); score = ok.length ? ok.reduce((a, p) => a + p.w * p.z, 0) / ws : null; }
+        x.groups[g] = { score, w: w[g] || 0, parts };
+      }
       let num = 0, den = 0;
-      if (price != null) { num += w.price * price; den += w.price; }
-      if (newsH != null) { num += w.news * newsH; den += w.news; }
-      if (webH != null) { num += w.web * webH; den += w.web; }
+      for (const g of Object.keys(HEAT_PARTS)) { const G = x.groups[g]; if (G.score != null && G.w > 0) { num += G.w * G.score; den += G.w; } }
       if (!den) return;
-      out[k] = { heat: num / den, price, news: newsH, web: webH, m1: feats[k].m1, m3: feats[k].m3, nearHi: feats[k].nearHi, act: feats[k].act, actKind: feats[k].actKind,
-        sent: news[k] ? sentOf(news[k]) : null, buzz: news[k] ? buzzOf(news[k]) : null };
+      for (const g of Object.keys(HEAT_PARTS)) { const G = x.groups[g]; G.share = G.score != null && G.w > 0 ? G.w / den : 0; G.contrib = G.score != null && G.w > 0 ? (G.w * G.score) / den : 0; }
+      x.den = den;
+      const G = x.groups;
+      out[k] = { heat: num / den, price: G.price.score, news: G.news.score, web: G.web.score, flow: G.flow.score,
+        m1: feats[k].m1, m3: feats[k].m3, nearHi: feats[k].nearHi, act: feats[k].act, actKind: feats[k].actKind,
+        sent: news[k] ? sentOf(news[k]) : null, buzz: news[k] ? buzzOf(news[k]) : null, x };
     });
     return out;
+  }
+  // KSEI monthly "Balancepos" file (pipe-separated): scripless holdings per security by investor type, local vs foreign.
+  function kseiParse(text) {
+    const lines = String(text || '').split(/\r?\n/).filter(Boolean), out = {}; if (lines.length < 2) return { asOf: null, rows: out };
+    const head = lines[0].split('|').map((x) => x.trim()), iTot = head.indexOf('Total'), iTot2 = head.lastIndexOf('Total');
+    let asOf = null;
+    for (const ln of lines.slice(1)) {
+      const c = ln.split('|'); if (c.length < head.length || c[2] !== 'EQUITY') continue;
+      const local = +c[iTot], foreign = +c[iTot2], price = +c[4];
+      if (!isFinite(local) || !isFinite(foreign)) continue;
+      if (!asOf) { const m = /(\d{2})-([A-Z]{3})-(\d{4})/.exec(c[0]); if (m) asOf = `${m[3]}-${String('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.indexOf(m[2]) / 3 + 1).padStart(2, '0')}-${m[1]}`; }
+      out[c[1].trim()] = { local, foreign, price };
+    }
+    return { asOf, rows: out };
+  }
+  // Two KSEI months -> per IDX key: foreign share of scripless holdings, its change in percentage points, and the
+  // change in foreign-held shares valued at the latest month-end price (rupiah).
+  function flowFromKsei(cur, prev) {
+    const out = {};
+    for (const [code, a] of Object.entries((cur && cur.rows) || {})) {
+      const b = prev && prev.rows && prev.rows[code], t1 = a.local + a.foreign; if (!t1) continue;
+      const s1 = a.foreign / t1, rec = { asOf: cur.asOf, fpct: +(100 * s1).toFixed(2) };
+      if (b && b.local + b.foreign > 0) { const s0 = b.foreign / (b.local + b.foreign); rec.dpp = +(100 * (s1 - s0)).toFixed(3); rec.dIDR = Math.round((a.foreign - b.foreign) * a.price); rec.prevAsOf = prev.asOf; }
+      out['idx:' + code] = rec;
+    }
+    return out;
+  }
+  // Indo Premier broker summary fragment with fd=F: footer "T. Val : 1.7 T" is foreign buying, "F. NVal : -2.3 T" the net.
+  function ipotNumber(t) { const m = /(-?[\d.,]+)\s*([KMBT])?/.exec(String(t || '').replace(/\s+/g, ' ')); if (!m) return null; const n = parseFloat(m[1].replace(/,/g, '')); return isFinite(n) ? n * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12 }[m[2]] || 1) : null; }
+  function ipotForeign(html) {
+    const txt = String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    if (/Invalid stock code/i.test(txt)) return null;
+    const grab = (label) => { const i = txt.indexOf(label); return i < 0 ? null : ipotNumber(txt.slice(i + label.length, i + label.length + 24).replace(/^\s*:\s*/, '')); };
+    const buy = grab('T. Val'), net = grab('F. NVal');
+    return net == null ? null : { buy, net, sell: buy != null ? buy - net : null };
+  }
+  // Merge daily foreign nets into a rolling ledger: ledger {key: [{d, net, src}]}, rows [{key, d, net, src}]; keeps the
+  // newest `keep` sessions. A complete source (ipot, idx) replaces a partial one (news top lists) for the same day.
+  function mergeFlowDaily(ledger, rows, keep) {
+    const out = Object.assign({}, ledger || {}), rank = { news: 1, ipot: 2, idx: 3 };
+    for (const r of rows || []) {
+      if (!r || !r.key || !r.d || typeof r.net !== 'number') continue;
+      const arr = (out[r.key] || []).slice(), i = arr.findIndex((x) => x.d === r.d);
+      if (i >= 0) { if ((rank[r.src] || 0) >= (rank[arr[i].src] || 0)) arr[i] = { d: r.d, net: r.net, src: r.src || null }; }
+      else arr.push({ d: r.d, net: r.net, src: r.src || null });
+      arr.sort((a, b) => a.d.localeCompare(b.d)); out[r.key] = arr.slice(-(keep || 30));
+    }
+    return out;
+  }
+  // The flow record heat reads, per key: daily ledger + latest KSEI month.
+  function flowRecords(ledger, ksei) {
+    const out = {}, keys = new Set([...Object.keys(ledger || {}), ...Object.keys(ksei || {})]);
+    for (const k of keys) out[k] = { daily: (ledger && ledger[k]) || [], ksei: (ksei && ksei[k]) || null };
+    return out;
+  }
+
+  // Compact working for storage: per group [score, share, contrib] and per part [raw, z] (null when missing).
+  const r3 = (v) => (v == null || typeof v !== 'number' || !isFinite(v) ? (typeof v === 'string' ? v : null) : +v.toFixed(3));
+  function packWorking(x) {
+    if (!x) return null;
+    const o = {};
+    for (const [g, G] of Object.entries(x.groups)) o[g] = [r3(G.score), r3(G.share), r3(G.contrib), G.parts.map((p) => [r3(p.raw), r3(p.z)])];
+    return o;
+  }
+  // Inverse of packWorking, with labels and weights, for the page.
+  function unpackWorking(o, weights) {
+    if (!o) return null;
+    const w = Object.assign({}, HEAT_W, weights || {}), groups = {};
+    for (const [g, list] of Object.entries(HEAT_PARTS)) {
+      const v = o[g] || [null, 0, 0, []];
+      groups[g] = { score: v[0], share: v[1] || 0, contrib: v[2] || 0, w: w[g] || 0, parts: list.map(([id, label, pw], j) => ({ id, label, w: pw, raw: (v[3][j] || [])[0] ?? null, z: (v[3][j] || [])[1] ?? null })) };
+    }
+    return { groups };
   }
 
   // Pluang news → counts and sentiment. US/crypto rows carry Pluang's own per-ticker sentiment and a relative
@@ -1433,14 +1711,15 @@
     const now = input.now ? Date.parse(input.now) : Date.now(), nlp = input.nlp || {}, prev = input.prev || null;
     const themes = {}, hot = [];
     for (const th of input.themes || []) {
-      const feats = {}, news = {}, web = {};
+      const feats = {}, news = {}, web = {}, flw = {};
       for (const k of th.keys) {
+        if (input.flow && input.flow[k]) { const f = flowFeatures(input.flow[k], (input.series || {})[k]); if (f) flw[k] = f; }
         const s = (input.series || {})[k]; if (s && s.close && s.close.length) feats[k] = heatFeatures(s, s.close.length - 1);
         if (input.news && input.news[k]) news[k] = newsStats(input.news[k], now, nlp.idx && nlp.idx[k]);
         if (nlp.web && nlp.web[k]) web[k] = { ...nlp.web[k] };
         if (input.social && input.social[k] && input.social[k].length) { web[k] = web[k] || {}; web[k].social = socialStats(input.social[k], now); }
       }
-      const hs = heatScores(feats, news, web, input.weights);
+      const hs = heatScores(feats, news, web, input.weights, flw);
       const prevRows = prev && prev.themes && prev.themes[th.id] ? Object.fromEntries(prev.themes[th.id].rows.map((r) => [r.key, r.heat])) : {};
       const rows = Object.entries(hs).map(([key, h]) => {
         const n = news[key] || null, w = web[key] || null, ph = prevRows[key];
@@ -1449,13 +1728,15 @@
           n7: n ? n.n7 : null, bull: n ? n.bull : null, bear: n ? n.bear : null, sent: h.sent == null ? null : +h.sent.toFixed(3), buzz: h.buzz == null ? null : +h.buzz.toFixed(3),
           heads: n ? n.heads : [], idxNote: n && n.note ? n.note : null, webNote: w ? w.note || null : null, webBuzz: w ? w.buzz || null : null, webSources: w && w.sources ? w.sources.slice(0, 3) : null,
           social: w && w.social ? { n24: w.social.n24, n7: w.social.n7, eng24: w.social.eng24, bySrc: w.social.bySrc, top: w.social.top.slice(0, 2).map((p) => ({ ...p, t: p.t.slice(0, 200) })) } : null,
-          prevHeat: ph == null ? null : ph };
+          prevHeat: ph == null ? null : ph, flow: h.flow == null ? null : +h.flow.toFixed(3),
+          fl: flw[key] ? { n5: flw[key].n5, n20: flw[key].n20, streak: flw[key].streak, days: flw[key].days, last: flw[key].last, fpct: flw[key].fpct, dpp: flw[key].dpp, kAsOf: flw[key].kAsOf, daily: (input.flow[key].daily || []).slice(-20).map((x) => [x.d, Math.round(x.net)]) } : null,
+          x: packWorking(h.x) };
         row.delta = ph == null ? null : +(row.heat - ph).toFixed(3);
         row.hotWhy = row.heat >= 1 ? 'top of its theme' : row.delta != null && row.delta >= 0.5 && row.heat > 0.3 ? 'rising fast' : null;
         if (row.hotWhy) hot.push({ theme: th.id, key, heat: row.heat, delta: row.delta, why: row.hotWhy });
         return row;
       }).sort((a, b) => b.heat - a.heat);
-      themes[th.id] = { name: th.name, rows, coverage: { price: Object.values(feats).filter(Boolean).length, news: Object.keys(news).length, web: Object.keys(web).length, social: Object.values(web).filter((x) => x.social).length, of: th.keys.length } };
+      themes[th.id] = { name: th.name, rows, coverage: { price: Object.values(feats).filter(Boolean).length, news: Object.keys(news).length, web: Object.keys(web).length, flow: Object.keys(flw).length, social: Object.values(web).filter((x) => x.social).length, of: th.keys.length } };
     }
     hot.sort((a, b) => b.heat - a.heat);
     return { generatedAt: new Date(now).toISOString(), weights: Object.assign({}, HEAT_W, input.weights || {}), themes, hot, nlpAt: nlp.at || null };
@@ -1503,7 +1784,7 @@
     return forwardCheck(rankings, series, o);
   }
   // Compact log line per scan, for checking later whether heat predicted anything.
-  const scanLog = (scan) => ({ at: scan.generatedAt, t: Object.fromEntries(Object.entries(scan.themes).map(([id, t]) => [id, Object.fromEntries(t.rows.map((r) => [r.key, [r.heat, r.price, r.news, r.web]]))])) });
+  const scanLog = (scan) => ({ at: scan.generatedAt, t: Object.fromEntries(Object.entries(scan.themes).map(([id, t]) => [id, Object.fromEntries(t.rows.map((r) => [r.key, [r.heat, r.price, r.news, r.web, r.flow ?? null]]))])) });
 
   const PRESETS = [
     { id: 'sixty40', name: '60/40', note: 'Classic balanced: US total market and US aggregate bonds.', targets: { 'us:VTI': 0.6, 'us:BND': 0.4 } },
@@ -1542,7 +1823,8 @@
 
   return {
     CCY, ORDER_TYPE, DEFAULT_FEES, TYPES, MODELS, DEFAULT_UNIVERSE, TEMPLATES, PRESETS, THEMES, mergeSignals, indicators, backtest, scoreSeries,
-    heatFeatures, heatScores, HEAT_W, idxTick, toTick, idxLimits, execPrice, DEFAULT_FILL, DEFAULT_RISK, DEFAULT_DIVTAX,
+    FOUNDATION_IDS, normCdf, normInv, retStats, psr, expectedMaxSR, deflatedSharpe, pboCscv, overfitReport, tBar, covCorr, hcluster, hrpWeights, hrp, alignReturns, hrpBacktest,
+    heatFeatures, heatScores, HEAT_W, HEAT_PARTS, flowFeatures, packWorking, unpackWorking, kseiParse, flowFromKsei, ipotNumber, ipotForeign, mergeFlowDaily, flowRecords, idxTick, toTick, idxLimits, execPrice, DEFAULT_FILL, DEFAULT_RISK, DEFAULT_DIVTAX,
     CATALOG, mergeThemes, finishReview, mergeReviews, mergeScans, scanPlan, MARKET_REF, eqIndex, rrg, quadOf, rotScore, rotationScores, mergeRotation, reviewThemes, applySuggestions, REVIEW_DEFAULT,
     parseForm4, ownerScoreUS, holdersFromIdx, ownerScoreIDX, pushHolderSnap, ownerScoreFunds, ownersSummary,
     MARKET_CAL, macroEvents, sessionStatus, usEtOffset, fundFromIdx, fundFromUs, normPost, socialStats, socialQueries,

@@ -14,7 +14,8 @@
 --ink:light-dark(#2b2017,#ece0cb);--dim:light-dark(#76644f,#a8957a);--sep:light-dark(#dccfb8,#3a2f25);--rule:light-dark(#3b2c1f,#8c7457);
 --acc:light-dark(#9a5a1c,#d9a05b);--acc2:light-dark(#7a2e1d,#c2673f);--up:light-dark(#566b2a,#a3b26a);--dn:light-dark(#a3401f,#d9784c);--warn:light-dark(#8c5a08,#e0b062);--live:light-dark(#8a2f1c,#b8502f);
 --serif:"EB Garamond",Garamond,Georgia,serif;--disp:"Cormorant Garamond","EB Garamond",Georgia,serif;
---safe:env(safe-area-inset-bottom,0px)}
+--safe:env(safe-area-inset-bottom,0px);
+--g1:light-dark(#b8650a,#c97a1e);--g2:light-dark(#3a5cc0,#6a88e0);--g3:light-dark(#a8361c,#c85a34);--g4:light-dark(#00829e,#1597ad);--g5:light-dark(#8a7200,#a88d12);--g6:light-dark(#87398a,#a95aac);--g7:light-dark(#58861a,#73a032);--g8:light-dark(#d0577e,#d8668a);--g0:light-dark(#a89a86,#6d6052)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root.kt-light,:root.kt-light *{color-scheme:light!important}:root.kt-dark,:root.kt-dark *{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
@@ -147,6 +148,15 @@ main section{display:none;padding:6px 0 80px}main section.on{display:block}
 #heatT .c-nm{white-space:nowrap}#heatT tr.miss td{opacity:.7}
 #heatT .chip{margin-left:3px}
 .xrow td{white-space:normal;text-align:left;background:color-mix(in srgb,var(--acc) 5%,transparent)}
+.hx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px 22px;margin-bottom:8px}@media(max-width:999px){.hx{grid-template-columns:1fr}}
+.hwts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:14px}.fxl{font-size:15px;line-height:1.5;margin-bottom:8px}.fx{white-space:nowrap}
+.cbs{margin:4px 0 12px}.cb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em;gap:8px;align-items:center;padding:3px 0}.cb.off{opacity:.55}.cbl{font-size:14px}
+.cbb{position:relative;height:12px;background:linear-gradient(var(--sep),var(--sep)) 50% 0/1px 100% no-repeat}.cbb i{position:absolute;top:0;bottom:0;border-radius:3px}.cbb i.p,.zb i.p,.fbars i.p{background:var(--up)}.cbb i.n,.zb i.n,.fbars i.n{background:var(--dn)}.cbv{text-align:right;white-space:nowrap}
+.hstrip{position:relative;height:18px;margin:6px 0 4px;background:linear-gradient(var(--sep),var(--sep)) 0 50%/100% 1px no-repeat}.hstrip i{position:absolute;top:5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--dim);opacity:.55}.hstrip i.me{top:2px;width:14px;height:14px;margin-left:-7px;background:var(--acc);opacity:1;box-shadow:0 0 0 2px var(--grp)}.hstrip .z0{position:absolute;top:0;bottom:0;width:1px;background:var(--ink);opacity:.4}
+table.wk{width:100%;font-size:14px}table.wk td:nth-child(3){white-space:nowrap}table.wk td,table.wk th{padding:4px 6px}table.wk tr.gh td{padding-top:10px;border-bottom:.5px solid var(--sep)}table.wk tr.na{opacity:.55}
+.zn{display:inline-block;width:2.6em;text-align:right;margin-right:6px;font-size:13px}.zb{position:relative;display:inline-block;width:84px;height:10px;vertical-align:middle;background:linear-gradient(var(--sep),var(--sep)) 50% 0/1px 100% no-repeat}.zb i{position:absolute;top:0;bottom:0;border-radius:2px}.zb.na{opacity:.3}
+.fbars{position:relative;height:90px;margin:8px 0 4px;background:linear-gradient(var(--sep),var(--sep)) 0 50%/100% 1px no-repeat}.fbars i{position:absolute;border-radius:2px}
+@media(max-width:999px){#heatT .c-flow{display:none}}
 .xd{padding:6px 2px 10px}.xd .parts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-bottom:6px}
 .heads{list-style:none;padding:0;margin:6px 0}.heads li{margin:5px 0;line-height:1.4}.heads a{color:var(--ink)}
 .kv{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-bottom:.5px solid var(--sep)}.kv b{font-family:var(--disp);font-size:20px;margin-left:auto}.kv .sm{min-width:7em;text-align:right}
@@ -260,7 +270,9 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
 </style>
 <main class="wrap">
 <section id="strategies">
-  <div class="bar"><h2>Strategies</h2><div class="bacts"><span class="stamp" data-stamp="bt"></span><button class="pri" id="runBtn">Run now</button></div></div>
+  <div class="bar"><h2>Strategies</h2><div class="bacts"><span class="stamp" data-stamp="bt"></span><button class="pri" id="runBtn" data-for="lab luck">Run now</button><span class="stamp" data-stamp="signals" data-for="models"></span></div></div>
+  <div class="seg scrollx subnav" id="stSeg" role="group" aria-label="Strategies view"><button data-v="lab" aria-pressed="true">Lab</button><button data-v="luck" aria-pressed="false">Luck check</button><button data-v="models" aria-pressed="false">Models</button></div>
+  <div data-sv="lab">
   <div class="toolbar">
     <div class="seg" id="filterSeg" role="group" aria-label="Show"><button data-v="all" aria-pressed="true">All</button><button data-v="active" aria-pressed="false">Active</button><button data-v="paused" aria-pressed="false">Paused</button><button data-v="bench" aria-pressed="false">Benchmarks</button></div>
     <div class="seg" id="btSeg" role="group" aria-label="Backtest period"><button data-v="3" aria-pressed="false">3M</button><button data-v="6" aria-pressed="false">6M</button><button data-v="12" aria-pressed="true">12M</button><button data-v="24" aria-pressed="false">2Y</button></div>
@@ -274,6 +286,22 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
   <div class="split">
     <div class="panel list"><table id="stT"></table><div class="cmpbar" id="cmpBar"></div></div>
     <aside class="panel detail" id="detail" aria-live="polite"><div class="dempty">Pick a strategy to see its chart, rules, trades and history. Tick two to four to compare them.</div></aside>
+  </div>
+  </div>
+  <div data-sv="luck" hidden>
+    <div class="toolbar" style="margin-bottom:10px"><div class="seg" id="luckSeg" role="group" aria-label="Compare"><button data-v="strats" aria-pressed="true">Strategies</button><button data-v="all" aria-pressed="false">With benchmarks</button></div><span class="grow"></span><span class="sm dim" id="luckMeta"></span></div>
+    <div class="cols2">
+      <div class="card"><div class="hd"><h3>Probability of overfitting</h3><span class="sm dim" id="pboNote"></span></div><div class="bd" id="pboBox"></div></div>
+      <div class="card"><div class="hd"><div class="seg" data-itabs="luck" role="group" aria-label="Chart"><button data-v="lam" aria-pressed="true">Where the winner lands</button><button data-v="deg" aria-pressed="false">Before vs after</button></div></div>
+        <div class="bd"><div data-ipane="luck:lam"><svg class="chart" id="lamSvg" role="img" aria-label="Out-of-sample rank of the in-sample winner across splits"></svg><p class="cap" id="lamCap"></p></div>
+        <div data-ipane="luck:deg" hidden><svg class="chart" id="degSvg" role="img" aria-label="In-sample against out-of-sample Sharpe of the chosen strategy"></svg><p class="cap" id="degCap"></p></div></div></div>
+    </div>
+    <div class="card"><div class="hd"><h3>Each strategy, deflated</h3><span class="sm dim" id="dsrNote"></span></div><div class="bd"><div class="scroll"><table id="dsrT" class="ctable"></table></div><div class="pgrow" id="dsrPg"></div></div></div>
+    <p class="note">Try enough rules and one will look brilliant by chance. The overfitting probability (Bailey, Borwein, López de Prado &amp; Zhu) cuts the backtest into 12 blocks, picks the best strategy on every half of them and checks how it ranks on the other half. The deflated Sharpe (Bailey &amp; López de Prado) asks how likely a Sharpe this high is after counting every variant you tried, including edits and models. Neither proves a strategy works; both catch ones that probably don’t.</p>
+  </div>
+  <div data-sv="models" hidden>
+    <div class="card"><div class="hd"><h3>All models, same test</h3><span class="sm dim" id="mcmpNote"></span></div><div class="bd"><div class="scroll"><table id="mcmpT" class="ctable"></table></div><p class="cap" id="mcmpCap"></p></div></div>
+    <div class="models" id="modelCards"></div><div class="pgrow" id="mcPg"></div><p class="note" id="modelNote"></p>
   </div>
 </section>
 
@@ -296,6 +324,17 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:12px 0 10px}.bar h2{font-size:34px}
 td svg{display:block;width:90px;height:24px;margin-left:auto}
 .mk .c-sig .rsi{display:none;color:var(--dim);margin-left:6px}
+.hrpwrap{width:100%}.hrpwrap svg{display:block;width:100%}#hrpTree .hrow:hover rect:first-of-type{fill:color-mix(in srgb,var(--acc) 7%,transparent)}
+.lgrow{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px}.lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.lg i,.dot,.sbl i{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%}
+.secbars{margin-top:8px}.sb{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:.5px solid var(--sep)}
+.sbl{display:flex;gap:7px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbb{position:relative;height:12px}
+.sbb .f{position:absolute;left:0;top:0;bottom:0;border-radius:3px}.sbb .t{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.sbv{text-align:right;white-space:nowrap}
+.pbo{display:flex;gap:16px;align-items:center;margin:2px 0 10px}.pbo .big{flex:none;font-family:var(--disp);font-size:56px;font-weight:600;line-height:1}
+.lbar{position:relative;display:inline-block;width:110px;height:14px;vertical-align:middle;background:linear-gradient(var(--sep),var(--sep)) 0 50%/100% 2px no-repeat}
+.lbar i{position:absolute;top:0;bottom:0;width:2px}.lbar .z{background:var(--dim);opacity:.6}.lbar .b{background:var(--ink);width:2px;top:-2px;bottom:-2px}
+.lbar .s{width:10px;height:10px;top:2px;border-radius:50%;margin-left:-5px;background:currentColor}.lbar .s.up{color:var(--up)}.lbar .s.dn{color:var(--dn)}
+#dsrT tr[data-open]{cursor:pointer}
+@media(max-width:1199px){#stT .c-luck{display:none}}
 .models{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .mcard{background:var(--grp);border-radius:14px;padding:14px 18px;box-shadow:inset 0 0 0 .5px var(--sep)}
 .mcard h3{font-size:22px}.mcard .org{font-size:14px;color:var(--dim);font-style:italic}
@@ -377,7 +416,7 @@ svg.rrg{width:100%;height:360px;display:block;touch-action:pan-y}@media(max-widt
 .g-detail ul{list-style:none;margin:0;padding:0}.g-detail li{padding:4px 0;font-size:14px;display:flex;gap:8px;align-items:baseline}.g-detail li b{font-family:var(--disp);min-width:3.4em}
 .ponly{display:none}.phone-tabs{display:none;margin:0 0 10px}
 @media(max-width:1000px){.phone-tabs{display:inline-flex}}
-@media(min-width:1001px){[data-ipane^="secv:"],[data-ipane^="acct:"]{display:block!important}}
+@media(min-width:1001px){[data-ipane^="secv:"],[data-ipane^="acct:"],[data-ipane^="hrpp:"]{display:block!important}}
 @media(max-width:640px){.ctable td.c-main.ponly{display:block}}
 .ctable .psub{display:none}
 .ctable.always thead{display:none}.ctable.always tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:.5px solid var(--sep)}
@@ -412,8 +451,8 @@ svg.rrg{width:100%;height:360px;display:block;touch-action:pan-y}@media(max-widt
 </section>
 
 <section id="discover">
-  <div class="bar"><h2>Discover</h2><div class="bacts"><span class="stamp" data-stamp="scan" data-for="heat"></span><button id="scanBtn" data-for="heat">Scan now</button><span class="stamp" data-stamp="review" data-for="sectors"></span><button id="reviewBtn" data-for="sectors">Review now</button><span class="stamp" data-stamp="owners" data-for="owners"></span><button class="ghost" id="ownIdxBtn" data-for="owners">Update IDX holders</button><span class="stamp" data-stamp="corp" data-for="screen"></span><button class="ghost" id="scrLoad" data-for="screen">Load fundamentals</button></div></div>
-  <div class="seg scrollx dvseg" id="discSeg" role="group" aria-label="Discover view" data-subnav><button data-v="heat" aria-pressed="true">Heat</button><button data-v="sectors" aria-pressed="false">Sectors</button><button data-v="owners" aria-pressed="false">Owners</button><button data-v="screen" aria-pressed="false">Screen</button></div>
+  <div class="bar"><h2>Discover</h2><div class="bacts"><span class="stamp" data-stamp="scan" data-for="heat"></span><button id="scanBtn" data-for="heat">Scan now</button><span class="stamp" data-stamp="review" data-for="sectors"></span><button id="reviewBtn" data-for="sectors">Review now</button><span class="stamp" data-stamp="owners" data-for="owners"></span><button class="ghost" id="ownIdxBtn" data-for="owners">Update IDX holders</button><span class="stamp" data-stamp="hrp" data-for="hrp"></span><button id="hrpLoad" data-for="hrp">Load prices</button><span class="stamp" data-stamp="corp" data-for="screen"></span><button class="ghost" id="scrLoad" data-for="screen">Load fundamentals</button></div></div>
+  <div class="seg scrollx dvseg" id="discSeg" role="group" aria-label="Discover view" data-subnav><button data-v="heat" aria-pressed="true">Heat</button><button data-v="sectors" aria-pressed="false">Sectors</button><button data-v="owners" aria-pressed="false">Owners</button><button data-v="hrp" aria-pressed="false">HRP</button><button data-v="screen" aria-pressed="false">Screen</button></div>
   <div data-dv="heat">
   <p class="note" id="scanNote" style="margin-top:0">Heat ranks every candidate against the rest of its theme: price momentum and trading activity, Pluang’s news sentiment and buzz, and the morning cloud run’s read of Indonesian news, the wider web and social chatter.</p>
   <div class="card" id="hotCard"><div class="hd"><h3>Heating up</h3><span class="sm dim" id="hotNote"></span></div><div class="bd" id="hotList"></div></div>
@@ -448,6 +487,26 @@ svg.rrg{width:100%;height:360px;display:block;touch-action:pan-y}@media(max-widt
       <p class="cap">Names with reported moves, sized by how strong the move is. Olive: insiders or big holders adding (open-market buys, buybacks, controllers raising their stake). Rust: selling outside pre-arranged plans. The number on each tile is the score.</p></div></div>
     <div class="card"><div class="hd"><h3>Latest moves</h3></div><div class="bd"><div class="scroll"><table id="ownT" class="ctable always"></table></div><div class="pgrow" id="ownPg"></div></div></div></div>
     <p class="note">US: SEC Form 4 filings (due within 2 business days of a trade). Open-market purchases count most, especially when several insiders buy; sales count lightly and pre-planned 10b5-1 sales, option exercises, tax withholding and grants are ignored. Fund moves come from 13F filings, which lag up to 45 days. IDX: changes in Pluang’s shareholder list (directors and commissioners, holders of 5% or more, and treasury shares), which OJK requires within 5 business days. Owners can be wrong, and a buy says nothing about timing.</p>
+  </div>
+  <div data-dv="hrp" hidden>
+    <div class="toolbar" style="margin-bottom:10px">
+      <select id="hrpUni" aria-label="What to allocate across" style="min-height:38px;width:auto"><option value="etf">Sector ETFs</option><option value="baskets">My baskets</option><option value="themes">Themes in a sector</option><option value="names">Names in a basket or theme</option></select>
+      <select id="hrpPick" aria-label="Which" style="min-height:38px;width:auto;max-width:16em" hidden></select>
+      <div class="seg" id="hrpLb" role="group" aria-label="Look-back"><button data-v="126" aria-pressed="false">6M</button><button data-v="252" aria-pressed="true">1Y</button><button data-v="504" aria-pressed="false">2Y</button></div>
+      <div class="seg" id="hrpLink" role="group" aria-label="Linkage"><button data-v="single" aria-pressed="true">Single</button><button data-v="average" aria-pressed="false">Average</button></div>
+      <span class="grow"></span><span class="sm dim" id="hrpMeta"></span>
+    </div>
+    <div class="seg phone-tabs" data-itabs="hrpp" role="group" aria-label="Show"><button data-v="tree" aria-pressed="true">Clusters</button><button data-v="sec" aria-pressed="false">By sector</button></div>
+    <div class="cols2w">
+      <div class="card" data-ipane="hrpp:tree"><div class="hd"><h3>Clusters and weights</h3></div><div class="bd"><div class="lgrow sm" id="hrpLegend"></div><div class="hrpwrap"><svg id="hrpTree" role="img" aria-label="Dendrogram of assets clustered by correlation, with HRP and equal weights per asset"></svg></div>
+        <p class="cap"><b>Figure.</b> Left: the tree joins assets that move together; the further right a join, the less alike the two branches. Right: each asset’s hierarchical-risk-parity weight (bar) against an equal split (tick). Colour marks the sector or group.</p></div></div>
+      <div data-ipane="hrpp:sec" hidden><div class="card"><div class="hd"><h3>By sector</h3><span class="sm dim" id="hrpSecNote"></span></div><div class="bd" id="hrpSec"></div></div></div>
+    </div>
+    <div class="card"><div class="hd"><div class="seg" data-itabs="hrpv" role="group" aria-label="Detail"><button data-v="tree" aria-pressed="true">Correlation</button><button data-v="bt" aria-pressed="false">Walk-forward test</button><button data-v="tbl" aria-pressed="false">Weights table</button></div><span class="sm dim" id="hrpDetNote"></span></div>
+      <div class="bd"><div data-ipane="hrpv:tree"><div class="hrpwrap"><svg id="hrpCorr" role="img" aria-label="Correlation matrix in cluster order"></svg></div><p class="cap"><b>Figure.</b> Correlations in the tree’s order: dark blocks on the diagonal are clusters that move as one, so they share one risk budget. Hover a cell for the pair.</p></div>
+      <div data-ipane="hrpv:bt" hidden><svg class="chart" id="hrpBt" role="img" aria-label="Walk-forward growth of HRP, inverse-variance and equal weights"></svg><div id="hrpBtStats"></div></div>
+      <div data-ipane="hrpv:tbl" hidden><div class="scroll"><table id="hrpT" class="ctable"></table></div><div class="pgrow" id="hrpPg"></div></div></div></div>
+    <p class="note">Hierarchical risk parity (López de Prado, 2016) clusters assets by how they move together, then splits the money top-down so each branch of the tree carries similar risk. Unlike mean-variance it never inverts the covariance matrix, so the weights stay stable. In independent tests it was steadier than classic optimisers but not clearly better than plain risk parity, so the walk-forward test compares all three on your own prices. Weights are a screen for sizing, not advice.</p>
   </div>
   <div data-dv="screen" hidden>
   <div class="card" id="scrCard"><div class="hd"><h3>Fundamentals screen</h3><span class="hda" id="scrCount"></span></div>
@@ -524,11 +583,10 @@ svg.rrg{width:100%;height:360px;display:block;touch-action:pan-y}@media(max-widt
   <div><div class="card"><div class="hd"><h3>At a glance</h3></div><div class="bd" id="ovSide"></div></div></div>
   </div></div>
   <div data-av="history" hidden>
-    <div class="card"><div class="hd"><div class="seg" data-itabs="hist" role="group" aria-label="History"><button data-v="tl" aria-pressed="true">Timeline</button><button data-v="runs" aria-pressed="false">Runs</button><button data-v="models" aria-pressed="false">Models</button></div></div>
+    <div class="card"><div class="hd"><div class="seg" data-itabs="hist" role="group" aria-label="History"><button data-v="tl" aria-pressed="true">Timeline</button><button data-v="runs" aria-pressed="false">Runs</button></div><button class="ghost" data-goview="strategies/models">Models →</button></div>
     <div class="bd">
       <div data-ipane="hist:tl"><ul class="tl" id="timeline"></ul><div class="pgrow" id="tlPg"></div></div>
       <div data-ipane="hist:runs" hidden><div class="scroll"><table id="runT" class="stack"></table></div><div class="pgrow" id="runPg"></div></div>
-      <div data-ipane="hist:models" hidden><div class="models" id="modelCards"></div><p class="note" id="modelNote"></p></div>
     </div></div>
   </div>
 </section>
@@ -978,27 +1036,111 @@ function metrics(series) {
   if (rets.length >= 20) { const m = rets.reduce((a, x) => a + x, 0) / rets.length, sd = Math.sqrt(rets.reduce((a, x) => a + (x - m) ** 2, 0) / (rets.length - 1)); sharpe = sd > 0 ? (m / sd) * Math.sqrt(252) : null; }
   return { ret: series[series.length - 1].v / 100 - 1, dd, sharpe, days: daily.size, from: series[0].ts };
 }
+/* ---------- models: trained and foundation, scored on the same weekly dates ---------- */
+const FAM = (name, m) => (m && m.family === 'foundation') || (E.FOUNDATION_IDS || []).includes(name) ? 'foundation' : 'trained';
 function renderModels() {
   const sg = st.signals;
-  if (!sg) { $('modelCards').innerHTML = '<div class="empty">No model signals yet — the scheduled run trains the models and writes them here.</div>'; $('modelNote').textContent = ''; return; }
-  const p = (x) => x == null ? '—' : (x * 100).toFixed(1) + '%';
-  const cards = Object.entries(sg.models || {}).map(([name, m]) => {
-    const c = m.card || {}, t = c.icDailyT;
-    const verdict = t == null ? 'Not enough test data' : t >= 2 ? 'Some evidence of skill' : t > 0 ? 'No reliable skill yet' : 'No skill detected';
+  if (!sg) { $('modelCards').innerHTML = '<div class="empty">No model signals yet — the scheduled run trains the models and writes them here.</div>'; $('modelNote').textContent = ''; $('mcmpT').innerHTML = ''; $('mcmpCap').textContent = ''; return; }
+  const p = (x) => x == null ? '—' : (x * 100).toFixed(1) + '%', models = Object.entries(sg.models || {});
+  const nTried = models.length, bar = E.tBar(nTried);
+  // like-for-like table: weekly card for everyone (foundation models only have weekly; trained models carry cardWeekly)
+  const wk = (name, m) => (FAM(name, m) === 'foundation' ? m.card : m.cardWeekly) || null;
+  const rows = models.map(([name, m]) => ({ name, m, c: wk(name, m) })).sort((x, y) => ((y.c && y.c.icDailyT) ?? -99) - ((x.c && x.c.icDailyT) ?? -99));
+  const tcell = (t) => t == null ? '<span class="dim">—</span>' : `<b class="${t >= bar ? 'up' : t < 0 ? 'dn' : ''}">${t.toFixed(2)}</b>`;
+  $('mcmpT').innerHTML = `<thead><tr><th>Model</th><th>Kind</th><th>Rank IC</th><th>t</th><th>Hit rate</th><th>Weeks</th><th>Verdict</th></tr></thead><tbody>${rows.map(({ name, m, c }) => {
+    const t = c && c.icDailyT, v = t == null ? 'not scored yet' : t >= bar ? 'clears the bar' : t >= 2 ? 'promising, not proven' : t > 0 ? 'no reliable skill' : 'no skill';
+    return `<tr><td class="c-main"><b>${esc(E.MODELS[name] || name)}</b><span class="psub">${FAM(name, m)} · IC ${c && c.icDailyMean != null ? c.icDailyMean.toFixed(3) : '—'} · t ${t != null ? t.toFixed(2) : '—'} · ${esc(v)}</span></td>
+      <td class="sm">${FAM(name, m) === 'foundation' ? 'zero-shot' : 'trained here'}</td><td>${c && c.icDailyMean != null ? c.icDailyMean.toFixed(3) : '—'}</td><td>${tcell(t)}</td><td>${p(c && c.hitRate)}</td><td>${c ? c.dates || '—' : '—'}</td>
+      <td class="c-side"><span class="chip ${t >= bar ? 'up' : t != null && t < 0 ? 'dn' : ''}">${esc(v)}</span></td></tr>`;
+  }).join('')}</tbody>`;
+  $('mcmpNote').textContent = `${nTried} models · weekly, ${(rows.find((r) => r.c) || {}).c?.testFrom || '—'} to ${(rows.find((r) => r.c) || {}).c?.testTo || '—'}`;
+  $('mcmpCap').innerHTML = `Every model is scored on the same dates: the last full trading day of each week, forecasting the next ${esc(sg.horizon || 5)} sessions, ranked across ${esc((sg.keys || []).length)} assets. Weekly scoring keeps the forecasts from overlapping, so the t-values are honest. <b>The bar:</b> with ${nTried} models tried, one will clear t = 2 by luck about ${Math.round((1 - Math.pow(0.95, nTried)) * 100)}% of the time, so a model needs t ≥ ${bar.toFixed(2)} (Bonferroni) to count as more than chance.`;
+  const cards = rows.map(({ name, m }) => {
+    const c = m.card || {}, cw = wk(name, m), t = cw && cw.icDailyT, found = FAM(name, m) === 'foundation';
+    const verdict = t == null ? 'Not enough test data' : t >= bar ? 'Clears the multiple-testing bar' : t >= 2 ? 'Promising, not proven' : t > 0 ? 'No reliable skill yet' : 'No skill detected';
     const top = Object.entries(m.preds || {}).sort((a, b) => b[1].pred - a[1].pred).slice(0, 3).map(([k, f]) => `${esc(E.parseKey(k).sym)} ${pc(f.pred)}`).join(' · ');
-    return `<div class="mcard"><h3>${esc(E.MODELS[name] || name)}</h3><div class="org">${esc(m.desc || '')} · trained to ${esc(m.trainedTo || '—')}</div>
-      <dl><dt>Verdict</dt><dd><span class="chip ${t >= 2 ? 'up' : ''}">${esc(verdict)}</span></dd>
-      <dt>Direction hit rate</dt><dd>${p(c.hitRate)} <span class="dim sm">vs ${p(c.baseUpRate)} up-days</span></dd>
-      <dt>Rank IC (daily mean)</dt><dd>${c.icDailyMean != null ? c.icDailyMean.toFixed(3) : '—'} <span class="dim sm">t = ${t != null ? t.toFixed(2) : '—'}</span></dd>
-      ${(() => { const users = st.strats.filter((x) => x.type === 'model' && (x.params || {}).model === name); const rs = st.bt ? users.map((u) => [u, st.bt.results[u.id]]).filter(([, r]) => r && r.all) : [];
-        return rs.length ? rs.map(([u, r]) => `<dt>Backtest · ${esc(u.name)}</dt><dd class="${cls(r.all.ret)}">${pc(r.all.ret)} <span class="dim sm">DD ${pc(r.all.maxDD)}</span></dd>`).join('') : `<dt>Trading result</dt><dd class="sm dim">${st.btBusy || !st.bt ? 'backtest loading…' : 'no strategy uses this model'}</dd>`; })()}
+    const users = st.strats.filter((x) => x.type === 'model' && (x.params || {}).model === name), rs = st.bt ? users.map((u) => [u, st.bt.results[u.id]]).filter(([, r]) => r && r.all) : [];
+    return `<div class="mcard"><h3>${esc(E.MODELS[name] || name)}</h3><div class="org">${esc(m.desc || '')}${found ? '' : ' · trained to ' + esc(m.trainedTo || '—')}</div>
+      <dl><dt>Verdict</dt><dd><span class="chip ${t >= bar ? 'up' : ''}">${esc(verdict)}</span></dd>
+      <dt>Weekly rank IC</dt><dd>${cw && cw.icDailyMean != null ? cw.icDailyMean.toFixed(3) : '—'} <span class="dim sm">t = ${t != null ? t.toFixed(2) : '—'}</span></dd>
+      <dt>Direction hit rate</dt><dd>${p(cw && cw.hitRate)} <span class="dim sm">vs ${p(cw && cw.baseUpRate)} up</span></dd>
+      ${found ? `<dt>Training</dt><dd class="sm">none here: forecasts from prices alone${c.pretrainNote ? ' · ' + esc(c.pretrainNote) : ''}</dd>` : `<dt>Daily IC (overlapping)</dt><dd>${c.icDailyMean != null ? c.icDailyMean.toFixed(3) : '—'} <span class="dim sm">t ${c.icDailyT != null ? c.icDailyT.toFixed(2) : '—'}, inflated by overlap</span></dd>`}
+      ${rs.length ? rs.map(([u, r]) => `<dt>Backtest · ${esc(u.name)}</dt><dd class="${cls(r.all.ret)}">${pc(r.all.ret)} <span class="dim sm">DD ${pc(r.all.maxDD)}</span></dd>`).join('') : `<dt>Trading result</dt><dd class="sm dim">${users.length && (st.btBusy || !st.bt) ? 'backtest loading…' : 'no strategy uses this model yet'}</dd>`}
       <dt>Top forecasts now</dt><dd class="sm">${top || '—'}</dd></dl></div>`;
   });
-  const locked = (sg.foundation || []).map((f) => `<div class="mcard locked"><h3>${esc(f.name)}</h3><div class="org">${esc(f.org)}, ${esc(f.year)} · ${esc(f.ref)}</div>
+  const notRun = (sg.foundation || []).filter((f) => f.status !== 'ok' && !(sg.models || {})[f.id]).map((f) => `<div class="mcard locked"><h3>${esc(f.name)}</h3><div class="org">${esc(f.org)}, ${esc(f.year)} · ${esc(f.ref)}</div>
       <dl><dt>Status</dt><dd class="sm warn" style="text-align:right">${esc(f.status)}</dd><dt>Weights</dt><dd class="sm">${esc(f.hf)}</dd></dl></div>`);
-  $('modelCards').innerHTML = cards.concat(locked).join('');
-  $('modelNote').textContent = `Signals from ${when(sg.generatedAt)} · forecasts the next ${sg.horizon} trading days · tested walk-forward from ${(Object.values(sg.models || {})[0] || {}).card?.testFrom || '—'} (refit monthly, never on data it is scored on). Hit rate and rank IC are out-of-sample; IC is measured on full trading days only. A t-value above 2 is the usual bar for “probably not luck”.`;
+  const allCards = cards.concat(notRun), pgm = pageOf('mc', allCards, PG(3, 2));
+  $('modelCards').innerHTML = pgm.rows.join(''); $('mcPg').innerHTML = pgm.html;
+  $('modelNote').textContent = `Signals from ${when(sg.generatedAt)}. Ridge and gradient-boosted trees are refit monthly on data before each test month. Foundation models (Kronos, Chronos, TimesFM, Moirai) are never trained here: each forecast sees only the prices up to its own date. To trade one on paper, add a Model strategy and pick it.`;
 }
+/* ---------- luck check: probability of backtest overfitting + deflated Sharpe ---------- */
+st.luckSet = 'strats';
+function trialsCount(ids) {
+  const strats = st.strats.filter((s) => ids.includes(s.id)), edits = strats.reduce((a, s) => a + Math.max(0, (s.version || 1) - 1), 0);
+  const deleted = st.history.filter((h) => h.kind === 'delete').length, models = Object.keys((st.signals && st.signals.models) || {}).length;
+  return { n: ids.length + edits + deleted + models, parts: { strategies: ids.length, edits, deleted, models } };
+}
+function renderLuck() {
+  for (const b of $('luckSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.luckSet));
+  const box = $('pboBox');
+  if (!st.bt) { box.innerHTML = `<p class="empty">${st.btBusy ? 'Backtesting…' : 'Run the backtests first.'}</p>`; ['lamSvg', 'degSvg'].forEach((id) => ($(id).innerHTML = '')); $('dsrT').innerHTML = ''; return; }
+  const ids = st.strats.filter((s) => st.bt.results[s.id] && (st.luckSet === 'all' || !isBench(s))).map((s) => s.id);
+  const tc = trialsCount(ids), key = JSON.stringify([st.bt.sig, st.btAt, ids, tc.n]);
+  if (!st.luck || st.luck.key !== key) st.luck = { key, r: E.overfitReport(st.bt, ids, { trials: tc.n }) };
+  const r = st.luck.r, name = (id) => (st.strats.find((s) => s.id === id) || {}).name || id;
+  $('luckMeta').textContent = r && !r.short ? `${r.periods} days with returns · ${r.from} to ${r.to}` : '';
+  if (!r || r.short) { box.innerHTML = `<p class="empty">${!r ? 'Needs at least two strategies with backtests.' : `Only ${r.periods} days where every strategy ran; needs 60. Try a longer backtest period.`}</p>`; ['lamSvg', 'degSvg'].forEach((id) => ($(id).innerHTML = '')); $('dsrT').innerHTML = ''; $('dsrPg').innerHTML = ''; return; }
+  const cv = r.cscv, vtxt = { low: 'Low: the in-sample winner usually stays near the top.', some: 'Some: the winner often slips down the ranking later.', high: 'High: the best backtest is mostly luck; expect it to disappoint.' }[r.verdict];
+  const winners = Object.entries(cv.winners).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([j, n]) => `${esc(name(r.ids[+j]))} <span class="dim">${Math.round((100 * n) / cv.splits)}%</span>`).join(' · ');
+  box.innerHTML = `<div class="pbo"><div class="big ${r.verdict === 'low' ? 'up' : r.verdict === 'high' ? 'dn' : 'warn'}">${Math.round(cv.pbo * 100)}%</div><div><b>${esc(vtxt)}</b><p class="sm dim" style="margin:4px 0 0">Share of ${cv.splits} splits where the strategy that looked best on half the history ranked in the bottom half on the other half.</p></div></div>
+    <div class="kv"><span class="dim">Chosen strategy loses money out of sample</span><b class="${cv.probLoss > 0.5 ? 'dn' : ''}">${Math.round(cv.probLoss * 100)}% of splits</b></div>
+    <div class="kv"><span class="dim">Before → after slope</span><b class="${cv.slope < 0 ? 'dn' : 'up'}">${cv.slope != null ? cv.slope.toFixed(2) : '—'}</b><span class="sm dim">${cv.slope < 0 ? 'better in-sample, worse later' : 'in-sample edge carries over'}</span></div>
+    <div class="kv"><span class="dim">Trials counted</span><b>${tc.n}</b><span class="sm dim">${tc.parts.strategies} strategies, ${tc.parts.edits} edits, ${tc.parts.deleted} deleted, ${tc.parts.models} models</span></div>
+    <div class="kv"><span class="dim">Usually picked in-sample</span><span class="sm">${winners}</span></div>`;
+  $('pboNote').textContent = `${cv.N} strategies · ${cv.S} blocks`;
+  drawLambda($('lamSvg'), cv); drawDeg($('degSvg'), cv);
+  $('lamCap').innerHTML = `<b>Figure.</b> Each bar counts splits by where the in-sample winner landed out of sample, from bottom (left) to top (right). Bars left of the line are overfitting: the pick did worse than the median strategy.`;
+  $('degCap').innerHTML = `<b>Figure.</b> One dot per split: the winner’s Sharpe on the half it was picked from (across) against the other half (up). A cloud sloping down means the higher it scored when picked, the worse it did after.`;
+  const list = r.ids.map((id) => ({ id, ...r.strat[id] })).filter((x) => x.sharpe != null).sort((a, b) => b.dsr - a.dsr);
+  const pg = pageOf('dsr', list, PG(8, 6)); $('dsrPg').innerHTML = pg.html;
+  const lab = (d) => (d >= 0.95 ? ['likely real', 'up'] : d >= 0.5 ? ['unclear', 'warn'] : ['likely luck', 'dn']);
+  $('dsrT').innerHTML = `<thead><tr><th>Strategy</th><th>Sharpe</th><th>Bar for ${tc.n} trials</th><th>P(Sharpe &gt; 0)</th><th>Deflated</th><th>Verdict</th></tr></thead><tbody>${pg.rows.map((x) => {
+    const [t, c] = lab(x.dsr);
+    return `<tr data-open="${esc(x.id)}"><td class="c-main"><b>${esc(name(x.id))}</b><span class="psub">Sharpe ${x.sharpe.toFixed(2)} vs bar ${x.sr0.toFixed(2)} · deflated ${(x.dsr * 100).toFixed(0)}%</span></td>
+      <td>${x.sharpe.toFixed(2)}</td><td>${luckBar(x.sharpe, x.sr0)}</td><td>${(x.psr * 100).toFixed(0)}%</td><td><b class="${c}">${(x.dsr * 100).toFixed(0)}%</b></td><td class="c-side"><span class="chip ${c}">${t}</span></td></tr>`;
+  }).join('')}</tbody>`;
+  $('dsrNote').textContent = 'Sharpe annualised; the bar is the best Sharpe noise alone would give after that many tries';
+}
+function luckBar(sr, bar) {
+  const lo = Math.min(0, sr, bar) - 0.2, hi = Math.max(sr, bar, 1) + 0.2, X = (v) => ((v - lo) / (hi - lo)) * 100;
+  return `<span class="lbar" aria-label="Sharpe ${sr.toFixed(2)} against a bar of ${bar.toFixed(2)}"><i class="z" style="left:${X(0)}%"></i><i class="b" style="left:${X(bar)}%"></i><i class="s ${sr >= bar ? 'up' : 'dn'}" style="left:${X(sr)}%"></i></span>`;
+}
+function drawLambda(svg, cv) {
+  // bin by the winner's relative out-of-sample rank w = 1/(1+e^-λ) in (0,1); one bin per rank when there are few strategies
+  const w = svg.clientWidth || 520, h = svg.clientHeight || 210, B = Math.max(4, Math.min(16, cv.N)), lo = 0, hi = 1, bins = new Array(B).fill(0);
+  for (const l of cv.lambdas) { const q = 1 / (1 + Math.exp(-l)); bins[Math.max(0, Math.min(B - 1, Math.floor(q * B)))]++; }
+  const mx = Math.max(...bins, 1), L = 8, R = 8, T = 10, Bm = 26, bw = (w - L - R) / B, X0 = L + 0.5 * (w - L - R);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = bins.map((n, i) => { const bh = (n / mx) * (h - T - Bm), x = L + i * bw, mid = (i + 0.5) / B - 0.5;
+    return `<rect x="${(x + 1).toFixed(1)}" y="${(h - Bm - bh).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${mid < -1e-9 ? 'var(--dn)' : mid > 1e-9 ? 'var(--up)' : 'var(--dim)'}" opacity=".85"><title>${n} splits</title></rect>`; }).join('') +
+    `<line x1="${X0}" x2="${X0}" y1="${T - 4}" y2="${h - Bm}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${X0}" y="${h - 8}" text-anchor="middle" fill="var(--dim)" font-size="12">median</text>
+     <text x="${L}" y="${h - 8}" fill="var(--dim)" font-size="12">bottom</text><text x="${w - R}" y="${h - 8}" text-anchor="end" fill="var(--dim)" font-size="12">top</text>`;
+}
+function drawDeg(svg, cv) {
+  const w = svg.clientWidth || 520, h = svg.clientHeight || 210, ann = Math.sqrt(252), xs = cv.isSR.map((v) => v * ann), ys = cv.oosSR.map((v) => v * ann);
+  const x0 = Math.min(...xs, 0), x1 = Math.max(...xs, 0.1), y0 = Math.min(...ys, 0), y1 = Math.max(...ys, 0.1), L = 34, Rr = 10, T = 10, Bm = 26;
+  const X = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (w - L - Rr), Y = (v) => T + (1 - (v - y0) / (y1 - y0 || 1)) * (h - T - Bm);
+  const step = Math.max(1, Math.floor(xs.length / 400));
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  let out = `<line x1="${L}" x2="${w - Rr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--sep)"/><line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${h - Bm}" stroke="var(--sep)"/>`;
+  for (let i = 0; i < xs.length; i += step) out += `<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="3.5" fill="var(--acc)" opacity=".45"/>`;
+  if (cv.slope != null) { const mx = xs.reduce((a, v) => a + v, 0) / xs.length, my = ys.reduce((a, v) => a + v, 0) / ys.length, f = (v) => my + cv.slope * (v - mx); out += `<line x1="${X(x0)}" y1="${Y(f(x0))}" x2="${X(x1)}" y2="${Y(f(x1))}" stroke="var(--ink)" stroke-width="2"/>`; }
+  out += `<text x="${w - Rr}" y="${h - 8}" text-anchor="end" fill="var(--dim)" font-size="12">Sharpe when picked →</text><text x="4" y="${T + 10}" fill="var(--dim)" font-size="12">after</text><text x="4" y="${Y(0) + 4}" fill="var(--dim)" font-size="12">0</text>`;
+  svg.innerHTML = out;
+}
+$('luckSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; st.luckSet = b.dataset.v; renderLuck(); });
+$('dsrT').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-open]'); if (!tr) return; st.sel = tr.dataset.open; st.dtab = 'overview'; st.stView = 'lab'; st.sheet = narrow(); location.hash = '#strategies/lab'; renderStrategiesView(); });
 function renderTimeline() {
   const ev = st.history.map((h) => ({ ts: h.ts, k: h.kind, title: h.kind === 'mode' ? h.summary : `${h.name || ''}${h.version ? ' · v' + h.version : ''}`, sub: h.kind === 'mode' ? '' : `${({ create: 'Created', edit: 'Edited', enable: 'Enabled', disable: 'Paused', delete: 'Deleted', model: 'Models retrained' })[h.kind] || h.kind}${h.summary ? ': ' + h.summary : ''}` }))
     .concat(st.runs.map((r) => ({ ts: r.ts, k: 'run', title: `Run · ${r.mode} · ${r.source || 'cloud'}`, sub: `${r.orders} ${r.mode === 'live' ? 'tickets' : 'fills'}${r.equityIDR ? ' · equity ' + rpS(r.equityIDR) : ''}${r.ok === false ? ' · failed: ' + (r.error || '') : ''}` })))
@@ -1142,6 +1284,15 @@ function sortKey(s, k) {
   const r = btRes(s.id); if (!r || !r.all) return -1e9;
   return { bt: r.all.ret, dd: r.all.maxDD, sharpe: r.all.sharpe ?? -1e9, h3: r.holdout ? r.holdout.ret : -1e9 }[k] ?? -1e9;
 }
+// Deflated Sharpe chip for the strategy table: computed once per backtest, over the non-benchmark strategies.
+function luckChip(id) {
+  if (!st.bt || !st.bt.results[id]) return '';
+  const ids = st.strats.filter((x) => st.bt.results[x.id] && !isBench(x)).map((x) => x.id), tc = trialsCount(ids), key = JSON.stringify([st.bt.sig, st.btAt, ids, tc.n, 'tbl']);
+  if (!st.luckTbl || st.luckTbl.key !== key) { let r = null; try { r = E.overfitReport(st.bt, ids, { trials: tc.n }); } catch (e) { r = null; } st.luckTbl = { key, r }; }
+  const x = st.luckTbl.r && st.luckTbl.r.strat && st.luckTbl.r.strat[id]; if (!x || x.dsr == null) return '<span class="dim">—</span>';
+  const [t, c] = x.dsr >= 0.95 ? ['real?', 'up'] : x.dsr >= 0.5 ? ['unclear', 'warn'] : ['luck?', 'dn'];
+  return `<span class="chip ${c}" title="Deflated Sharpe ${(x.dsr * 100).toFixed(0)}%: chance the Sharpe beats what ${tc.n} tries of noise would give">${t}</span>`;
+}
 function renderTable() {
   for (const b of $('filterSeg').querySelectorAll('button')) {
     const v = b.dataset.v, n = st.strats.filter((s) => v === 'all' || (v === 'active' && s.enabled) || (v === 'paused' && !s.enabled) || (v === 'bench' && isBench(s))).length;
@@ -1153,7 +1304,7 @@ function renderTable() {
   const th = (k, label) => `<th data-sort="${k}" class="${({ name: 'c-nm', live: 'c-live', bt: 'c-bt', dd: 'c-dd', sharpe: 'c-sh', h3: 'c-h3' })[k]}"${st.sort.k === k ? ` aria-sort="${st.sort.d > 0 ? 'ascending' : 'descending'}"` : ''}>${label}</th>`;
   if (!st.strats.length) { $('stT').innerHTML = `<tbody><tr><td class="empty">${db ? 'No strategies yet — add one above.' : 'Strategies load once the page database connects.'}</td></tr></tbody>`; return; }
   $('stT').classList.toggle('nopaper', !st.strats.some((x) => paperRes(x.id)));
-  $('stT').innerHTML = `<thead><tr><th class="c-ck"><span class="sr" style="position:absolute;left:-9999px">Compare</span></th>${th('name', 'Strategy')}${th('live', 'Paper')}${th('bt', st.btPeriod + 'M backtest')}${th('dd', 'Max DD')}${th('sharpe', 'Sharpe')}${th('h3', 'Last 3M')}<th class="c-spk">Path</th></tr></thead><tbody>${rows.map((s) => {
+  $('stT').innerHTML = `<thead><tr><th class="c-ck"><span class="sr" style="position:absolute;left:-9999px">Compare</span></th>${th('name', 'Strategy')}${th('live', 'Paper')}${th('bt', st.btPeriod + 'M backtest')}${th('dd', 'Max DD')}${th('sharpe', 'Sharpe')}${th('h3', 'Last 3M')}<th class="c-luck">Luck</th><th class="c-spk">Path</th></tr></thead><tbody>${rows.map((s) => {
     const r = btRes(s.id), a = r && r.all, p = paperRes(s.id);
     const kind = s.benchmark ? 'benchmark' : s.preset ? 'allocation' : TYPE_LABEL[s.type];
     const sub = `${kind} · v${s.version || 1}${s.enabled ? '' : ' · paused'}${haltedOf(s.id) ? ' · stopped by guardrail' : ''}`;
@@ -1166,6 +1317,7 @@ function renderTable() {
       <td class="c-dd">${a ? `<span class="dn">${pc(a.maxDD)}</span>` : ''}</td>
       <td class="c-sh">${a && a.sharpe != null ? a.sharpe.toFixed(2) : ''}</td>
       <td class="c-h3 ${cls(r && r.holdout && r.holdout.ret)}">${r && r.holdout ? pc(r.holdout.ret) : ''}</td>
+      <td class="c-luck">${luckChip(s.id)}</td>
       <td class="c-spk">${r ? spark(r.index.filter((v) => v != null), 90, 24) : ''}</td></tr>`;
   }).join('')}</tbody>`;
   const n = st.cmp.size;
@@ -1369,7 +1521,12 @@ function drawCompare() {
   if (b && !ids.includes(b) && btRes(b)) lines.unshift({ vals: btRes(b).index, col: 'var(--dim)', dash: true, w: 1.5 });
   drawLines(svg, st.bt.dates.length, lines, { holdout: st.bt.holdout, start: st.bt.start, end: st.bt.end });
 }
-function renderStrategiesView() { renderTable(); renderDetail(); }
+function renderStrategiesView() {
+  if (VIEWS.strategies) syncView('strategies');
+  if (st.stView === 'luck') { syncITabs('luck'); renderLuck(); return; }
+  if (st.stView === 'models') { renderModels(); return; }
+  renderTable(); renderDetail();
+}
 function cardBt() { schedule(renderStrategiesView); }
 
 /* ---------- backtest run ---------- */
@@ -1454,12 +1611,12 @@ addEventListener('hashchange', showTab);
 matchMedia('(min-width: 1000px)').addEventListener('change', () => { if (!narrow()) { st.sheet = false; renderDetail(); } });
 
 /* ---------- db wiring ---------- */
-function renderAll() { renderHeader(); renderFigs(); renderStrategiesView(); renderTickets(); renderLog(); if (st.tab === 'activity') { renderPortfolio(); renderModels(); renderTimeline(); } }
+function renderAll() { renderHeader(); renderFigs(); renderStrategiesView(); renderTickets(); renderLog(); if (st.tab === 'activity') { renderPortfolio(); renderTimeline(); } }
 function wireDb() {
   const timer = setTimeout(() => setCon(false, 'Saved data not reachable yet'), 10000);
   const done = () => clearTimeout(timer);
   const err = (e) => { done(); setCon(false, 'Saved data: ' + (e.code || 'error')); };
-  const act = () => { if (st.tab === 'activity') { schedule(renderPortfolio); schedule(renderModels); schedule(renderTimeline); schedule(renderActView); } };
+  const act = () => { if (st.tab === 'activity') { schedule(renderPortfolio); schedule(renderTimeline); schedule(renderActView); } if (st.tab === 'strategies' && st.stView !== 'lab') schedule(renderStrategiesView); };
   db.doc('cfg/main').onSnapshot((s) => {
     if (!s.metadata.fromCache) done();
     st.cfg = s.exists ? s.data() : null;
@@ -1484,6 +1641,7 @@ function wireDb() {
   db.doc('scan/latest').onSnapshot((s) => { if (!st.scanBusy) st.scan = s.exists ? s.data() : null; disc(); schedule(checkAlerts); }, err);
   db.doc('scan/prev').onSnapshot((s) => { st.scanPrev = s.exists ? s.data() : null; }, err);
   db.doc('scan/nlp').onSnapshot((s) => { st.nlp = s.exists ? s.data() : null; }, err);
+  db.doc('flow/latest').onSnapshot((s) => { st.flow = s.exists ? s.data() : null; }, err);
   db.doc('corp/all').onSnapshot((s) => { if (!st.corpBusy && s.exists) st.corp = s.data(); updateStamps(); if (st.tab === 'markets') schedule(renderCalendar); }, err);
   db.collection('alerts').onSnapshot((s) => { st.alerts = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.createdAt || a.id).localeCompare(String(b.createdAt || b.id))); if (st.tab === 'activity') schedule(renderAlerts); }, err);
   db.collection('alertlog').orderBy('at', 'desc').limit(20).onSnapshot((s) => { st.alertLog = s.docs.map((d) => d.data()); if (st.tab === 'activity') schedule(renderAlerts); }, err);
@@ -1843,31 +2001,80 @@ function renderDiscover() {
   // theme table
   const th = curDisc(), t = sc && sc.themes && sc.themes[th.id];
   $('themeTitle').textContent = th.name;
-  $('themeCov').textContent = t ? `price ${t.coverage.price}/${t.coverage.of} · news ${t.coverage.news}/${t.coverage.of} · web ${t.coverage.web}/${t.coverage.of}` : sc ? 'not in the last scan' : '';
+  $('themeCov').textContent = t ? `price ${t.coverage.price}/${t.coverage.of} · news ${t.coverage.news}/${t.coverage.of} · web ${t.coverage.web}/${t.coverage.of}${t.coverage.flow ? ` · foreign ${t.coverage.flow}/${t.coverage.of}` : ''}` : sc ? 'not in the last scan' : '';
   const rows = t ? t.rows.slice() : [];
   const seen = new Set(rows.map((r) => r.key)); for (const k of th.keys) if (!seen.has(k)) rows.push({ key: k, missing: true });
   const pgH = pageOf('heat:' + th.id, rows, PG(10, 8), st.openRow ? rows.findIndex((r) => r.key === st.openRow) : null); $('heatPg').innerHTML = pgH.html;
-  $('heatT').innerHTML = `<thead><tr><th>Name</th><th>Heat</th><th class="c-dl">Change</th><th>1M</th><th class="c-m3">3M</th><th class="c-hi">Off high</th><th class="c-act">Activity</th><th>News 7d</th><th class="c-web">Web &amp; social</th></tr></thead><tbody>${pgH.rows.map((r) => {
-    if (r.missing) return `<tr class="miss"><td class="c-nm"><b>${esc(symOf(r.key))}</b> <span class="sm dim">${esc(clsOf(r.key))}</span></td><td colspan="8" class="dim sm">${sc ? 'no data in the last scan' : 'not scanned yet'}</td></tr>`;
+  $('heatT').innerHTML = `<thead><tr><th>Name</th><th>Heat</th><th class="c-dl">Change</th><th>1M</th><th class="c-m3">3M</th><th class="c-hi">Off high</th><th class="c-act">Activity</th><th>News 7d</th><th class="c-web">Web &amp; social</th><th class="c-flow">Foreign</th></tr></thead><tbody>${pgH.rows.map((r) => {
+    if (r.missing) return `<tr class="miss"><td class="c-nm"><b>${esc(symOf(r.key))}</b> <span class="sm dim">${esc(clsOf(r.key))}</span></td><td colspan="9" class="dim sm">${sc ? 'no data in the last scan' : 'not scanned yet'}</td></tr>`;
     const open = st.openRow === r.key;
     return `<tr data-k="${esc(r.key)}" class="${open ? 'on' : ''}"><td class="c-nm"><b>${esc(symOf(r.key))}</b> <span class="sm dim">${esc(clsOf(r.key))}</span>${r.hotWhy ? ` <span class="chip up">${esc(r.hotWhy)}</span>` : ''}<span class="psub">1M ${pc(r.m1)} · 3M ${pc(r.m3)}${r.n7 != null ? ` · ${r.n7} news${r.bull || r.bear ? ` (${r.bull || 0}▲ ${r.bear || 0}▼)` : ''}` : ''}${r.webBuzz ? ' · web ' + esc(r.webBuzz) : ''}${r.delta != null && Math.abs(r.delta) >= 0.05 ? ` · ${r.delta > 0 ? '▲' : '▼'}${Math.abs(r.delta).toFixed(2)}` : ''}</span></td>
       <td class="c-heat">${heatBar(r.heat)}</td><td class="c-dl">${r.delta == null ? '<span class="dim">—</span>' : `<span class="${r.delta > 0 ? 'up' : r.delta < 0 ? 'dn' : 'dim'}">${r.delta > 0 ? '▲' : r.delta < 0 ? '▼' : ''}${Math.abs(r.delta).toFixed(2)}</span>`}</td>
       <td class="${cls(r.m1)}">${pc(r.m1)}</td><td class="c-m3 ${cls(r.m3)}">${pc(r.m3)}</td><td class="c-hi">${pc(r.nearHi - 1)}</td>
       <td class="c-act">${r.act == null ? '—' : `<span class="${r.act > 0.2 ? 'up' : ''}">${pc(Math.exp(r.act) - 1)}</span> <span class="sm dim">${r.actKind === 'volume' ? 'vol' : 'range'}</span>`}</td>
-      <td class="c-news">${newsCell(r)}</td><td class="c-web">${r.webBuzz ? `<span class="chip ${BUZZ_CLS[r.webBuzz] || ''}">${esc(r.webBuzz)}</span>` : '<span class="dim">—</span>'}</td></tr>${open ? detailRow(r) : ''}`;
+      <td class="c-news">${newsCell(r)}</td><td class="c-web">${r.webBuzz ? `<span class="chip ${BUZZ_CLS[r.webBuzz] || ''}">${esc(r.webBuzz)}</span>` : '<span class="dim">—</span>'}</td>
+      <td class="c-flow">${r.fl ? `<span class="${cls(r.fl.n5 != null ? r.fl.n5 : r.fl.dpp)}">${r.fl.n5 != null ? rpS(r.fl.n5) : r.fl.dpp != null ? (r.fl.dpp >= 0 ? '+' : '') + r.fl.dpp.toFixed(2) + ' pp' : '—'}</span>` : '<span class="dim">—</span>'}</td></tr>${open ? detailRow(r) : ''}`;
   }).join('')}</tbody>`;
   renderRotCard(th); renderCheckCard(th);
 }
+const GROUP_LBL = { price: 'Price', news: 'News', web: 'Web & social', flow: 'Foreign flow' };
+function partVal(id, raw, r) {
+  if (raw == null) return '<span class="dim">no data</span>';
+  const sg = (v, d = 2) => (v >= 0 ? '+' : '') + v.toFixed(d);
+  switch (id) {
+    case 'm1z': return `${pc(r.m1)} <span class="dim">(${sg(raw, 1)}σ)</span>`;
+    case 'm3z': return `${pc(r.m3)} <span class="dim">(${sg(raw, 1)}σ)</span>`;
+    case 'hi': return raw >= 0.995 ? 'at the high' : `${pc(raw - 1)} off`;
+    case 'act': return `${pc(Math.exp(raw) - 1)} <span class="dim">${r.actKind === 'volume' ? 'volume' : 'range'} vs usual</span>`;
+    case 'sent': case 'wsent': return sg(raw);
+    case 'buzz': return `${pc(Math.exp(raw) - 1)} <span class="dim">vs before</span>`;
+    case 'wbuzz': return esc(raw);
+    case 'soc': return r.social ? `${r.social.n24} posts/24h · ${r.social.n7}/7d` : raw.toFixed(2);
+    case 'f5': return `${r.fl && r.fl.n5 != null ? rpS(r.fl.n5) : ''} <span class="dim">(${sg(raw, 2)} days of trading)</span>`;
+    case 'f20': return `${r.fl && r.fl.n20 != null ? rpS(r.fl.n20) : ''} <span class="dim">(${sg(raw, 2)} days)</span>`;
+    case 'fk': return r.fl && r.fl.dpp != null ? `${sg(r.fl.dpp, 2)} pp <span class="dim">to ${r.fl.fpct}% foreign</span>` : sg(raw);
+    default: return typeof raw === 'number' ? raw.toFixed(2) : esc(raw);
+  }
+}
+const zBar = (z) => z == null ? '<span class="zb na"></span>' : `<span class="zn ${z >= 0.5 ? 'up' : z <= -0.5 ? 'dn' : 'dim'}">${z >= 0 ? '+' : ''}${z.toFixed(1)}</span><span class="zb" title="z = ${z.toFixed(2)}"><i class="${z >= 0 ? 'p' : 'n'}" style="${z >= 0 ? 'left:50%' : `left:${(50 + (Math.max(-3, z) / 3) * 50).toFixed(1)}%`};width:${((Math.min(3, Math.abs(z)) / 3) * 50).toFixed(1)}%"></i></span>`;
+function heatWorking(r, t) {
+  const wk = E.unpackWorking(r.x, (st.scan && st.scan.weights) || null); if (!wk) return '<p class="sm dim">This scan predates the breakdown; scan again to see the working.</p>';
+  const G = wk.groups, on = Object.entries(G).filter(([, g]) => g.score != null && g.share > 0), den = on.reduce((a, [, g]) => a + g.w, 0);
+  const formula = on.map(([k, g]) => `<span class="fx">${g.w.toFixed(2)} × <b>${GROUP_LBL[k]}</b> ${g.score >= 0 ? '+' : ''}${g.score.toFixed(2)}</span>`).join(' <span class="dim">+</span> ');
+  const mx = Math.max(0.5, ...on.map(([, g]) => Math.abs(g.contrib)));
+  const bars = Object.entries(G).map(([k, g]) => `<div class="cb ${g.score == null ? 'off' : ''}"><span class="cbl">${GROUP_LBL[k]}</span><span class="cbb">${g.score == null ? '' : `<i class="${g.contrib >= 0 ? 'p' : 'n'}" style="${g.contrib >= 0 ? 'left:50%' : `left:${(50 - (Math.abs(g.contrib) / mx) * 50).toFixed(1)}%`};width:${((Math.abs(g.contrib) / mx) * 50).toFixed(1)}%"></i>`}</span><span class="cbv">${g.score == null ? '<span class="dim sm">no data</span>' : `${g.contrib >= 0 ? '+' : ''}${g.contrib.toFixed(2)} <span class="dim sm">${Math.round(g.share * 100)}% weight</span>`}</span></div>`).join('');
+  // where this name sits in its theme
+  const all = (t ? t.rows : []).map((x) => x.heat), lo = Math.min(-2, ...all), hi = Math.max(2, ...all), P = (v) => ((v - lo) / (hi - lo)) * 100, rank = all.filter((v) => v > r.heat).length + 1;
+  const strip = `<div class="hstrip" aria-label="Heat of every name in the theme">${all.map((v) => `<i style="left:${P(v).toFixed(1)}%"></i>`).join('')}<i class="me" style="left:${P(r.heat).toFixed(1)}%"></i><span class="z0" style="left:${P(0).toFixed(1)}%"></span></div><div class="sm dim">#${rank} of ${all.length} in ${esc(t ? t.name : 'the theme')} · 0 is the theme average, ±1 one spread away</div>`;
+  const parts = Object.entries(G).map(([k, g]) => `<tr class="gh"><td colspan="4"><b>${GROUP_LBL[k]}</b> <span class="dim sm">${g.score == null ? 'not available' : `score ${g.score >= 0 ? '+' : ''}${g.score.toFixed(2)} · group weight ${g.w}`}</span></td></tr>` + g.parts.map((p2) => `<tr class="${p2.raw == null ? 'na' : ''}"><td>${esc(p2.label)}</td><td class="sm">${partVal(p2.id, p2.raw, r)}</td><td>${zBar(p2.z)}</td><td class="sm dim">${k === 'web' ? 'adds' : `× ${p2.w}`}</td></tr>`).join('')).join('');
+  const wts = Object.entries(G).map(([k, g]) => `<span><span class="dim">${GROUP_LBL[k]}</span> ${g.w}</span>`).join('');
+  const strip2 = strip + `<div class="hwts"><b class="sm">Group weights</b> ${wts}</div><p class="cap" style="margin-top:6px">A group with no data for this name drops out and the others are rescaled, so the divisor is the sum of the weights in use. Foreign flow counts for IDX names only.</p>`;
+  return { formula: `<div class="fxl"><b class="${r.heat >= 0.5 ? 'up' : r.heat <= -0.5 ? 'dn' : ''}">Heat ${r.heat >= 0 ? '+' : ''}${r.heat.toFixed(2)}</b> = ( ${formula} ) ÷ ${den.toFixed(2)}</div>`, bars, strip: strip2, parts };
+}
+function flowPane(r) {
+  const f = r.fl;
+  if (!f) return `<p class="sm dim">${clsOf(r.key) === 'idx' ? 'No foreign-flow data for this name yet: the morning cloud run reads KSEI’s monthly holdings and daily foreign buying and selling.' : 'Foreign flow is tracked for IDX names only.'}</p>`;
+  const d = f.daily || [], mx = Math.max(1, ...d.map((x) => Math.abs(x[1]))), W = 100 / Math.max(1, d.length);
+  const bars = d.length ? `<div class="fbars" role="img" aria-label="Daily net foreign buying, last ${d.length} sessions">${d.map(([day, n], i) => `<i class="${n >= 0 ? 'p' : 'n'}" style="left:${(i * W).toFixed(2)}%;width:${(W * 0.7).toFixed(2)}%;height:${((Math.abs(n) / mx) * 50).toFixed(1)}%;${n >= 0 ? 'bottom:50%' : 'top:50%'}" title="${esc(day)}: ${rpS(n)}"></i>`).join('')}</div><div class="sm dim">${esc(d[0][0])} → ${esc(d[d.length - 1][0])} · olive = foreigners net bought, rust = net sold</div>` : '<p class="sm dim">No daily foreign buying and selling recorded yet.</p>';
+  return `${bars}<div class="kv"><span class="dim">Last 5 sessions</span><b class="${cls(f.n5)}">${f.n5 != null ? rpS(f.n5) : '—'}</b></div><div class="kv"><span class="dim">Last 20 sessions</span><b class="${cls(f.n20)}">${f.n20 != null ? rpS(f.n20) : '—'}</b></div>
+    <div class="kv"><span class="dim">Streak</span><b>${f.streak ? `${Math.abs(f.streak)} ${f.streak > 0 ? 'days net buying' : 'days net selling'}` : '—'}</b></div>
+    <div class="kv"><span class="dim">Foreign share of holdings</span><b>${f.fpct != null ? f.fpct + '%' : '—'}</b><span class="sm dim">${f.dpp != null ? `${f.dpp >= 0 ? '+' : ''}${f.dpp.toFixed(2)} pp in a month · KSEI ${esc(f.kAsOf || '')}` : ''}</span></div>
+    <p class="cap">Daily figures come from the cloud run (a broker’s public summary when reachable, otherwise the published top net-buy and net-sell lists, which cover only the most traded names). KSEI’s month-end register covers every listed stock. Foreign buying has some research support on IDX (Rudiawarni et al., 2024) but the evidence elsewhere is mixed.</p>`;
+}
 function detailRow(r) {
+  const t = st.scan && st.scan.themes && st.scan.themes[curDisc().id];
   const heads = (r.heads || []).map((h) => `<li><span class="chip ${/bull|pos/.test(h.s || '') ? 'up' : /bear|neg/.test(h.s || '') ? 'dn' : ''}">${esc(h.s || 'news')}</span> ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.t)}</a>` : esc(h.t)} <span class="sm dim">${esc(h.pub || '')}${h.pub ? ' · ' : ''}${esc(when(h.ts))}</span></li>`).join('');
-  const parts = [['Price', r.price], ['News', r.news], ['Web & social', r.web]].map(([l, v]) => `<span><span class="dim">${l}</span> ${v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(2)}</span>`).join('');
-  const baskets = universe().filter((b) => !b.keys.includes(r.key));
-  return `<tr class="xrow"><td colspan="9"><div class="xd">
-    <div class="parts">${parts}<span class="sm dim">· each part is relative to the theme; heat blends them</span></div>
-    ${heads ? `<ul class="heads">${heads}</ul>` : '<p class="sm dim">No Pluang news in the last two weeks.</p>'}
-    ${r.idxNote ? `<p class="sm"><b>Indonesian news read:</b> ${esc(r.idxNote)}</p>` : ''}
-    ${socialHtml(r)}
-    ${r.webNote ? `<p class="sm"><b>Web &amp; social:</b> ${esc(r.webNote)}${(r.webSources || []).length ? ' · ' + r.webSources.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">source ${i + 1}</a>`).join(' ') : ''}</p>` : ''}
+  const w = heatWorking(r, t), baskets = universe().filter((b) => !b.keys.includes(r.key)), tab = st.itab.heatx;
+  const newsPane = `${heads ? `<ul class="heads">${heads}</ul>` : '<p class="sm dim">No Pluang news in the last two weeks.</p>'}
+    ${r.idxNote ? `<p class="sm"><b>Indonesian news read:</b> ${esc(r.idxNote)}</p>` : ''}${socialHtml(r)}
+    ${r.webNote ? `<p class="sm"><b>Web &amp; social:</b> ${esc(r.webNote)}${(r.webSources || []).length ? ' · ' + r.webSources.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">source ${i + 1}</a>`).join(' ') : ''}</p>` : ''}`;
+  return `<tr class="xrow"><td colspan="10"><div class="xd">
+    ${typeof w === 'string' ? w : `<div class="hx"><div class="hxl">${w.formula}<div class="cbs">${w.bars}</div>${w.strip}</div>
+      <div class="hxr"><div class="seg" data-itabs="heatx" role="group" aria-label="Detail"><button data-v="calc" aria-pressed="${tab === 'calc'}">Signals</button><button data-v="flow" aria-pressed="${tab === 'flow'}">Foreign flow</button><button data-v="news" aria-pressed="${tab === 'news'}">News &amp; social</button></div>
+        <div data-ipane="heatx:calc" ${tab === 'calc' ? '' : 'hidden'}><table class="wk"><thead><tr><th>Signal</th><th>Value</th><th>vs theme (z)</th><th>Weight</th></tr></thead><tbody>${w.parts}</tbody></table>
+          <p class="cap">Each signal becomes a z-score against the other names in the theme (capped at ±3), so heat is relative: a name can be hot in a falling theme. Group scores blend their signals by weight; heat blends the groups that have data.</p></div>
+        <div data-ipane="heatx:flow" ${tab === 'flow' ? '' : 'hidden'}>${flowPane(r)}</div>
+        <div data-ipane="heatx:news" ${tab === 'news' ? '' : 'hidden'}>${newsPane}</div></div></div>`}
     <div class="acts" style="justify-content:flex-start"><button class="ghost" data-sym="${esc(r.key)}">Chart</button>${baskets.length ? `<select id="addBk" aria-label="Basket">${baskets.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select><button data-addbk="${esc(r.key)}">Add to basket</button>` : '<span class="sm dim">In every basket already</span>'}</div>
   </div></td></tr>`;
 }
@@ -1930,7 +2137,7 @@ async function scanNow() {
     const nlp = st.nlp && Date.now() - Date.parse(st.nlp.at || 0) < 36 * 3600e3 ? st.nlp : null;
     const old = st.scan && Date.now() - Date.parse(st.scan.generatedAt) > 12 * 3600e3;
     const prev = old ? st.scan : st.scanPrev;
-    const scan = E.mergeScans(st.scan, E.scanThemes({ themes: ts, series: st.hist, news: st.news, nlp, prev, now: new Date().toISOString() }));
+    const scan = E.mergeScans(st.scan, E.scanThemes({ themes: ts, series: st.hist, news: st.news, nlp, prev, flow: st.flow ? E.flowRecords(st.flow.ledger, st.flow.ksei) : null, now: new Date().toISOString() }));
     scan.source = 'page';
     if (db) {
       if (old) await db.doc('scan/prev').set(st.scan);
@@ -2280,6 +2487,8 @@ function updateStamps() {
     else if (id === 'bt') [k, t] = !st.bt ? ['busy', 'backtesting…'] : ['fresh', `backtest ${st.btPeriod}M · ` + ago(st.btAt || Date.now()).replace('loaded ', '')];
     else if (id === 'review') { const at = st.review && Date.parse(st.review.at); [k, t] = st.reviewBusy ? ['busy', 'reviewing…'] : at ? [Date.now() - at > 30 * 3600e3 ? 'stale' : Date.now() - at > 14 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'reviewed')] : ['none', 'not reviewed']; }
     else if (id === 'owners') { const at = st.owners && Date.parse(st.owners.at); [k, t] = at ? [Date.now() - at > 3 * 864e5 ? 'stale' : Date.now() - at > 30 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'updated')] : ['none', 'no cloud data yet']; }
+    else if (id === 'signals') { const at = st.signals && Date.parse(st.signals.generatedAt); [k, t] = at ? [Date.now() - at > 3 * 864e5 ? 'stale' : Date.now() - at > 30 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'trained')] : ['none', 'not trained yet']; }
+    else if (id === 'hrp') [k, t] = st.hrpBusy ? ['busy', 'loading prices…'] : st.hrpAt ? [Date.now() - st.hrpAt > 24 * 3600e3 ? 'stale' : 'fresh', ago(st.hrpAt)] : ['none', 'prices not loaded'];
     else if (id === 'acct') [k, t] = st.acctBusy ? ['busy', 'loading…'] : st.acctAt ? [Date.now() - st.acctAt > 4 * 3600e3 ? 'stale' : Date.now() - st.acctAt > 3600e3 ? 'aging' : 'fresh', ago(st.acctAt)] : ['none', 'not loaded'];
     else if (id === 'all') [k, t] = stampFor([...new Set(universe().flatMap((b) => b.keys))], st.techBusy.has('all'));
     else { const b = universe().find((x) => x.id === id); if (!b) continue; [k, t] = stampFor(b.keys, st.techBusy.has(id) || st.techBusy.has('all')); }
@@ -2489,6 +2698,149 @@ function scrSources() {
   for (const b of universe()) out.push({ id: 'b:' + b.id, name: b.name, keys: b.keys });
   return out.map((x) => ({ ...x, keys: x.keys.filter((k) => keyOk(k) && !k.startsWith('cx:')) }));
 }
+/* ---------- HRP: hierarchical risk parity across sectors, baskets, themes or names ---------- */
+st.hrpUni = 'etf'; st.hrpPick = null; st.hrpLb = 252; st.hrpLink = 'single';
+const ETF_GROUP = { ITA: 'Defense', SHLD: 'Defense', GRID: 'Power & grid', ICLN: 'Power & grid', URA: 'Power & grid', XLU: 'Power & grid', BOTZ: 'Technology', SMH: 'Technology', CIBR: 'Technology', XLK: 'Technology',
+  XLB: 'Materials & metals', LIT: 'Materials & metals', COPX: 'Materials & metals', GDX: 'Materials & metals', XLE: 'Energy', XLV: 'Health care', XBI: 'Health care', XLF: 'Financials', XLP: 'Consumer', XLY: 'Consumer' };
+const MKT = { us: 'US', idx: 'IDX', cx: 'Crypto' };
+const mktOf = (keys) => { const c = [...new Set(keys.map((k) => MKT[clsOf(k)] || 'Other'))]; return c.length === 1 ? c[0] : 'Mixed'; };
+const sectorOfKey = (k) => (themes().find((t) => t.keys.includes(k)) || {}).sector || 'Other';
+function hrpAssets() {
+  const u = st.hrpUni;
+  if (u === 'etf') { const s = st.strats.find((x) => x.type === 'sector'), keys = (s && s.params && s.params.symbols) || E.TEMPLATES.sector.params.symbols; return keys.map((k) => ({ id: k, label: symOf(k), group: ETF_GROUP[symOf(k)] || 'Other', keys: [k] })); }
+  if (u === 'baskets') return universe().filter((b) => b.keys.length).map((b) => ({ id: 'b:' + b.id, label: b.name, group: mktOf(b.keys), keys: b.keys }));
+  if (u === 'themes') { const sec = st.hrpPick || sectorsOf()[0]; return themes().filter((t) => t.sector === sec && t.keys.length).map((t) => ({ id: 't:' + t.id, label: t.name, group: mktOf(t.keys), keys: t.keys })); }
+  const pick = st.hrpPick || ('b:' + (universe()[0] || {}).id), [kind, id] = [pick.slice(0, 1), pick.slice(2)];
+  const keys = kind === 'b' ? ((universe().find((b) => b.id === id) || {}).keys || []) : ((themes().find((t) => t.id === id) || {}).keys || []);
+  return keys.map((k) => ({ id: k, label: symOf(k), group: kind === 't' ? MKT[clsOf(k)] || 'Other' : sectorOfKey(k), keys: [k] }));
+}
+function hrpPickOptions() {
+  const u = st.hrpUni, el = $('hrpPick'); el.hidden = u === 'etf' || u === 'baskets';
+  let opts = '';
+  if (u === 'themes') { const ss = sectorsOf(); if (!ss.includes(st.hrpPick)) st.hrpPick = ss[0]; opts = ss.map((x) => `<option value="${esc(x)}" ${x === st.hrpPick ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
+  if (u === 'names') {
+    const all = universe().map((b) => ['b:' + b.id, 'Basket · ' + b.name]).concat(themes().map((t) => ['t:' + t.id, t.sector + ' · ' + t.name]));
+    if (!all.some(([v]) => v === st.hrpPick)) st.hrpPick = all[0] && all[0][0];
+    opts = all.map(([v, l]) => `<option value="${esc(v)}" ${v === st.hrpPick ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  }
+  if (el.innerHTML !== opts) el.innerHTML = opts;
+}
+async function hrpLoad() {
+  if (st.hrpBusy || !mcp) return;
+  const keys = [...new Set(hrpAssets().flatMap((a) => a.keys))];
+  st.hrpBusy = true; updateStamps(); renderHrp();
+  try { await loadHist(keys, isoAgo(Math.round(st.hrpLb * 1.45) * 2 + 60)); st.hrpAt = Date.now(); st.hrpRes = null; }
+  catch (e) { toast('Could not load prices: ' + errMsg(e)); }
+  finally { st.hrpBusy = false; updateStamps(); renderHrp(); }
+}
+function hrpCompute() {
+  const assets = hrpAssets(), ser = {};
+  for (const a of assets) { const s = a.keys.length === 1 ? st.hist[a.keys[0]] : E.eqIndex(a.keys, st.hist); if (s && s.dates && s.dates.length > 40) ser[a.id] = { dates: s.dates, close: s.close }; }
+  const ids = assets.map((a) => a.id).filter((id) => ser[id]), key = JSON.stringify([st.hrpUni, st.hrpPick, st.hrpLb, st.hrpLink, ids, st.hrpAt]);
+  if (st.hrpRes && st.hrpRes.key === key) return st.hrpRes;
+  const al = E.alignReturns(ser, ids), R = al.R.slice(-st.hrpLb);
+  const res = { key, assets: assets.filter((a) => ser[a.id]), missing: assets.filter((a) => !ser[a.id]), al, R };
+  if (al.keys.length >= 3 && R.length >= 60) {
+    res.h = E.hrp(R, { linkage: st.hrpLink }); res.ids = al.keys;
+    res.bt = E.hrpBacktest(ser, ids, { lookback: Math.min(st.hrpLb, 252), every: 21, linkage: st.hrpLink });
+    res.from = al.dates[al.dates.length - R.length]; res.to = al.dates[al.dates.length - 1];
+  }
+  return (st.hrpRes = res);
+}
+function groupColors(groups) {
+  const order = [...new Set(groups)].filter((g) => g !== 'Other'), m = {};
+  order.forEach((g, i) => (m[g] = i < 8 ? `var(--g${i + 1})` : 'var(--g0)')); m.Other = 'var(--g0)'; return m;
+}
+function renderHrp() {
+  for (const [id, v] of [['hrpLb', String(st.hrpLb)], ['hrpLink', st.hrpLink]]) for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  $('hrpUni').value = st.hrpUni; hrpPickOptions();
+  const assets = hrpAssets(), have = assets.filter((a) => a.keys.every((k) => st.hist[k] && st.hist[k].dates && st.hist[k].dates.length > st.hrpLb * 0.6)).length;
+  const empty = (msg) => { $('hrpTree').innerHTML = `<text x="6" y="24" fill="var(--dim)" font-size="15" font-style="italic">${esc(msg)}</text>`; $('hrpTree').setAttribute('viewBox', '0 0 500 40'); $('hrpTree').style.height = '40px'; ['hrpSec', 'hrpBtStats'].forEach((x) => ($(x).innerHTML = '')); $('hrpCorr').innerHTML = ''; $('hrpT').innerHTML = ''; $('hrpPg').innerHTML = ''; $('hrpLegend').innerHTML = ''; $('hrpMeta').textContent = ''; };
+  if (assets.length < 3) return empty('Pick a set with at least three assets.');
+  if (have < Math.min(3, assets.length) || (have < assets.length * 0.7 && !st.hrpAt)) return empty(st.hrpBusy ? 'Loading prices…' : `Price history loaded for ${have} of ${assets.length}. Press Load prices.`);
+  const r = hrpCompute();
+  if (!r.h) return empty(`Not enough overlapping history (${r.R.length} days for ${r.al.keys.length} assets).`);
+  const A = Object.fromEntries(r.assets.map((a) => [a.id, a])), ids = r.ids, h = r.h, N = ids.length, cols = groupColors(r.h.order.map((i) => A[ids[i]].group));
+  $('hrpMeta').textContent = `${N} assets · ${r.R.length} days, ${r.from} to ${r.to}${r.missing.length ? ` · ${r.missing.length} without history` : ''}`;
+  $('hrpLegend').innerHTML = Object.entries(cols).filter(([g]) => r.assets.some((a) => a.group === g)).map(([g, c]) => `<span class="lg"><i style="background:${c}"></i>${esc(g)}</span>`).join('');
+  drawHrpTree($('hrpTree'), r, A, cols); drawHrpCorr($('hrpCorr'), r, A, cols); hrpSectors(r, A, cols); hrpBtPane(r); hrpTable(r, A, cols);
+}
+function drawHrpTree(svg, r, A, cols) {
+  const h = r.h, ids = r.ids, N = ids.length, ph = narrow(), rowH = ph ? 20 : N > 24 ? 18 : 22, W = svg.parentNode.clientWidth || 640;
+  const treeW = Math.round(W * (ph ? 0.26 : 0.34)), labW = ph ? 64 : Math.min(170, Math.max(70, ...ids.map((id) => A[id].label.length * 7.4 + 14))), barX = treeW + labW + 6, barW = Math.max(60, W - barX - 56), T = 8, H = T + N * rowH + 22;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+  const yOf = {}, xOf = {}; h.order.forEach((leaf, row) => { yOf[leaf] = T + row * rowH + rowH / 2; xOf[leaf] = treeW; });
+  const maxH = Math.max(...h.merges.map((m) => m.h), 1e-6), X = (d) => treeW - 4 - (d / maxH) * (treeW - 10);
+  let out = '';
+  for (const m of h.merges) { // merges come in order, children always earlier
+    const xa = xOf[m.left], xb = xOf[m.right], ya = yOf[m.left], yb = yOf[m.right], xm = X(m.h);
+    out += `<path d="M${xa},${ya}H${xm}V${yb}H${xb}" fill="none" stroke="var(--rule)" stroke-width="1.4" opacity=".8"><title>joined at distance ${m.h.toFixed(2)} (correlation ≈ ${(1 - 2 * m.h * m.h).toFixed(2)})</title></path>`;
+    xOf[m.id] = xm; yOf[m.id] = (ya + yb) / 2;
+  }
+  const wMax = Math.max(...h.w, ...h.ew) * 1.08, BX = (v) => barX + (v / wMax) * barW;
+  h.order.forEach((leaf, row) => {
+    const id = ids[leaf], a = A[id], y = T + row * rowH, c = cols[a.group] || 'var(--g0)';
+    out += `<g class="hrow"><title>${esc(a.label)} · ${esc(a.group)} · HRP ${(h.w[leaf] * 100).toFixed(1)}% · equal ${(h.ew[leaf] * 100).toFixed(1)}% · risk share ${(h.rc.hrp[leaf] * 100).toFixed(1)}%</title>
+      <rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>
+      <circle cx="${treeW + 7}" cy="${y + rowH / 2}" r="4" fill="${c}"/>
+      <text x="${treeW + 15}" y="${y + rowH / 2 + 4.5}" font-size="${ph ? 12 : 13.5}" fill="var(--ink)">${esc(a.label.length > (ph ? 9 : 24) ? a.label.slice(0, ph ? 8 : 23) + '…' : a.label)}</text>
+      <rect x="${barX}" y="${y + 4}" width="${Math.max(2, BX(h.w[leaf]) - barX).toFixed(1)}" height="${rowH - 8}" rx="3" fill="${c}"/>
+      <line x1="${BX(h.ew[leaf]).toFixed(1)}" x2="${BX(h.ew[leaf]).toFixed(1)}" y1="${y + 2}" y2="${y + rowH - 2}" stroke="var(--ink)" stroke-width="2"/>
+      <text x="${(Math.max(BX(h.w[leaf]), BX(h.ew[leaf])) + 6).toFixed(1)}" y="${y + rowH / 2 + 4.5}" font-size="12.5" fill="var(--dim)">${(h.w[leaf] * 100).toFixed(1)}%</text></g>`;
+  });
+  out += `<text x="4" y="${H - 6}" font-size="12" fill="var(--dim)">less alike ←</text><text x="${treeW - 4}" y="${H - 6}" font-size="12" fill="var(--dim)" text-anchor="end">alike</text>
+    <text x="${barX}" y="${H - 6}" font-size="12" fill="var(--dim)">HRP weight · tick = equal split</text>`;
+  svg.innerHTML = out + `<g>${''}</g>`;
+}
+function drawHrpCorr(svg, r, A, cols) {
+  const h = r.h, ids = r.ids, N = ids.length, W = svg.parentNode.clientWidth || 640, lab = narrow() ? 0 : 78, side = Math.min(W - lab - 8, N * 26), cell = side / N, H = side + 24;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+  let out = '';
+  h.order.forEach((i, a) => {
+    const y = a * cell;
+    if (lab) out += `<text x="${lab - 6}" y="${y + cell / 2 + 4}" font-size="${Math.min(12.5, cell * 0.6)}" text-anchor="end" fill="var(--ink)">${esc(A[ids[i]].label.slice(0, 10))}</text>`;
+    out += `<rect x="${lab - 3}" y="${y + 1}" width="3" height="${cell - 2}" fill="${cols[A[ids[i]].group]}"/>`;
+    h.order.forEach((j, b) => {
+      const v = h.corr[i][j], col = v >= 0 ? 'var(--acc2)' : 'var(--g2)', op = Math.min(1, Math.abs(v)) * 0.92;
+      out += `<rect x="${(lab + b * cell + 0.5).toFixed(1)}" y="${(y + 0.5).toFixed(1)}" width="${(cell - 1).toFixed(1)}" height="${(cell - 1).toFixed(1)}" rx="2" fill="${i === j ? 'var(--grp2)' : col}" fill-opacity="${i === j ? 1 : op.toFixed(2)}"><title>${esc(A[ids[i]].label)} × ${esc(A[ids[j]].label)}: ${v.toFixed(2)}</title></rect>`;
+    });
+  });
+  out += `<text x="${lab}" y="${H - 6}" font-size="12" fill="var(--dim)">rust = move together · blue = move opposite · pale = unrelated</text>`;
+  svg.innerHTML = out;
+}
+function hrpSectors(r, A, cols) {
+  const h = r.h, ids = r.ids, g = {};
+  ids.forEach((id, i) => { const k = A[id].group, o = (g[k] = g[k] || { n: 0, w: 0, ew: 0, ivp: 0, rc: 0 }); o.n++; o.w += h.w[i]; o.ew += h.ew[i]; o.ivp += h.ivp[i]; o.rc += h.rc.hrp[i]; });
+  const rows = Object.entries(g).sort((a, b) => b[1].w - a[1].w), mx = Math.max(...rows.map(([, o]) => Math.max(o.w, o.ew))) * 1.05;
+  const ann = (v) => (v * Math.sqrt(252) * 100).toFixed(1) + '%', effN = (w) => 1 / w.reduce((a, x) => a + x * x, 0);
+  $('hrpSec').innerHTML = `<div class="kv"><span class="dim">Volatility, HRP</span><b>${ann(h.vol.hrp)}</b><span class="sm dim">equal ${ann(h.vol.ew)} · inverse-variance ${ann(h.vol.ivp)}</span></div>
+    <div class="kv"><span class="dim">Effective number of holdings</span><b>${effN(h.w).toFixed(1)}</b><span class="sm dim">of ${ids.length}</span></div>
+    <div class="secbars">${rows.map(([k, o]) => `<div class="sb" title="${esc(k)}: HRP ${(o.w * 100).toFixed(1)}%, equal ${(o.ew * 100).toFixed(1)}%, inverse-variance ${(o.ivp * 100).toFixed(1)}%, share of risk ${(o.rc * 100).toFixed(1)}%">
+      <div class="sbl"><i style="background:${cols[k]}"></i>${esc(k)} <span class="dim sm">${o.n}</span></div>
+      <div class="sbb"><span class="f" style="width:${((o.w / mx) * 100).toFixed(1)}%;background:${cols[k]}"></span><span class="t" style="left:${((o.ew / mx) * 100).toFixed(1)}%"></span></div>
+      <div class="sbv"><b>${(o.w * 100).toFixed(0)}%</b> <span class="sm dim">risk ${(o.rc * 100).toFixed(0)}%</span></div></div>`).join('')}</div>
+    <p class="cap">Bar: HRP weight of the group. Tick: what an equal split would give it. Risk is the group’s share of the portfolio’s day-to-day swing under HRP.</p>`;
+  $('hrpSecNote').textContent = `${rows.length} groups`;
+}
+function hrpBtPane(r) {
+  const b = r.bt, svg = $('hrpBt');
+  if (!b) { svg.innerHTML = ''; $('hrpBtStats').innerHTML = '<p class="sm dim">Needs about a year and a half of shared history: load a longer look-back or a set with older listings.</p>'; $('hrpDetNote').textContent = ''; return; }
+  if (!svg.closest('[hidden]')) drawLines(svg, b.dates.length, [{ vals: b.curve.ew, col: 'var(--dim)', dash: true }, { vals: b.curve.ivp, col: 'var(--g4)' }, { vals: b.curve.hrp, col: 'var(--acc)', w: 2.5 }], { start: b.dates[0], end: b.dates[b.dates.length - 1] });
+  const row = (l, c, s) => `<tr><td class="c-main"><i class="dot" style="background:${c}"></i> <b>${l}</b><span class="psub">${pc(s.ret)} · vol ${pc(s.vol)} · DD ${pc(s.maxDD)} · Sharpe ${s.sharpe != null ? s.sharpe.toFixed(2) : '—'}</span></td><td class="${cls(s.ret)}">${pc(s.ret)}</td><td>${pc(s.vol)}</td><td class="dn">${pc(s.maxDD)}</td><td>${s.sharpe != null ? s.sharpe.toFixed(2) : '—'}</td></tr>`;
+  $('hrpBtStats').innerHTML = `<table class="ctable always"><thead><tr><th>Weighting</th><th>Return</th><th>Volatility</th><th>Max DD</th><th>Sharpe</th></tr></thead><tbody>${row('HRP', 'var(--acc)', b.stats.hrp)}${row('Inverse variance', 'var(--g4)', b.stats.ivp)}${row('Equal', 'var(--dim)', b.stats.ew)}</tbody></table>
+    <p class="cap">Every ${b.every} sessions the weights are re-estimated from the previous ${b.lookback} sessions only, then held. No fees; prices only, no dividends.</p>`;
+  $('hrpDetNote').textContent = `walk-forward ${b.dates[0]} to ${b.dates[b.dates.length - 1]}`;
+}
+function hrpTable(r, A, cols) {
+  const h = r.h, list = h.order.map((i) => ({ id: r.ids[i], i })), pg = pageOf('hrpw', list, PG(10, 8)); $('hrpPg').innerHTML = pg.html;
+  const p1 = (v) => (v * 100).toFixed(1) + '%';
+  $('hrpT').innerHTML = `<thead><tr><th>Asset</th><th>Group</th><th>HRP</th><th>Equal</th><th>Inv. variance</th><th>Risk share</th><th>Volatility</th></tr></thead><tbody>${pg.rows.map(({ id, i }) => `<tr><td class="c-main"><i class="dot" style="background:${cols[A[id].group]}"></i> <b>${esc(A[id].label)}</b><span class="psub">${esc(A[id].group)} · equal ${p1(h.ew[i])} · risk ${p1(h.rc.hrp[i])}</span></td><td class="sm">${esc(A[id].group)}</td><td><b>${p1(h.w[i])}</b></td><td>${p1(h.ew[i])}</td><td>${p1(h.ivp[i])}</td><td>${p1(h.rc.hrp[i])}</td><td>${p1(h.sd[i] * Math.sqrt(252))}</td></tr>`).join('')}</tbody>`;
+}
+$('hrpUni').addEventListener('change', (e) => { st.hrpUni = e.target.value; st.hrpPick = null; st.hrpRes = null; renderHrp(); });
+$('hrpPick').addEventListener('change', (e) => { st.hrpPick = e.target.value; st.hrpRes = null; renderHrp(); });
+$('hrpLb').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; st.hrpLb = +b.dataset.v; st.hrpRes = null; renderHrp(); });
+$('hrpLink').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; st.hrpLink = b.dataset.v; st.hrpRes = null; renderHrp(); });
+$('hrpLoad').addEventListener('click', hrpLoad);
 function renderScreen() {
   const srcs = scrSources(); if (!st.scrSrc || !srcs.some((x) => x.id === st.scrSrc)) st.scrSrc = srcs[0].id;
   const opts = srcs.map((x) => `<option value="${esc(x.id)}" ${x.id === st.scrSrc ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
@@ -2707,7 +3059,7 @@ function renderActView() {
   syncView('activity');
   if (st.actView === 'overview') { renderPortfolio(); renderOvSide(); }
   if (st.actView === 'alerts') renderAlerts();
-  if (st.actView === 'history') { syncITabs('hist'); renderModels(); renderTimeline(); renderLog(); }
+  if (st.actView === 'history') { syncITabs('hist'); renderTimeline(); renderLog(); }
   if (st.actView === 'analysis') syncITabs('anl');
   if (st.actView === 'analysis') renderAnalysis();
   if (st.actView === 'journal') renderJournal();
@@ -2761,6 +3113,7 @@ function renderDiscView() {
   syncView('discover');
   if (st.discView === 'sectors') { syncITabs('secv'); renderSectors(); }
   if (st.discView === 'owners') renderOwners();
+  if (st.discView === 'hrp') { syncITabs('hrpp'); renderHrp(); }
   if (st.discView === 'screen') renderScreen();
 }
 $('discSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.discView = b.dataset.v; renderDiscView(); });
@@ -2981,8 +3334,9 @@ document.addEventListener('click', (e) => {
   const id = w.dataset.pgid; st.pg[id] = (st.pg[id] || 0) + +b.dataset.pg; const fn = PGR[id.split(':')[0]]; if (fn) fn();
 });
 const VIEWS = {
+  strategies: { seg: 'stSeg', attr: 'sv', key: 'stView', def: 'lab', all: ['lab', 'luck', 'models'] },
   markets: { seg: 'mkSeg', attr: 'mv', key: 'mkView', def: 'overview', all: ['overview', 'calendar', 'heatmap', 'prices'] },
-  discover: { seg: 'discSeg', attr: 'dv', key: 'discView', def: 'heat', all: ['heat', 'sectors', 'owners', 'screen'] },
+  discover: { seg: 'discSeg', attr: 'dv', key: 'discView', def: 'heat', all: ['heat', 'sectors', 'owners', 'hrp', 'screen'] },
   live: { seg: 'liveSeg', attr: 'lv', key: 'liveView', def: 'tickets', all: ['tickets', 'check', 'account'] },
   activity: { seg: 'actSeg', attr: 'av', key: 'actView', def: 'overview', all: ['overview', 'analysis', 'journal', 'goals', 'tax', 'alerts', 'history'] },
 };
@@ -2999,13 +3353,13 @@ function syncView(tab) {
 }
 function setView(tab, v) {
   const c = VIEWS[tab]; if (!c || !c.all.includes(v)) return; st[c.key] = v;
-  if (tab === 'markets') renderMkView(); else if (tab === 'live') renderLiveView(); else if (tab === 'discover') renderDiscView(); else if (tab === 'activity') renderActView();
+  if (tab === 'strategies') renderStrategiesView(); else if (tab === 'markets') renderMkView(); else if (tab === 'live') renderLiveView(); else if (tab === 'discover') renderDiscView(); else if (tab === 'activity') renderActView();
 }
-for (const t of ['markets', 'live']) $(VIEWS[t].seg).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setView(t, b.dataset.v); });
+for (const t of ['markets', 'live', 'strategies']) $(VIEWS[t].seg).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setView(t, b.dataset.v); });
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-goview]'); if (!g) return; const [t, v] = g.dataset.goview.split('/'); if (VIEWS[t]) st[VIEWS[t].key] = v; location.hash = '#' + t + '/' + v; });
 
 /* inner tabs inside a card: <div class="seg" data-itabs="g"> + panes [data-ipane="g:v"] */
-st.itab = { anl: 'perf', hist: 'tl', secv: 'list', acct: 'hold' };
+st.itab = { anl: 'perf', hist: 'tl', secv: 'list', acct: 'hold', luck: 'lam', hrpv: 'tree', heatx: 'calc', hrpp: 'tree' };
 function syncITabs(g) {
   const v = st.itab[g];
   for (const b of document.querySelectorAll(`[data-itabs="${g}"] button[data-v]`)) b.setAttribute('aria-pressed', String(b.dataset.v === v));
@@ -3015,7 +3369,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-itabs] button[data-v]'); if (!b) return;
   const g = b.closest('[data-itabs]').dataset.itabs; st.itab[g] = b.dataset.v; syncITabs(g);
   if (g === 'secv' && st.itab.secv === 'chart') renderSectors();
-  if (g === 'anl') renderAnalysis(); if (g === 'hist') { renderTimeline(); renderLog(); renderModels(); }
+  if (g === 'anl') renderAnalysis(); if (g === 'hist') { renderTimeline(); renderLog(); } if (g === 'luck') renderLuck(); if (g === 'hrpv' || g === 'hrpp') renderHrp(); if (g === 'heatx') renderDiscover();
 });
 /* ---------- markets views ---------- */
 st.bk = null;
@@ -3113,7 +3467,7 @@ function renderCalendar() {
     <p class="cap">IDX dates come from Pluang’s corporate-action records; US stocks list earnings dates only. Times are local to each market. ${esc(calNow().bi.length ? '' : E.MARKET_CAL.biNote)}${busy}</p>`;
 }
 PGR.calrows = renderCalendar;
-Object.assign(PGR, { runs: () => renderLog(), tl: () => renderTimeline(), pos: () => renderPortfolio(), tix: () => renderTickets(), heat: () => renderDiscover(), scr: () => renderScreen(), own: () => renderOwners(), j: () => renderJournal(), sec: () => renderSectors(), names: () => renderSecDet(), sug: () => renderSug() });
+Object.assign(PGR, { runs: () => renderLog(), tl: () => renderTimeline(), pos: () => renderPortfolio(), tix: () => renderTickets(), heat: () => renderDiscover(), scr: () => renderScreen(), own: () => renderOwners(), j: () => renderJournal(), sec: () => renderSectors(), names: () => renderSecDet(), sug: () => renderSug(), dsr: () => renderLuck(), hrpw: () => renderHrp(), mc: () => renderModels() });
 $('calBox').addEventListener('click', (e) => { const d = e.target.closest('[data-calday]'); if (!d || e.target.closest('[data-sym]')) return; st.calDay = d.dataset.calday; renderCalendar(); });
 $('calBox').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.calday) { st.calDay = e.target.dataset.calday; renderCalendar(); } });
 $('calBox').addEventListener('pointermove', (e) => { const m = e.target.closest('.g-m'); tipAt(e, m ? m.dataset.tip : null); });
