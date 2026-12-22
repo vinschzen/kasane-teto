@@ -240,10 +240,10 @@ textarea{min-height:100px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monosp
 .dirty{color:var(--warn);font-size:14px;font-style:italic}
 .tl{list-style:none;margin:0;padding:0}
 .tl .day{font-family:var(--disp);font-size:19px;font-weight:600;margin:14px 0 4px}
-.tl li.ev{display:grid;grid-template-columns:48px 12px minmax(0,1fr);gap:0 10px;padding:5px 0;align-items:start}
+.tl li.ev{display:grid;grid-template-columns:48px 12px minmax(0,1fr) auto;gap:0 10px;padding:5px 0;align-items:start}.tl li.ev.undone .x{opacity:.55;text-decoration:line-through;text-decoration-thickness:1px}.tl .u{align-self:center}.tl .u .undo{min-height:30px;padding:2px 12px;font-size:14px}
 .tl .t{font-size:14px;color:var(--dim);text-align:right;padding-top:2px}
 .tl .k{width:9px;height:9px;border-radius:50%;margin-top:8px;background:var(--dim)}
-.tl .k.edit{background:var(--acc)}.tl .k.run{background:var(--sep);box-shadow:inset 0 0 0 1.5px var(--dim)}.tl .k.create,.tl .k.buy{background:var(--up)}.tl .k.delete,.tl .k.sell{background:var(--dn)}.tl .k.mode{background:var(--live)}.tl .k.model{background:var(--acc2)}
+.tl .k.edit{background:var(--acc)}.tl .k.run{background:var(--sep);box-shadow:inset 0 0 0 1.5px var(--dim)}.tl .k.create,.tl .k.buy{background:var(--up)}.tl .k.delete,.tl .k.sell{background:var(--dn)}.tl .k.mode{background:var(--live)}.tl .k.model{background:var(--acc2)}.tl .k.basket{background:var(--g4)}.tl .k.theme{background:var(--g6)}.tl .k.undo{background:var(--ink)}
 .tl .x .sm{display:block}
 table.cmpT td,table.cmpT th{text-align:right}table.cmpT th:first-child,table.cmpT td:first-child{text-align:left}
 table.cmpT td.best{color:var(--acc);font-weight:600}
@@ -585,7 +585,7 @@ svg.rrg{width:100%;height:360px;display:block;touch-action:pan-y}@media(max-widt
   <div data-av="history" hidden>
     <div class="card"><div class="hd"><div class="seg" data-itabs="hist" role="group" aria-label="History"><button data-v="tl" aria-pressed="true">Timeline</button><button data-v="runs" aria-pressed="false">Runs</button></div><button class="ghost" data-goview="strategies/models">Models →</button></div>
     <div class="bd">
-      <div data-ipane="hist:tl"><ul class="tl" id="timeline"></ul><div class="pgrow" id="tlPg"></div></div>
+      <div data-ipane="hist:tl"><div class="seg" id="tlSeg" role="group" aria-label="Show" style="margin-bottom:6px"><button data-v="all" aria-pressed="true">All</button><button data-v="changes" aria-pressed="false">My changes</button><button data-v="runs" aria-pressed="false">Automatic</button></div><ul class="tl" id="timeline"></ul><div class="pgrow" id="tlPg"></div></div>
       <div data-ipane="hist:runs" hidden><div class="scroll"><table id="runT" class="stack"></table></div><div class="pgrow" id="runPg"></div></div>
     </div></div>
   </div>
@@ -1139,20 +1139,35 @@ function drawDeg(svg, cv) {
   out += `<text x="${w - Rr}" y="${h - 8}" text-anchor="end" fill="var(--dim)" font-size="12">Sharpe when picked →</text><text x="4" y="${T + 10}" fill="var(--dim)" font-size="12">after</text><text x="4" y="${Y(0) + 4}" fill="var(--dim)" font-size="12">0</text>`;
   svg.innerHTML = out;
 }
+$('tlSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; st.tlFilter = b.dataset.v; st.pg.tl = 0; renderTimeline(); });
 $('luckSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; st.luckSet = b.dataset.v; renderLuck(); });
 $('dsrT').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-open]'); if (!tr) return; st.sel = tr.dataset.open; st.dtab = 'overview'; st.stView = 'lab'; st.sheet = narrow(); location.hash = '#strategies/lab'; renderStrategiesView(); });
+st.tlFilter = 'all';
+const KIND_LBL = { create: 'Created', edit: 'Edited', enable: 'Enabled', disable: 'Paused', delete: 'Deleted', model: 'Models retrained', undo: 'Undo', basket: 'Basket', theme: 'Theme' };
+function undoCell(h) {
+  if (!h || !h.undo) return '';
+  if (h.undoneAt) return `<span class="chip">undone ${esc(new Date(h.undoneAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</span>`;
+  return `<button class="ghost undo" data-undo="${esc(h.id)}" aria-label="Undo: ${esc(h.summary || h.name || h.kind)}">Undo</button>`;
+}
 function renderTimeline() {
-  const ev = st.history.map((h) => ({ ts: h.ts, k: h.kind, title: h.kind === 'mode' ? h.summary : `${h.name || ''}${h.version ? ' · v' + h.version : ''}`, sub: h.kind === 'mode' ? '' : `${({ create: 'Created', edit: 'Edited', enable: 'Enabled', disable: 'Paused', delete: 'Deleted', model: 'Models retrained' })[h.kind] || h.kind}${h.summary ? ': ' + h.summary : ''}` }))
-    .concat(st.runs.map((r) => ({ ts: r.ts, k: 'run', title: `Run · ${r.mode} · ${r.source || 'cloud'}`, sub: `${r.orders} ${r.mode === 'live' ? 'tickets' : 'fills'}${r.equityIDR ? ' · equity ' + rpS(r.equityIDR) : ''}${r.ok === false ? ' · failed: ' + (r.error || '') : ''}` })))
-    .sort((a, b) => String(b.ts).localeCompare(String(a.ts))).slice(0, 200);
-  if (!ev.length) { $('timeline').innerHTML = '<li class="empty">Nothing yet.</li>'; $('tlPg').innerHTML = ''; return; }
+  for (const b of $('tlSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.tlFilter));
+  const isChange = (h) => h.kind !== 'model' && (h.undo || ['create', 'edit', 'enable', 'disable', 'delete', 'basket', 'theme', 'undo'].includes(h.kind) || h.kind === 'mode');
+  const hist = st.history.filter((h) => !h.partOfTheme || !st.history.some((x) => x.kind === 'theme' && Math.abs(Date.parse(x.ts) - Date.parse(h.ts)) < 6e4));
+  let ev = [];
+  if (st.tlFilter !== 'runs') ev = ev.concat(hist.filter((h) => st.tlFilter === 'all' || isChange(h)).map((h) => ({ ts: h.ts, k: h.kind, h,
+    title: ['mode', 'basket', 'theme', 'undo'].includes(h.kind) ? h.summary : `${h.name || ''}${h.version ? ' · v' + h.version : ''}`,
+    sub: ['mode', 'basket', 'theme', 'undo'].includes(h.kind) ? (h.by === 'assistant' ? 'set up by Claude from chat' : '') : `${KIND_LBL[h.kind] || h.kind}${h.summary ? ': ' + h.summary : ''}${h.by === 'assistant' ? ' · by Claude from chat' : ''}` })));
+  if (st.tlFilter === 'runs') ev = ev.concat(hist.filter((h) => h.kind === 'model').map((h) => ({ ts: h.ts, k: 'model', h, title: 'Models retrained', sub: h.summary || '' })));
+  if (st.tlFilter !== 'changes') ev = ev.concat(st.runs.map((r) => ({ ts: r.ts, k: 'run', title: `Run · ${r.mode} · ${r.source || 'cloud'}`, sub: `${r.orders} ${r.mode === 'live' ? 'tickets' : 'fills'}${r.equityIDR ? ' · equity ' + rpS(r.equityIDR) : ''}${r.ok === false ? ' · failed: ' + (r.error || '') : ''}` })));
+  ev = ev.sort((a, b) => String(b.ts).localeCompare(String(a.ts))).slice(0, 300);
+  if (!ev.length) { $('timeline').innerHTML = `<li class="empty">${st.tlFilter === 'changes' ? 'No changes recorded yet.' : 'Nothing yet.'}</li>`; $('tlPg').innerHTML = ''; return; }
   const pgT = pageOf('tl', ev, PG(10, 8)); $('tlPg').innerHTML = pgT.html;
   let day = '', html = '';
   for (const e of pgT.rows) {
     const d = jDate(e.ts);
     if (d !== day) { day = d; html += `<li class="day">${esc(new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }))}</li>`; }
     const t = new Date(e.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    html += `<li class="ev"><span class="t">${esc(t)}</span><span class="k ${esc(e.k)}"></span><span class="x">${esc(e.title)}<span class="sm dim">${esc(e.sub)}</span></span></li>`;
+    html += `<li class="ev ${e.h && e.h.undoneAt ? 'undone' : ''}"><span class="t">${esc(t)}</span><span class="k ${esc(e.k)}"></span><span class="x">${esc(e.title)}<span class="sm dim">${esc(e.sub)}</span></span><span class="u">${undoCell(e.h)}</span></li>`;
   }
   $('timeline').innerHTML = html;
 }
@@ -1164,11 +1179,53 @@ function diffSummary(a, b) {
   for (const k of new Set([...Object.keys(pa), ...Object.keys(pb)])) if (JSON.stringify(pa[k]) !== JSON.stringify(pb[k])) out.push(`${k} ${sh(pa[k])} → ${sh(pb[k])}`);
   return out.join('; ');
 }
-async function logHist(kind, s, summary) {
+// undo: what the change overwrote, so it can be put back: { strats: {id: doc | null}, cfg: {field: value} } (null = didn't exist)
+async function logHist(kind, s, summary, undo, extra) {
   if (!db) return;
-  const ts = new Date().toISOString(), id = ts.replace(/[-:.TZ]/g, '') + '-' + (s ? s.id : kind);
-  try { await db.doc('history/' + id).set({ id, ts, kind, stratId: s ? s.id : null, name: s ? s.name : null, version: s ? s.version || 1 : null, summary: summary || '', params: s ? s.params || null : null, capital: s ? s.capital ?? null : null }); } catch (e) { /* timeline is best-effort */ }
+  const ts = new Date().toISOString(), id = ts.replace(/[-:.TZ]/g, '') + '-' + (s ? s.id : kind) + '-' + Math.random().toString(36).slice(2, 5);
+  const doc = { id, ts, kind, stratId: s ? s.id : null, name: s ? s.name : null, version: s ? s.version || 1 : null, summary: summary || '', params: s ? s.params || null : null, capital: s ? s.capital ?? null : null, by: 'you', ...(extra || {}) };
+  if (undo) doc.undo = JSON.parse(JSON.stringify(undo));
+  try { await db.doc('history/' + id).set(doc); } catch (e) { /* timeline is best-effort */ }
 }
+const cfgBefore = (...fields) => Object.fromEntries(fields.map((f) => [f, st.cfg && st.cfg[f] !== undefined ? JSON.parse(JSON.stringify(st.cfg[f])) : null]));
+const stratBefore = (...docs) => Object.fromEntries(docs.map(([id, d]) => [id, d ? JSON.parse(JSON.stringify(d)) : null]));
+function basketDiff(a, b) {
+  const A = new Set((a && a.keys) || []), B = new Set((b && b.keys) || []), add = [...B].filter((k) => !A.has(k)), rm = [...A].filter((k) => !B.has(k));
+  return [a && b && a.name !== b.name ? `renamed from “${a.name}”` : '', add.length ? '+' + add.map(symOf).join(', +') : '', rm.length ? '−' + rm.map(symOf).join(', −') : ''].filter(Boolean).join(' · ');
+}
+// Touches of a change: which documents/fields it wrote, to spot later changes to the same thing.
+const touches = (u) => [...Object.keys((u && u.strats) || {}).map((id) => 's:' + id), ...Object.keys((u && u.cfg) || {}).map((f) => 'c:' + f)];
+function laterOverlaps(h) {
+  const mine = new Set(touches(h.undo));
+  return st.history.filter((x) => x.ts > h.ts && x.id !== h.id && !x.undoneAt && x.undo && touches(x.undo).some((t) => mine.has(t)));
+}
+async function undoChange(id) {
+  const h = st.history.find((x) => x.id === id); if (!h || !h.undo || !db) return;
+  const u = h.undo, later = laterOverlaps(h), strats = Object.entries(u.strats || {}), cfgF = Object.entries(u.cfg || {});
+  const what = [...strats.map(([sid, d]) => { const cur = st.strats.find((x) => x.id === sid); return d == null ? `remove strategy “${(cur || {}).name || sid}”` : cur ? `put “${d.name}” back to v${d.version || 1}` : `restore deleted strategy “${d.name}”`; }),
+    ...cfgF.map(([f]) => ({ universe: 'restore your baskets as they were', themes: 'restore the themes as they were', themesRemoved: '' })[f] || `restore ${f}`)].filter(Boolean);
+  const ok = await ask('Undo this change?', `<p><b>${esc(h.summary || h.name || h.kind)}</b></p><ul>${what.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>${later.length ? `<p class="warn">${later.length} later change${later.length > 1 ? 's' : ''} touched the same thing (${esc(later.slice(0, 2).map((x) => x.summary || x.name).join('; '))}${later.length > 2 ? '…' : ''}). Undoing this also rolls ${later.length > 1 ? 'them' : 'it'} back.</p>` : ''}<p class="sm dim">The undo is logged too, so you can undo the undo.</p>`, 'Undo');
+  if (!ok) return;
+  // what we are about to overwrite, so the undo can itself be undone
+  const redo = { strats: Object.fromEntries(strats.map(([sid]) => [sid, st.strats.find((x) => x.id === sid) || null])), cfg: cfgBefore(...cfgF.map(([f]) => f)) };
+  try {
+    const now = new Date().toISOString();
+    for (const [sid, d] of strats) {
+      const cur = st.strats.find((x) => x.id === sid);
+      if (d == null) { if (cur) await db.doc('strategies/' + sid).delete(); continue; }
+      const back = { ...d, updatedAt: now };
+      if (cur && JSON.stringify([cur.params, cur.capital]) !== JSON.stringify([d.params, d.capital])) { back.version = Math.max(cur.version || 1, d.version || 1) + 1; back.versionAt = now; back.restoredFrom = d.version || 1; }
+      await db.doc('strategies/' + sid).set(back);
+    }
+    if (cfgF.length) await db.doc('cfg/main').update(Object.fromEntries(cfgF.map(([f, v]) => [f, v == null ? [] : v])));
+    await db.doc('history/' + h.id).update({ undoneAt: now });
+    const base = h.summary || `${h.kind} ${h.name || ''}`;
+    await logHist('undo', null, h.kind === 'undo' ? base.replace(/^Undid: /, 'Redid: ').replace(/^Redid: /, h.summary.startsWith('Redid') ? 'Undid: ' : 'Redid: ') : 'Undid: ' + base, redo, { undoOf: h.id });
+    if (st.bt) { btCache.clear(); st.bt = null; runBacktest(); }
+    toast('Undone');
+  } catch (e) { toast('Couldn’t undo: ' + errMsg(e)); }
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-undo]'); if (b) { e.stopPropagation(); undoChange(b.dataset.undo); } });
 
 /* ---------- backtest workbench ---------- */
 const btCache = new Map();
@@ -1476,12 +1533,12 @@ function tradesHtml(s) {
   return html + `<ul class="tl">${li}${list.length > 150 ? `<li class="empty">… ${list.length - 150} earlier trades</li>` : ''}</ul>`;
 }
 function historyHtml(s) {
-  const ev = st.history.filter((h) => h.stratId === s.id).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  const ev = st.history.filter((h) => h.stratId === s.id || (h.undo && h.undo.strats && s.id in h.undo.strats && !h.stratId)).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
   if (!ev.length) return '<p class="empty">No changes recorded yet.</p>';
   let day = '', li = '';
   for (const h of ev) {
     const d = jDate(h.ts); if (d !== day) { day = d; li += dayHead(d); }
-    li += `<li class="ev"><span class="t">${esc(new Date(h.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</span><span class="k ${esc(h.kind)}"></span><span class="x">${esc(({ create: 'Created', edit: 'Edited', enable: 'Activated', disable: 'Paused', delete: 'Deleted' })[h.kind] || h.kind)}${h.version ? ' · v' + esc(h.version) : ''}<span class="sm dim">${esc(h.summary || '')}</span></span></li>`;
+    li += `<li class="ev"><span class="t">${esc(new Date(h.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</span><span class="k ${esc(h.kind)}"></span><span class="x">${esc(({ create: 'Created', edit: 'Edited', enable: 'Activated', disable: 'Paused', delete: 'Deleted' })[h.kind] || h.kind)}${h.version ? ' · v' + esc(h.version) : ''}<span class="sm dim">${esc(h.summary || '')}${h.by === 'assistant' ? ' · by Claude from chat' : ''}</span></span><span class="u">${undoCell(h)}</span></li>`;
   }
   return `<ul class="tl">${li}</ul>`;
 }
@@ -1702,7 +1759,7 @@ $('detail').addEventListener('click', async (e) => {
     if (changed) { ns.version = (s.version || 1) + 1; ns.versionAt = ns.updatedAt; }
     if (st.bt) { const r = btOne(ns); if (r && r.all) st.bt.results[s.id] = r; }
     d.disabled = true;
-    try { await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, diffSummary(s, ns)); delete drafts[s.id]; document.activeElement && document.activeElement.blur(); toast(changed ? `Saved as v${ns.version}` : 'Renamed'); }
+    try { await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, diffSummary(s, ns), { strats: stratBefore([s.id, s]) }); delete drafts[s.id]; document.activeElement && document.activeElement.blur(); toast(changed ? `Saved as v${ns.version}` : 'Renamed'); }
     catch (er) { $('ruleErr').textContent = 'Save failed: ' + errMsg(er); d.disabled = false; }
   } else if (act === 'discard') { delete drafts[s.id]; document.activeElement && document.activeElement.blur(); renderDetail(); }
   else if (act === 'dup') {
@@ -1710,11 +1767,11 @@ $('detail').addEventListener('click', async (e) => {
     const doc = { ...JSON.parse(JSON.stringify(s)), id: nid, name: s.name + ' · variant', enabled: false, order: nid, createdAt: now, version: 1, versionAt: now };
     delete doc.updatedAt; if (drafts[s.id]) { const r = formToStrategy(s, { ...drafts[s.id], enabled: false }); if (!r.errs.length) { doc.params = r.s.params; doc.capital = r.s.capital; } }
     await db.doc('strategies/' + nid).set(doc);
-    logHist('create', doc, `duplicated from ${s.name} v${s.version || 1}${drafts[s.id] ? ' with your unsaved edits' : ''}`);
+    logHist('create', doc, `duplicated from ${s.name} v${s.version || 1}${drafts[s.id] ? ' with your unsaved edits' : ''}`, { strats: { [nid]: null } });
     st.sel = nid; st.dtab = 'rules'; toast('Duplicated as a paused variant');
   } else if (act === 'del') {
     const ok = await ask(`Delete “${s.name}”?`, '<p>Its paper sleeve stays in the book until you reset it, so open positions are still counted.</p>', 'Delete');
-    if (ok) { await db.doc('strategies/' + s.id).delete(); delete drafts[s.id]; logHist('delete', s, ''); st.sel = null; st.sheet = false; }
+    if (ok) { await db.doc('strategies/' + s.id).delete(); delete drafts[s.id]; logHist('delete', s, '', { strats: stratBefore([s.id, s]) }); st.sel = null; st.sheet = false; }
   }
 });
 $('detail').addEventListener('change', async (e) => {
@@ -1722,7 +1779,7 @@ $('detail').addEventListener('change', async (e) => {
   if (e.target.dataset.d === 'enable') {
     const s = st.strats.find((x) => x.id === st.sel); if (!s || !db) return;
     const ns = { ...s, enabled: e.target.checked, updatedAt: new Date().toISOString() };
-    await db.doc('strategies/' + s.id).set(ns); logHist(ns.enabled ? 'enable' : 'disable', ns, '');
+    await db.doc('strategies/' + s.id).set(ns); logHist(ns.enabled ? 'enable' : 'disable', ns, '', { strats: stratBefore([s.id, s]) });
     toast(ns.enabled ? 'Active — the next run trades it on paper' : 'Paused');
   }
 });
@@ -1751,7 +1808,7 @@ $('addStrat').addEventListener('click', async () => {
   if (pick === 'theme') { const th = curDisc(); doc.name = th.name + ' · rotation'; doc.params.theme = th.id; doc.params.symbols = th.keys.slice(); }
   Object.assign(doc, { order: id, createdAt: now, version: 1, versionAt: now });
   await db.doc('strategies/' + id).set(doc);
-  logHist('create', doc, doc.benchmark ? 'benchmark' : doc.preset ? 'allocation preset' : '');
+  logHist('create', doc, doc.benchmark ? 'benchmark' : doc.preset ? 'allocation preset' : '', { strats: { [id]: null } });
   st.sel = id; st.dtab = 'rules'; st.sheet = narrow(); st.showCmp = false;
   toast('Added as paused — tune it, then switch it to Active');
 });
@@ -2154,7 +2211,7 @@ async function createRotation(id) {
   const sid = 't-' + id + '-' + Date.now().toString(36).slice(-4), now = new Date().toISOString();
   const doc = { id: sid, name: th.name + ' · rotation', type: 'theme', enabled: true, capital: 15e6, order: sid, createdAt: now, version: 1, versionAt: now,
     params: { ...JSON.parse(JSON.stringify(E.TEMPLATES.theme.params)), theme: th.id, symbols: th.keys.slice() } };
-  await db.doc('strategies/' + sid).set(doc); logHist('create', doc, 'theme rotation for ' + th.name);
+  await db.doc('strategies/' + sid).set(doc); logHist('create', doc, 'theme rotation for ' + th.name, { strats: { [sid]: null } });
   toast('Paper rotation created — the next run buys its top names');
 }
 
@@ -2206,10 +2263,11 @@ function editBasket(id) {
     onSave: async (name, keys) => {
       const nb = { id: b ? b.id : slug(name) + '-' + Date.now().toString(36).slice(-3), name, keys };
       const next = b ? u.map((x) => (x.id === b.id ? nb : x)) : u.concat([nb]);
-      await db.doc('cfg/main').update({ universe: next }); logHist('mode', null, `${b ? 'Edited' : 'Added'} basket ${name}`);
+      const ub = cfgBefore('universe'); if (!st.cfg || !st.cfg.universe) ub.cfg = null;
+      await db.doc('cfg/main').update({ universe: next }); logHist('basket', null, `${b ? 'Edited' : 'Added'} basket ${name}${b ? ': ' + (basketDiff(b, nb) || 'no change') : ` (${keys.length} names)`}`, { cfg: { universe: st.cfg && st.cfg.universe ? ub.universe : u } });
       const miss = keys.filter((k) => !st.prices[k]); if (miss.length) { loadPrices(miss).then(() => schedule(renderMarkets)); loadOhlc(miss).then(() => schedule(renderMarkets)); }
     },
-    onDelete: b && u.length > 1 ? async () => { if (await ask(`Delete the basket “${b.name}”?`, '<p>Strategies keep their own symbols; only the Markets view changes.</p>', 'Delete')) { await db.doc('cfg/main').update({ universe: u.filter((x) => x.id !== b.id) }); logHist('mode', null, 'Deleted basket ' + b.name); } } : null });
+    onDelete: b && u.length > 1 ? async () => { if (await ask(`Delete the basket “${b.name}”?`, '<p>Strategies keep their own symbols; only the Markets view changes.</p>', 'Delete')) { await db.doc('cfg/main').update({ universe: u.filter((x) => x.id !== b.id) }); logHist('basket', null, `Deleted basket ${b.name} (${b.keys.length} names)`, { cfg: { universe: u } }); } } : null });
 }
 function editTheme(id) {
   const ts = themes(), t = ts.find((x) => x.id === id);
@@ -2218,17 +2276,18 @@ function editTheme(id) {
       const nt = t ? { ...t, name, keys, pool: (t.pool || []).filter((k) => !keys.includes(k)) } : { id: slug(name), name, keys, sector: st.sector && st.sector !== 'all' ? st.sector : 'My themes' };
       if (!t && ts.some((x) => x.id === nt.id)) nt.id += '-' + Date.now().toString(36).slice(-3);
       const next = t ? ts.map((x) => (x.id === t.id ? nt : x)) : ts.concat([nt]);
+      const affected = st.strats.filter((x) => x.type === 'theme' && x.params.theme === nt.id), undo = { cfg: { themes: (st.cfg && st.cfg.themes) || [] }, strats: stratBefore(...affected.map((x) => [x.id, x])) };
       await db.doc('cfg/main').update({ themes: next });
-      for (const s of st.strats.filter((x) => x.type === 'theme' && x.params.theme === nt.id)) {
+      for (const s of affected) {
         const ns = { ...s, params: { ...s.params, symbols: keys.slice() }, version: (s.version || 1) + 1, updatedAt: new Date().toISOString() }; ns.versionAt = ns.updatedAt;
-        await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, `theme ${name} now has ${keys.length} names`);
+        await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, `theme ${name} now has ${keys.length} names`, null, { partOfTheme: nt.id });
       }
-      logHist('mode', null, `${t ? 'Edited' : 'Added'} theme ${name}`); st.theme = nt.id; st.checks = {};
+      logHist('theme', null, `${t ? 'Edited' : 'Added'} theme ${name}${t ? ': ' + (basketDiff(t, nt) || 'no change') : ` (${keys.length} names)`}`, undo); st.theme = nt.id; st.checks = {};
       toast(t ? 'Theme saved — the next scan ranks the new names' : 'Theme added — press Scan now to rank it');
     },
     onDelete: t && ts.length > 1 ? async () => {
       if (rotStratFor(t.id)) return toast('Delete or retarget its rotation strategy first');
-      if (await ask(`Delete the theme “${t.name}”?`, '<p>It stops being scanned. Past scans keep it in their log.</p>', 'Delete')) { await db.doc('cfg/main').update({ themes: ts.filter((x) => x.id !== t.id), themesRemoved: [...new Set([...((st.cfg && st.cfg.themesRemoved) || []), t.id])] }); logHist('mode', null, 'Deleted theme ' + t.name); }
+      if (await ask(`Delete the theme “${t.name}”?`, '<p>It stops being scanned. Past scans keep it in their log.</p>', 'Delete')) { const undo = { cfg: { themes: (st.cfg && st.cfg.themes) || [], themesRemoved: (st.cfg && st.cfg.themesRemoved) || [] } }; await db.doc('cfg/main').update({ themes: ts.filter((x) => x.id !== t.id), themesRemoved: [...new Set([...((st.cfg && st.cfg.themesRemoved) || []), t.id])] }); logHist('theme', null, 'Deleted theme ' + t.name, undo); }
     } : null });
 }
 
@@ -2241,7 +2300,7 @@ $('newTheme').addEventListener('click', () => { if (!db) return toast('Database 
 $('hotList').addEventListener('click', (e) => { const b = e.target.closest('.hot'); if (!b) return; st.theme = b.dataset.th; st.openRow = b.dataset.k; renderDiscover(); const r = $('heatT').querySelector(`tr[data-k="${CSS.escape(b.dataset.k)}"]`); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 $('heatT').addEventListener('click', async (e) => {
   const ab = e.target.closest('[data-addbk]');
-  if (ab) { const bid = $('addBk').value, u = universe(), k = ab.dataset.addbk; await db.doc('cfg/main').update({ universe: u.map((b) => (b.id === bid ? { ...b, keys: b.keys.concat([k]) } : b)) }); toast(`${symOf(k)} added to ${(u.find((b) => b.id === bid) || {}).name}`); loadPrices([k]).then(() => schedule(renderMarkets)); return; }
+  if (ab) { const bid = $('addBk').value, u = universe(), k = ab.dataset.addbk; await db.doc('cfg/main').update({ universe: u.map((b) => (b.id === bid ? { ...b, keys: b.keys.concat([k]) } : b)) }); logHist('basket', null, `Added ${symOf(k)} to basket ${(u.find((b) => b.id === bid) || {}).name}`, { cfg: { universe: u } }); toast(`${symOf(k)} added to ${(u.find((b) => b.id === bid) || {}).name}`); loadPrices([k]).then(() => schedule(renderMarkets)); return; }
   if (e.target.closest('a, select, button, .xrow, th')) return;
   const tr = e.target.closest('tr[data-k]'); if (!tr) return;
   st.openRow = st.openRow === tr.dataset.k ? null : tr.dataset.k; renderDiscover();
@@ -3214,18 +3273,19 @@ function renderSug() {
 async function applySug(list) {
   if (!db || !list.length) return;
   const before = themes(), next = E.applySuggestions(before, list), changed = new Set(list.map((x) => x.theme));
+  const undo = { cfg: { themes: (st.cfg && st.cfg.themes) || [] }, strats: stratBefore(...st.strats.filter((x) => x.type === 'theme' && changed.has(x.params.theme)).map((x) => [x.id, x])) };
   try {
     await db.doc('cfg/main').update({ themes: next });
     for (const s of st.strats.filter((x) => x.type === 'theme' && changed.has(x.params.theme))) {
       const th = next.find((t) => t.id === s.params.theme); if (!th) continue;
       const ns = { ...s, params: { ...s.params, symbols: th.keys.slice() }, version: (s.version || 1) + 1, updatedAt: new Date().toISOString() }; ns.versionAt = ns.updatedAt;
-      await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, `theme ${th.name} now has ${th.keys.length} names`);
+      await db.doc('strategies/' + s.id).set(ns); logHist('edit', ns, `theme ${th.name} now has ${th.keys.length} names`, null, { partOfTheme: th.id });
     }
     const done = new Set(list.map((x) => `${x.theme}|${x.key}|${x.action}`)), rv = JSON.parse(JSON.stringify(st.review));
     rv.suggestions = rv.suggestions.filter((x) => !done.has(`${x.theme}|${x.key}|${x.action}`));
     for (const x of list) { const t = rv.themes[x.theme]; const n = t && t.names.find((y) => y.key === x.key); if (n) { n.status = x.action === 'add' ? 'active' : 'pool'; n.action = x.action === 'add' ? 'keep' : 'hold'; } }
     st.review = rv; await db.doc('review/latest').set(rv);
-    logHist('mode', null, `Applied ${list.length} theme change${list.length > 1 ? 's' : ''}: ${list.map((x) => `${x.action} ${symOf(x.key)}`).join(', ')}`);
+    logHist('theme', null, `Applied ${list.length} theme change${list.length > 1 ? 's' : ''}: ${list.map((x) => `${x.action} ${symOf(x.key)}`).join(', ')}`, undo);
     toast(`Applied ${list.length} change${list.length > 1 ? 's' : ''}`); renderSectors();
   } catch (e) { toast('Couldn’t apply: ' + errMsg(e)); }
 }

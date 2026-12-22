@@ -1071,9 +1071,10 @@
       if (meta.peakFor !== cap || !(meta.peak > 0)) { meta.peak = eq0; meta.peakFor = cap; }
       meta.peak = Math.max(meta.peak, eq0);
       const dd = meta.peak > 0 ? eq0 / meta.peak - 1 : 0;
-      if (!s.benchmark && risk.ddPausePct > 0 && dd <= -risk.ddPausePct / 100 && !meta.halted) {
+      const ddLim = s.ddPausePct != null ? +s.ddPausePct : risk.ddPausePct;   // a strategy may carry its own, looser or tighter, pause level
+      if (!s.benchmark && ddLim > 0 && dd <= -ddLim / 100 && !meta.halted) {
         if (bt) { if (!meta.wouldHalt) meta.wouldHalt = { at: today, dd }; }
-        else { meta.halted = { at: now, dd, reason: `drawdown ${pct(dd)} passed the ${risk.ddPausePct}% limit` }; halted.push(s.name); }
+        else { meta.halted = { at: now, dd, reason: `drawdown ${pct(dd)} passed the ${ddLim}% limit` }; halted.push(s.name); }
       }
       if (meta.halted && !bt) { warnings.push(`${s.name}: paused by guardrail (${meta.halted.reason}); resume it on the page`); continue; }
       if (killed) continue;
