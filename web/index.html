@@ -181,13 +181,14 @@ main section{display:none;padding:6px 0 80px}main section.on{display:block}
 .stamp.busy i{background:var(--acc);animation:kpulse 1s ease-in-out infinite}@keyframes kpulse{50%{opacity:.2}}
 .hda{display:inline-flex;align-items:center;gap:10px;margin-left:auto}.bar .stamp{margin-left:auto}
 #stT td,#stT th{padding:9px 6px}#stT .c-nm{white-space:normal;min-width:9em}
-#tixT td:nth-child(2),#tixT td:nth-child(7){white-space:normal;min-width:7em}
-@media(max-width:999px){
+#tixT td:nth-child(3),#tixT td:nth-child(8){white-space:normal;min-width:7em}#tixT td:last-child{white-space:nowrap}
+@media(min-width:641px) and (max-width:999px){
+ #tixT td.ponly{display:none!important}
  #tixT thead{display:none}#tixT tr{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding-block:10px;border-bottom:.5px solid var(--sep)}#tixT tbody tr:last-child{border-bottom:1.5px solid var(--rule)}
  #tixT td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5rem;text-align:start;white-space:normal;min-width:0}#tixT td::before{content:attr(data-l);float:inline-start;width:7rem;margin-inline-start:-7.5rem;color:var(--dim);font-style:italic;font-size:15px}
  #tixT td:empty{display:none}#tixT td:not([data-l]){padding-inline-start:0;grid-column:1/-1}#tixT td.empty{padding-inline-start:0;grid-column:1/-1}#tixT td.empty::before{content:none}
 }
-@media(max-width:640px){#tixT tr{grid-template-columns:1fr}.stack td:not([data-l]){padding-inline-start:0}}
+@media(max-width:640px){.stack td:not([data-l]){padding-inline-start:0}#tixT td.c-side{align-self:center}}
 #sortSel{display:none}@media(max-width:999px){#sortSel{display:block;width:auto}}
 .panel.list{overflow-x:auto}
 #stT th.c-nm,#stT td.c-nm{text-align:left}
@@ -259,6 +260,7 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
 </style>
 <main class="wrap">
 <section id="strategies">
+  <div class="bar"><h2>Strategies</h2><div class="bacts"><span class="stamp" data-stamp="bt"></span><button class="pri" id="runBtn">Run now</button></div></div>
   <div class="toolbar">
     <div class="seg" id="filterSeg" role="group" aria-label="Show"><button data-v="all" aria-pressed="true">All</button><button data-v="active" aria-pressed="false">Active</button><button data-v="paused" aria-pressed="false">Paused</button><button data-v="bench" aria-pressed="false">Benchmarks</button></div>
     <div class="seg" id="btSeg" role="group" aria-label="Backtest period"><button data-v="3" aria-pressed="false">3M</button><button data-v="6" aria-pressed="false">6M</button><button data-v="12" aria-pressed="true">12M</button><button data-v="24" aria-pressed="false">2Y</button></div>
@@ -266,7 +268,6 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
     <span class="grow"></span>
     <select id="newType" aria-label="New strategy type"><option value="rebalance">Allocation + rebalance</option><option value="trend">Trend following</option><option value="meanrev">Mean reversion</option><option value="dca">DCA schedule</option><option value="theme">Theme rotation</option><option value="sector">Sector rotation (ETFs)</option><option value="model">ML model</option><option value="bench">Benchmark (hold)</option><optgroup label="Classic allocations"><option value="preset:sixty40">60/40</option><option value="preset:allweather">All Weather</option><option value="preset:permanent">Permanent Portfolio</option><option value="preset:butterfly">Golden Butterfly</option><option value="preset:threefund">Three-fund</option><option value="preset:idtilt">Rupiah-tilted global</option></optgroup></select>
     <button id="addStrat">Add</button>
-    <button class="pri" id="runBtn">Run now</button>
   </div>
   <p id="btStatus">Loading backtests…</p>
   <div id="previewOut"></div>
@@ -283,7 +284,7 @@ table.cmpT th i{display:inline-block;width:12px;height:3px;border-radius:2px;mar
 .bk .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bk .nm{font-weight:600}
 .bk .ix{font-family:var(--disp);font-size:30px;font-weight:600;margin-top:2px;line-height:1.1}
 .bk svg{display:block;width:100%;height:44px;margin-top:6px}
-.bk .syms{font-size:13px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk .syms{font-size:13px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:640px){#baskets .bk .syms{display:none}}
 .card{background:var(--grp);border-radius:14px;margin-bottom:12px;box-shadow:inset 0 0 0 .5px var(--sep)}
 .card>.hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;justify-content:space-between;padding:14px 18px 4px}
 .card>.hd h3{font-size:24px}
@@ -313,7 +314,7 @@ td svg{display:block;width:90px;height:24px;margin-left:auto}
 /* analysis features */
 .clocks{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}.clk{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:4px 11px;border-radius:999px;background:var(--grp);box-shadow:inset 0 0 0 1px var(--sep)}
 .clk b{font-family:var(--disp);font-weight:600}.clk i{width:8px;height:8px;border-radius:50%;background:var(--dim);display:inline-block}.clk.open i{background:var(--up)}.clk.brk i{background:var(--warn)}
-.hm{position:relative;height:380px;border-radius:10px;overflow:hidden}@media(max-width:640px){.hm{height:300px}}
+.hm{position:relative;height:360px;border-radius:10px;overflow:hidden}@media(max-width:640px){.hm{height:300px}}
 .hm .t{position:absolute;box-sizing:border-box;border:2px solid var(--grp);border-radius:6px;padding:4px 6px;overflow:hidden;cursor:pointer;color:var(--ink);line-height:1.15;background:var(--grp2)}
 .hm .t b{display:block;font-family:var(--disp);font-size:15px}.hm .t span{font-size:12px}.hm .t:hover,.hm .t:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;z-index:2}
 .vtip{position:fixed;z-index:70;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 10px;border-radius:8px;max-width:260px;display:none;white-space:pre-line}
@@ -332,36 +333,87 @@ svg.candle{width:100%;height:340px;display:block;touch-action:pan-y}@media(max-w
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 14px;margin-top:10px;font-size:14px}.fgrid div{display:flex;justify-content:space-between;border-bottom:.5px solid var(--sep);padding:3px 0}.fgrid span{color:var(--dim)}
 .posts{list-style:none;padding:0;margin:6px 0 0}.posts li{font-size:14px;padding:4px 0;border-bottom:.5px solid var(--sep)}.posts li:last-child{border:0}
 .mono{font-variant-numeric:tabular-nums}
-svg.rrg{width:100%;height:420px;display:block;touch-action:pan-y}@media(max-width:640px){svg.rrg{height:330px}}
+svg.rrg{width:100%;height:360px;display:block;touch-action:pan-y}@media(max-width:640px){svg.rrg{height:330px}}
 .qchip{display:inline-block;font-size:13px;padding:1px 9px;border-radius:999px;font-style:normal}
 .q-Leading{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}.q-Improving{color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent)}
 .q-Weakening{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}.q-Lagging{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,transparent)}
 .act-add{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}.act-drop{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,transparent)}.act-watch{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
-#secT tbody tr{cursor:pointer}#secT tbody tr.on td{background:var(--grp2)}#secT .psub{display:none}
-@media(max-width:1180px){#secT .c-at,#secT .c-h,#secT th:nth-child(8),#secT th:nth-child(11){display:none}}
-@media(max-width:640px){#secT thead{display:none}#secT tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm q s";gap:2px 10px;align-items:center;padding:9px 0;border-bottom:.5px solid var(--sep)}
- #secT td{display:none;border:0!important;padding:0}#secT .c-nm{display:block;grid-area:nm;white-space:normal;min-width:0}#secT .c-q{display:block;grid-area:q}#secT .c-s{display:block;grid-area:s;min-width:3em;text-align:right}#secT .psub{display:block;font-size:13px;color:var(--dim)}#secT tr.on{background:var(--grp2)}}
+#secT tbody tr{cursor:pointer}#secT thead{display:none}
+#secT tr{display:grid;grid-template-columns:minmax(0,1fr) auto 3.4em;gap:2px 10px;align-items:center;padding:8px 4px;border-bottom:.5px solid var(--sep);border-radius:6px}
+#secT td{display:none;border:0!important;padding:0}#secT .c-nm{display:block;white-space:normal;min-width:0}#secT .c-q{display:block}#secT .c-s{display:block;text-align:right}
+#secT .psub{display:block;font-size:13px;color:var(--dim)}#secT tr.on{background:var(--grp2)}#secT tr.miss .c-skip{display:none}
 .sugl{list-style:none;margin:0;padding:0}.sugl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:.5px solid var(--sep);align-items:center}.sugl li:last-child{border:0}
 .dvseg{margin:0 0 14px}
+/* layout system: every tab = bar (title, primary action top-right) + subnav + views that fit a screen */
+.bar .bacts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}.bar .bacts [hidden]{display:none!important}
+.subnav{display:flex;margin:0 0 14px;max-width:100%}
+.pgrow{display:flex;justify-content:flex-end;margin-top:8px}.pgrow:empty{display:none}
+.pager{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}.pager button{min-height:32px;min-width:36px;padding:0 10px;font-size:17px;line-height:1}
+.cols2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}.cols2>.card{margin-top:0}@media(max-width:1000px){.cols2{grid-template-columns:1fr}}
+.cols2w{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}.cols2w>.card,.cols2w>div>.card:first-child{margin-top:0}@media(max-width:1000px){.cols2w{grid-template-columns:1fr}}
+.inseg{margin:2px 0 10px}
+/* calendar: Gantt x calendar */
+.gantt{--lab:92px;--n:14;font-size:13px;position:relative;user-select:none}@media(max-width:640px){.gantt{--lab:58px}}
+.g-head,.g-row{display:grid;grid-template-columns:var(--lab) minmax(0,1fr)}
+.g-days{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.g-day{background:none;box-shadow:none;border-radius:8px;min-height:44px;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);font-weight:400;gap:0;line-height:1.1}
+.g-day small{font-size:11px;color:var(--dim)}.g-day b{font-family:var(--disp);font-size:16px;font-weight:600}.g-day.we b,.g-day.we small{color:var(--dim)}
+.g-day.today b{color:var(--acc)}.g-day.today{box-shadow:inset 0 -2px 0 var(--acc)}.g-day[aria-pressed=true]{background:var(--grp2)}
+.g-day i{font-style:normal;font-size:9px;letter-spacing:.02em;color:var(--dn);height:11px}
+.g-body{position:relative}.g-shade{position:absolute;top:0;bottom:0;background:var(--grp2);opacity:.55;pointer-events:none}.g-shade.hol{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dn) 16%,transparent) 0 4px,transparent 4px 8px);opacity:1}
+.g-row{min-height:30px;border-top:.5px solid var(--sep);align-items:center}.g-lab{font-size:13px;padding-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.g-lab b{font-family:var(--disp)}.g-lab .chip{font-size:10px;padding:0 5px}
+.g-track{position:relative;height:30px}
+.g-bar{position:absolute;top:11px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--acc) 35%,transparent)}.g-bar.cut-l{border-top-left-radius:0;border-bottom-left-radius:0}.g-bar.cut-r{border-top-right-radius:0;border-bottom-right-radius:0}
+.g-m{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:1}
+.g-m::before{content:'';display:block;width:10px;height:10px;box-shadow:0 0 0 2px var(--grp)}
+.g-m.cum::before{width:4px;height:14px;border-radius:2px;background:var(--acc)}.g-m.ex::before{border-radius:50%;background:var(--acc)}.g-m.pay::before{border-radius:2px;background:var(--up)}
+.g-m.earn::before{transform:rotate(45deg);background:var(--ink)}.g-m.macro::before{transform:rotate(45deg);background:var(--warn)}.g-m.split::before,.g-m.rights::before{background:none;box-shadow:none;width:auto;height:auto;content:'✕';font-size:13px;color:var(--dn)}.g-m.rights::before{content:'▲';color:var(--acc)}
+.g-m.agm::before{border-radius:50%;background:var(--grp);box-shadow:inset 0 0 0 2px var(--ink)}
+.g-m.hol::before{border-radius:2px;background:var(--dn)}.g-m.early::before{border-radius:50%;background:linear-gradient(90deg,var(--dn) 50%,var(--grp) 50%);box-shadow:0 0 0 1.5px var(--dn)}
+.g-txt{position:absolute;top:50%;transform:translateY(-50%);font-size:11px;color:var(--dim);white-space:nowrap;pointer-events:none;overflow:hidden}
+.g-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}
+.g-legend{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--dim)}.g-legend span{display:inline-flex;align-items:center;gap:5px}.g-legend .g-m{position:static;transform:none}
+.g-detail{margin-top:10px;border-top:.5px solid var(--sep);padding-top:8px}.g-detail h4{margin:0 0 4px;font-family:var(--disp);font-size:17px}
+.g-detail ul{list-style:none;margin:0;padding:0}.g-detail li{padding:4px 0;font-size:14px;display:flex;gap:8px;align-items:baseline}.g-detail li b{font-family:var(--disp);min-width:3.4em}
+.ponly{display:none}.phone-tabs{display:none;margin:0 0 10px}
+@media(max-width:1000px){.phone-tabs{display:inline-flex}}
+@media(min-width:1001px){[data-ipane^="secv:"],[data-ipane^="acct:"]{display:block!important}}
+@media(max-width:640px){.ctable td.c-main.ponly{display:block}}
+.ctable .psub{display:none}
+.ctable.always thead{display:none}.ctable.always tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:.5px solid var(--sep)}
+.ctable.always td{display:none;border:0!important;padding:0;text-align:left}.ctable.always td.c-main{display:block;white-space:normal;min-width:0}.ctable.always td.c-side{display:block;text-align:right}.ctable.always .psub{display:block;font-size:13px;color:var(--dim);white-space:normal}
+@media(max-width:640px){.ctable thead{display:none}.ctable tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 0;border-bottom:.5px solid var(--sep)}
+ .ctable td{display:none;border:0!important;padding:0;text-align:left}.ctable td.c-main{display:block;white-space:normal;min-width:0}.ctable td.c-side{display:block;text-align:right;white-space:nowrap}.ctable .psub{display:block;font-size:13px;color:var(--dim);white-space:normal}}
+.nextup{list-style:none;margin:0;padding:0}.nextup li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:.5px solid var(--sep);font-size:15px}.nextup li:last-child{border:0}.nextup .d{color:var(--dim);font-size:14px}
 .taxv .kv span{flex:1;min-width:0}.taxv .kv b{font-size:18px;white-space:nowrap}
 </style>
 <div class="vtip" id="vtip" role="tooltip"></div>
 <section id="markets">
-  <div class="bar"><h2>Markets</h2><span class="stamp" data-stamp="all"></span><button id="sigAll">Load signals</button></div>
+  <div class="bar"><h2>Markets</h2><div class="bacts"><span class="stamp" data-stamp="all" data-for="overview prices"></span><button id="sigAll" data-for="overview prices">Load signals</button><span class="stamp" data-stamp="corp" data-for="calendar"></span><button class="ghost" id="calBtn" data-for="calendar">Refresh</button></div></div>
+  <div class="seg scrollx subnav" id="mkSeg" role="group" aria-label="Markets view"><button data-v="overview" aria-pressed="true">Overview</button><button data-v="calendar" aria-pressed="false">Calendar</button><button data-v="heatmap" aria-pressed="false">Heatmap</button><button data-v="prices" aria-pressed="false">Prices</button></div>
+  <div data-mv="overview">
   <div class="clocks" id="clocks" aria-live="polite"></div>
   <div class="hgrid" id="baskets"></div>
-  <p class="cap"><b>Figure 1.</b> Equal-weight basket indices over the last 30 sessions, rebased to 100. Tap a basket for its members.</p>
-  <div class="card" id="calCard" style="margin-top:16px"><div class="hd"><h3>Coming up</h3><span class="hda"><span class="stamp" data-stamp="corp"></span><button class="ghost" id="calBtn">Refresh</button></span></div><div class="bd" id="calBox"></div></div>
-  <div class="card" id="hmCard" style="margin-top:16px"><div class="hd"><h3>Heatmap</h3><span class="hda"><select id="hmSrc" aria-label="Names to show" style="min-height:36px;width:auto"></select><span class="seg" id="hmSeg" role="group" aria-label="Colour by"><button data-v="d1" aria-pressed="true">1D</button><button data-v="d30" aria-pressed="false">1M</button><button data-v="heat" aria-pressed="false">Heat</button><button data-v="owners" aria-pressed="false">Owners</button></span></span></div>
+  <p class="cap"><b>Figure 1.</b> Equal-weight basket indices over the last 30 sessions, rebased to 100. Tap a basket for its prices.</p>
+  <div class="card"><div class="hd"><h3>Next up</h3><span class="hda"><button class="ghost" data-goview="markets/calendar">Calendar</button></span></div><div class="bd"><ul class="nextup" id="nextUp"></ul></div></div>
+  </div>
+  <div data-mv="calendar" hidden>
+  <div class="card" id="calCard"><div class="hd"><h3>Coming up</h3><span class="hda" id="calRange"></span></div><div class="bd" id="calBox"></div></div>
+  </div>
+  <div data-mv="heatmap" hidden>
+  <div class="card" id="hmCard"><div class="hd"><h3>Heatmap</h3><span class="hda"><select id="hmSrc" aria-label="Names to show" style="min-height:36px;width:auto"></select><span class="seg" id="hmSeg" role="group" aria-label="Colour by"><button data-v="d1" aria-pressed="true">1D</button><button data-v="d30" aria-pressed="false">1M</button><button data-v="heat" aria-pressed="false">Heat</button><button data-v="owners" aria-pressed="false">Owners</button></span></span></div>
     <div class="bd"><div class="hm" id="hmBox"></div><p class="cap" id="hmCap"></p></div></div>
-  <div id="mkTables" style="margin-top:16px"></div>
-  <div class="acts" style="justify-content:flex-start;margin:4px 0 8px"><button class="ghost" id="newBasket">New basket</button></div>
-  <p class="note">Signal is Pluang’s vote across its indicators (for US and crypto, over the last 24 hours). RSI 12 under 30 reads as oversold, over 70 as overbought. ▲/▼ show price above or below the 50- and 200-day averages.</p>
+  </div>
+  <div data-mv="prices" hidden>
+  <div class="toolbar" style="margin-bottom:10px"><div class="seg scrollx" id="bkSeg" role="group" aria-label="Basket"></div><span class="grow"></span><button class="ghost" id="newBasket">New basket</button></div>
+  <div id="mkTables"></div>
+  <p class="note" data-mv-note>Signal is Pluang’s vote across its indicators (for US and crypto, over the last 24 hours). RSI 12 under 30 reads as oversold, over 70 as overbought. ▲/▼ show price above or below the 50- and 200-day averages.</p>
+  </div>
 </section>
 
 <section id="discover">
-  <div class="bar"><h2>Discover</h2><span class="stamp" data-stamp="scan"></span><button id="scanBtn">Scan now</button></div>
-  <div class="seg scrollx dvseg" id="discSeg" role="group" aria-label="Discover view"><button data-v="heat" aria-pressed="true">Heat</button><button data-v="sectors" aria-pressed="false">Sectors</button><button data-v="owners" aria-pressed="false">Owners</button><button data-v="screen" aria-pressed="false">Screen</button></div>
+  <div class="bar"><h2>Discover</h2><div class="bacts"><span class="stamp" data-stamp="scan" data-for="heat"></span><button id="scanBtn" data-for="heat">Scan now</button><span class="stamp" data-stamp="review" data-for="sectors"></span><button id="reviewBtn" data-for="sectors">Review now</button><span class="stamp" data-stamp="owners" data-for="owners"></span><button class="ghost" id="ownIdxBtn" data-for="owners">Update IDX holders</button><span class="stamp" data-stamp="corp" data-for="screen"></span><button class="ghost" id="scrLoad" data-for="screen">Load fundamentals</button></div></div>
+  <div class="seg scrollx dvseg" id="discSeg" role="group" aria-label="Discover view" data-subnav><button data-v="heat" aria-pressed="true">Heat</button><button data-v="sectors" aria-pressed="false">Sectors</button><button data-v="owners" aria-pressed="false">Owners</button><button data-v="screen" aria-pressed="false">Screen</button></div>
   <div data-dv="heat">
   <p class="note" id="scanNote" style="margin-top:0">Heat ranks every candidate against the rest of its theme: price momentum and trading activity, Pluang’s news sentiment and buzz, and the morning cloud run’s read of Indonesian news, the wider web and social chatter.</p>
   <div class="card" id="hotCard"><div class="hd"><h3>Heating up</h3><span class="sm dim" id="hotNote"></span></div><div class="bd" id="hotList"></div></div>
@@ -372,72 +424,82 @@ svg.rrg{width:100%;height:420px;display:block;touch-action:pan-y}@media(max-widt
     <button class="ghost" id="editTheme">Edit theme</button><button class="ghost" id="newTheme">New theme</button>
   </div>
   <div class="card"><div class="hd"><h3 id="themeTitle">Theme</h3><span class="sm dim" id="themeCov"></span></div>
-    <div class="bd scroll"><table id="heatT"></table></div></div>
+    <div class="bd"><div class="scroll"><table id="heatT"></table></div><div class="pgrow" id="heatPg"></div></div></div>
   <div class="tiles2">
     <div class="card" id="rotCard"></div>
     <div class="card" id="checkCard"></div>
   </div>
   </div>
   <div data-dv="sectors" hidden>
-    <div class="toolbar" style="margin-bottom:10px"><select id="secSel" aria-label="Sector" style="min-height:38px;width:auto"></select><span class="grow"></span><span class="stamp" data-stamp="review"></span><button id="reviewBtn">Review now</button></div>
-    <div class="card"><div class="hd"><h3>Rotation</h3><span class="sm dim" id="rrgNote"></span></div><div class="bd"><svg class="rrg" id="rrgSvg" role="img" aria-label="Themes by relative strength and momentum against the market"></svg>
+    <div class="toolbar" style="margin-bottom:10px"><select id="secSel" aria-label="Sector" style="min-height:38px;width:auto"></select></div>
+    <div class="seg phone-tabs" data-itabs="secv" role="group" aria-label="Show"><button data-v="list" aria-pressed="true">Themes</button><button data-v="chart" aria-pressed="false">Rotation chart</button></div>
+    <div class="cols2">
+    <div class="card" data-ipane="secv:chart" hidden><div class="hd"><h3>Rotation</h3><span class="sm dim" id="rrgNote"></span></div><div class="bd"><svg class="rrg" id="rrgSvg" role="img" aria-label="Themes by relative strength and momentum against the market"></svg>
       <p class="cap"><b>Figure.</b> Each dot is a theme. Right of centre: stronger than its market (S&amp;P 500, the IDX blue chips or bitcoin) over the last ~50 sessions. Above centre: that lead is growing. Themes usually move clockwise: Improving → Leading → Weakening → Lagging. The line behind the selected theme is its path over the last four weeks.</p></div></div>
-    <div class="card"><div class="hd"><h3>Themes</h3><span class="sm dim" id="secTNote"></span></div><div class="bd scroll"><table id="secT"></table></div></div>
-    <div class="card" id="secDet"></div>
-    <div class="card"><div class="hd"><h3>Suggested changes</h3><span class="hda"><label class="tog" style="min-height:0;font-size:15px"><input type="checkbox" id="autoApply"> Apply automatically</label></span></div><div class="bd" id="sugBox"></div></div>
+    <div class="card" data-ipane="secv:list"><div class="hd"><h3>Themes</h3><span class="sm dim" id="secTNote"></span></div><div class="bd"><div class="scroll"><table id="secT"></table></div><div class="pgrow" id="secPg"></div></div></div>
+    </div>
+    <div class="card"><div class="hd"><div class="seg" id="secTab" role="group" aria-label="Detail"><button data-v="names" aria-pressed="true">Names</button><button data-v="sug" aria-pressed="false">Suggested changes</button></div><span class="hda"><label class="tog" style="min-height:0;font-size:15px"><input type="checkbox" id="autoApply"> Apply automatically</label></span></div>
+      <div class="bd"><div id="secDet"></div><div id="sugBox" hidden></div></div></div>
     <p class="note">The review scores each name on 3-month strength against its theme, the last month, trend (50/200-day averages), heat and owner activity. A name is suggested for a theme only after two strong reviews in a row and only if it trades enough; an active name is dropped to the reserve list only after two weak reviews. The cloud run reviews about a third of the themes each morning and searches the news for new names in the leading ones. These are screens, not advice.</p>
   </div>
   <div data-dv="owners" hidden>
-    <div class="toolbar" style="margin-bottom:10px"><select id="ownSel" aria-label="Names" style="min-height:38px;width:auto"></select><span class="grow"></span><span class="stamp" data-stamp="owners"></span><button class="ghost" id="ownIdxBtn">Update IDX holders</button></div>
-    <div class="card"><div class="hd"><h3>Owner activity</h3><span class="sm dim" id="ownNote"></span></div><div class="bd"><div class="hm" id="ownMap"></div>
-      <p class="cap">Olive: insiders or big holders adding (open-market buys, buybacks, controllers raising their stake). Rust: selling outside pre-arranged plans. Grey: nothing reported. The number on each tile is the score.</p></div></div>
-    <div class="card"><div class="hd"><h3>Latest moves</h3></div><div class="bd scroll"><table id="ownT" class="stack"></table></div></div>
+    <div class="toolbar" style="margin-bottom:10px"><select id="ownSel" aria-label="Names" style="min-height:38px;width:auto"></select></div>
+    <div class="cols2"><div class="card"><div class="hd"><h3>Owner activity</h3><span class="sm dim" id="ownNote"></span></div><div class="bd"><div class="hm" id="ownMap"></div>
+      <p class="cap">Names with reported moves, sized by how strong the move is. Olive: insiders or big holders adding (open-market buys, buybacks, controllers raising their stake). Rust: selling outside pre-arranged plans. The number on each tile is the score.</p></div></div>
+    <div class="card"><div class="hd"><h3>Latest moves</h3></div><div class="bd"><div class="scroll"><table id="ownT" class="ctable always"></table></div><div class="pgrow" id="ownPg"></div></div></div></div>
     <p class="note">US: SEC Form 4 filings (due within 2 business days of a trade). Open-market purchases count most, especially when several insiders buy; sales count lightly and pre-planned 10b5-1 sales, option exercises, tax withholding and grants are ignored. Fund moves come from 13F filings, which lag up to 45 days. IDX: changes in Pluang’s shareholder list (directors and commissioners, holders of 5% or more, and treasury shares), which OJK requires within 5 business days. Owners can be wrong, and a buy says nothing about timing.</p>
   </div>
   <div data-dv="screen" hidden>
-  <div class="card" id="scrCard" style="margin-top:14px"><div class="hd"><h3>Fundamentals screen</h3><span class="hda"><span class="stamp" data-stamp="corp"></span><button class="ghost" id="scrLoad">Load fundamentals</button></span></div>
+  <div class="card" id="scrCard"><div class="hd"><h3>Fundamentals screen</h3><span class="hda" id="scrCount"></span></div>
     <div class="bd"><div class="toolbar2">
       <div><label for="scrSrc">Names</label><select id="scrSrc"></select></div>
       <div><label for="scrPe">P/E at most</label><input id="scrPe" type="number" min="0" step="1" placeholder="any"></div>
       <div><label for="scrYld">Yield at least (%)</label><input id="scrYld" type="number" min="0" step="0.5" placeholder="any"></div>
       <div><label for="scrRoe">ROE at least (%)</label><input id="scrRoe" type="number" step="1" placeholder="any"></div>
       <div><label for="scrSort">Sort by</label><select id="scrSort"><option value="heat">Heat</option><option value="pe">P/E, low first</option><option value="pb">P/B, low first</option><option value="divYield">Yield, high first</option><option value="roe">ROE, high first</option><option value="npm">Net margin, high first</option><option value="mcap">Market cap, big first</option><option value="upside">Analyst upside</option></select></div>
-    </div><div class="scroll"><table id="scrT" class="stack"></table></div>
+    </div><div class="scroll"><table id="scrT" class="ctable"></table></div><div class="pgrow" id="scrPg"></div>
     <p class="cap">From Pluang’s fundamentals: trailing P/E and P/B, trailing 12-month dividend yield, return on equity and net margin. Analyst upside is the consensus target against today’s price (US only). Tap a name for its chart.</p></div></div>
   </div>
 </section>
 
 <section id="live">
-  <div class="bar"><h2>Live</h2><span class="chip live">You place every order in the Pluang app</span></div>
+  <div class="bar"><h2>Live</h2><div class="bacts"><span class="chip live">You place every order in the Pluang app</span><span class="stamp" data-stamp="acct" data-for="check account"></span><button id="reconBtn" data-for="check">Check now</button><button class="ghost" id="acctBtn" data-for="account">Reload</button></div></div>
+  <div class="seg scrollx subnav" id="liveSeg" role="group" aria-label="Live view"><button data-v="tickets" aria-pressed="true">Tickets <span class="badge" id="liveTixN" hidden>0</span></button><button data-v="check" aria-pressed="false">Book check</button><button data-v="account" aria-pressed="false">Account</button></div>
+  <div data-lv="tickets">
   <div class="card" id="killCard"><div class="bd killrow"><div><h3 style="margin:0">Live tickets</h3><p class="sm dim" id="killTxt" style="margin:2px 0 0"></p></div>
     <label class="switch"><input type="checkbox" id="killSw" role="switch"><span class="knob" aria-hidden="true"></span><span class="sr" style="position:absolute;left:-9999px">Allow live tickets</span></label></div></div>
-  <div class="card"><div class="hd"><h3>Order tickets</h3></div><div class="bd scroll"><table id="tixT" class="stack"></table>
+  <div class="card"><div class="hd"><h3>Order tickets</h3><span class="sm dim" id="tixNote"></span></div><div class="bd"><div class="scroll"><table id="tixT" class="ctable"></table></div><div class="pgrow" id="tixPg"></div>
     <p class="cap"><b>Tickets</b> come from live-mode runs. Place the order in Pluang, then mark it executed with the real fill; pending ones expire at the next live run.</p></div></div>
-  <div class="card" id="reconCard"><div class="hd"><h3>Live book check</h3><span class="hda"><span class="stamp" data-stamp="acct"></span><button class="ghost" id="reconBtn">Check now</button></span></div><div class="bd" id="reconBox"></div></div>
-  <div class="card"><div class="hd"><h3>Pluang holdings</h3><span class="hda"><span class="stamp" data-stamp="acct"></span><button class="ghost" id="acctBtn">Reload</button></span></div><div class="bd scroll" id="holdBox"></div></div>
-  <div class="card"><div class="hd"><h3>Wallets</h3></div><div class="bd scroll" id="walBox"></div></div>
-  <div class="card"><div class="hd"><h3>Open orders at Pluang</h3></div><div class="bd scroll" id="openBox"></div></div>
+  </div>
+  <div data-lv="check" hidden>
+  <div class="card" id="reconCard"><div class="hd"><h3>Live book check</h3><span class="hda"><span class="stamp" data-stamp="acct"></span></span></div><div class="bd" id="reconBox"></div></div>
+  </div>
+  <div data-lv="account" hidden><div class="seg phone-tabs" data-itabs="acct" role="group" aria-label="Show"><button data-v="hold" aria-pressed="true">Holdings</button><button data-v="wal" aria-pressed="false">Wallets</button><button data-v="ord" aria-pressed="false">Open orders</button></div><div class="cols2">
+  <div class="card" data-ipane="acct:hold"><div class="hd"><h3>Pluang holdings</h3><span class="hda"></span></div><div class="bd scroll" id="holdBox"></div></div>
+  <div>
+  <div class="card" data-ipane="acct:wal" hidden><div class="hd"><h3>Wallets</h3></div><div class="bd scroll" id="walBox"></div></div>
+  <div class="card" data-ipane="acct:ord" hidden><div class="hd"><h3>Open orders at Pluang</h3></div><div class="bd scroll" id="openBox"></div></div>
+  </div></div></div>
 </section>
 
 <section id="activity">
   <div class="bar"><h2>Activity</h2><div class="seg" id="bookSeg" role="group" aria-label="Book"><button data-v="paper" aria-pressed="true">Paper</button><button data-v="live" aria-pressed="false">Live</button></div></div>
-  <div class="seg scrollx" id="actSeg" role="group" aria-label="Activity view" style="margin-bottom:12px"><button data-v="overview" aria-pressed="true">Overview</button><button data-v="analysis" aria-pressed="false">Analysis</button><button data-v="journal" aria-pressed="false">Journal</button><button data-v="goals" aria-pressed="false">Goals</button><button data-v="tax" aria-pressed="false">Tax</button></div>
+  <div class="seg scrollx" id="actSeg" role="group" aria-label="Activity view"><button data-v="overview" aria-pressed="true">Overview</button><button data-v="analysis" aria-pressed="false">Analysis</button><button data-v="journal" aria-pressed="false">Journal</button><button data-v="goals" aria-pressed="false">Goals</button><button data-v="tax" aria-pressed="false">Tax</button><button data-v="alerts" aria-pressed="false">Alerts</button><button data-v="history" aria-pressed="false">History</button></div>
   <div data-av="analysis" hidden>
-    <div class="card"><div class="hd"><h3>Performance</h3><span class="sm dim" id="perfNote"></span></div><div class="bd"><div class="tiles" id="perfTiles"></div>
-      <div class="scroll" style="margin-top:10px"><table id="perfT" class="stack"></table></div>
-      <p class="glabel" style="margin:14px 0 6px">Contribution by name</p><div class="hbars" id="contrib"></div>
-      <p class="cap">Realized P&amp;L uses average cost, after fees, from every fill in this book. Unrealized marks open positions at today’s price.</p></div></div>
-    <div class="tiles2">
-      <div class="card"><div class="hd"><h3>Exposure</h3><span class="sm dim" id="expNote"></span></div><div class="bd" id="expBox"></div></div>
-      <div class="card"><div class="hd"><h3>Concentration</h3></div><div class="bd" id="concBox"></div></div>
-    </div>
-    <div class="card" style="margin-top:14px"><div class="hd"><h3>Correlation</h3><span class="hda"><button class="ghost" id="corrBtn">Load prices</button></span></div><div class="bd"><div class="scroll" id="corrBox"></div>
-      <p class="cap">Correlation of daily returns over the last 90 sessions for what this book holds. Near 1 means two names move together, so holding both adds little spread.</p></div></div>
+    <div class="card"><div class="hd"><div class="seg" data-itabs="anl" role="group" aria-label="Analysis"><button data-v="perf" aria-pressed="true">Performance</button><button data-v="exp" aria-pressed="false">Exposure</button><button data-v="corr" aria-pressed="false">Correlation</button></div><span class="hda"><span class="sm dim" id="perfNote"></span><span class="sm dim" id="expNote"></span><button class="ghost" id="corrBtn" data-ipane="anl:corr">Load prices</button></span></div>
+    <div class="bd">
+      <div data-ipane="anl:perf"><div class="tiles" id="perfTiles"></div>
+        <div class="scroll" style="margin-top:12px"><table id="perfT" class="stack"></table></div><p class="glabel" style="margin:12px 0 6px">Contribution by name</p><div class="brs" id="contrib"></div>
+        <p class="cap">Realized P&amp;L uses average cost, after fees, from every fill in this book. Unrealized marks open positions at today’s price.</p></div>
+      <div data-ipane="anl:exp" hidden><div class="cols2"><div id="expBox"></div><div id="concBox"></div></div></div>
+      <div data-ipane="anl:corr" hidden><div class="scroll" id="corrBox"></div>
+        <p class="cap">Correlation of daily returns over the last 90 sessions for what this book holds. Near 1 means two names move together, so holding both adds little spread.</p></div>
+    </div></div>
   </div>
   <div data-av="journal" hidden>
     <div class="card"><div class="hd"><h3>Review by tag</h3></div><div class="bd scroll"><table id="jTagT" class="stack"></table>
       <p class="cap">A sell counts toward its own tags and the tags on the buy before it. Win rate and average return are on closed trades.</p></div></div>
-    <div class="card"><div class="hd"><h3>Trade journal</h3><span class="hda"><select id="jFilter" aria-label="Filter by tag" style="min-height:36px;width:auto"></select></span></div><div class="bd"><ul class="jl" id="jList"></ul></div></div>
+    <div class="card"><div class="hd"><h3>Trade journal</h3><span class="hda"><select id="jFilter" aria-label="Filter by tag" style="min-height:36px;width:auto"></select></span></div><div class="bd"><ul class="jl" id="jList"></ul><div class="pgrow" id="jPg"></div></div></div>
   </div>
   <div data-av="goals" hidden>
     <div class="card"><div class="hd"><h3>Goals</h3><span class="hda"><button class="ghost" id="goalNew">New goal</button></span></div><div class="bd"><div class="goals" id="goalList"></div></div></div>
@@ -446,7 +508,7 @@ svg.rrg{width:100%;height:420px;display:block;touch-action:pan-y}@media(max-widt
   <div data-av="tax" hidden>
     <div class="card"><div class="hd"><h3>Tax view</h3><span class="hda"><select id="taxYear" aria-label="Year" style="min-height:36px;width:auto"></select></span></div><div class="bd" id="taxBox"></div></div>
   </div>
-  <div data-av="overview">
+  <div data-av="alerts" hidden>
   <div class="card" id="alertCard"><div class="hd"><h3>Alerts</h3><span class="sm dim" id="alertNote"></span></div><div class="bd">
     <div id="alertList"></div>
     <form id="alertForm" class="alertform" autocomplete="off">
@@ -455,15 +517,19 @@ svg.rrg{width:100%;height:420px;display:block;touch-action:pan-y}@media(max-widt
     </form><datalist id="keyList"></datalist>
     <p class="cap">Checked while this page is open (every 5 minutes) and at each cloud run, which sends them in its phone notification. Each alert fires once when its condition turns true.</p>
     <div id="alertLog"></div></div></div>
+  </div>
+  <div data-av="overview"><div class="cols2w">
   <div class="card"><div class="hd"><h3 id="curveTitle">Paper book</h3><span class="sm dim" id="curveNote"></span></div><div class="bd"><svg class="chart" id="curve" role="img" aria-label="Book equity"></svg>
-    <div class="scroll"><table id="posT" class="stack"></table></div></div></div>
-  <p class="glabel">Models</p>
-  <div class="models" id="modelCards"></div>
-  <p class="note" id="modelNote"></p>
-  <p class="glabel">Timeline</p>
-  <div class="card"><div class="bd"><ul class="tl" id="timeline"></ul></div></div>
-  <p class="glabel">Runs</p>
-  <div class="card"><div class="bd scroll" style="padding-top:14px"><table id="runT" class="stack"></table></div></div>
+    <div class="scroll"><table id="posT" class="ctable"></table></div><div class="pgrow" id="posPg"></div></div></div>
+  <div><div class="card"><div class="hd"><h3>At a glance</h3></div><div class="bd" id="ovSide"></div></div></div>
+  </div></div>
+  <div data-av="history" hidden>
+    <div class="card"><div class="hd"><div class="seg" data-itabs="hist" role="group" aria-label="History"><button data-v="tl" aria-pressed="true">Timeline</button><button data-v="runs" aria-pressed="false">Runs</button><button data-v="models" aria-pressed="false">Models</button></div></div>
+    <div class="bd">
+      <div data-ipane="hist:tl"><ul class="tl" id="timeline"></ul><div class="pgrow" id="tlPg"></div></div>
+      <div data-ipane="hist:runs" hidden><div class="scroll"><table id="runT" class="stack"></table></div><div class="pgrow" id="runPg"></div></div>
+      <div data-ipane="hist:models" hidden><div class="models" id="modelCards"></div><p class="note" id="modelNote"></p></div>
+    </div></div>
   </div>
 </section>
 </main>
@@ -695,7 +761,8 @@ function renderMarkets() {
       <div class="syms">${b.keys.map((k) => esc(E.parseKey(k).sym)).join(' · ')}</div></button>`;
   }).join('');
   // tables
-  $('mkTables').innerHTML = universe().map((b) => `<div class="card" id="mk-${esc(b.id)}"><div class="hd"><h3>${esc(b.name)}</h3><span class="hda"><span class="stamp" data-stamp="${esc(b.id)}"></span><button class="ghost" data-editbk="${esc(b.id)}">Edit</button><button class="ghost sigBtn" data-b="${esc(b.id)}">Signals</button></span></div>
+  renderBkSeg();
+  $('mkTables').innerHTML = universe().filter((b) => b.id === st.bk).map((b) => `<div class="card" id="mk-${esc(b.id)}"><div class="hd"><h3>${esc(b.name)}</h3><span class="hda"><span class="stamp" data-stamp="${esc(b.id)}"></span><button class="ghost" data-editbk="${esc(b.id)}">Edit</button><button class="ghost sigBtn" data-b="${esc(b.id)}">Signals</button></span></div>
     <div class="bd scroll"><table class="mk"><thead><tr><th>Symbol</th><th>Price</th><th>1D</th><th>30D</th><th>Trend, 30 sessions</th><th>Pluang signal</th><th>RSI 12</th><th>SMA 50 / 200</th></tr></thead><tbody>${b.keys.map((k) => {
       const s = stats(k), t = st.tech[k], c = ccyOf(k), p = s.price;
       const ma = t && !t._err && t.SMA_50 ? `<span class="${p > t.SMA_50 ? 'up' : 'dn'}">${p > t.SMA_50 ? '▲' : '▼'}</span> / <span class="${p > t.SMA_200 ? 'up' : 'dn'}">${p > t.SMA_200 ? '▲' : '▼'}</span>` : '';
@@ -705,7 +772,8 @@ function renderMarkets() {
         <td class="c-rsi">${rsi}</td><td class="c-ma">${ma}</td></tr>`;
     }).join('')}</tbody></table></div></div>`).join('');
   renderFigs();
-  if (st.tab === 'markets') { schedule(renderHeatmap); renderClocks(); }
+  if (st.tab === 'markets' && st.mkView === 'overview') { renderClocks(); renderNextUp(); }
+  if (st.tab === 'markets' && st.mkView === 'heatmap') schedule(renderHeatmap);
 }
 
 /* ---------- strategies ---------- */
@@ -825,11 +893,14 @@ async function applyRun(r, source) {
 /* ---------- live ---------- */
 function renderTickets() {
   const rows = st.tickets.filter((t) => t.status === 'pending' || Date.now() - Date.parse(t.ts) < 7 * 864e5);
-  $('tixT').innerHTML = rows.length ? `<thead><tr><th>Time</th><th>Strategy</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Ref price</th><th>Quote</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((t) => {
+  const npend = rows.filter((t) => t.status === 'pending').length; $('liveTixN').hidden = !npend; $('liveTixN').textContent = npend;
+  $('tixNote').textContent = rows.length ? `${npend} pending · last 7 days` : '';
+  const pgX = pageOf('tix', rows, PG(8, 4)); $('tixPg').innerHTML = pgX.html;
+  $('tixT').innerHTML = rows.length ? `<thead><tr><th>Time</th><th>Strategy</th><th>Side</th><th>Symbol</th><th>Qty</th><th>Ref price</th><th>Quote</th><th>Status</th><th></th></tr></thead><tbody>${pgX.rows.map((t) => {
     const q = t.quote || null;
     const qt = q ? (q.estimatedTotalIncludingFees != null ? px(+q.estimatedTotalIncludingFees, t.ccy) + ' incl. fees' : q.note ? esc(q.note) : '') : '<span class="dim">—</span>';
-    return `<tr><td>${esc(when(t.ts))}</td><td>${esc(t.stratName)}</td><td class="${t.side === 'BUY' ? 'up' : 'dn'}">${esc(t.side)} <span class="sm dim">${esc(t.orderType)}</span></td><td><b>${esc(t.sym)}</b> <span class="sm dim">${esc(t.cls)}</span></td><td>${qtyF(t.qty, t.cls)}</td><td>${px(t.price, t.ccy)}</td><td class="sm">${qt}</td><td><span class="chip ${t.status === 'executed' ? 'up' : ''}">${esc(t.status)}</span></td>
-      <td>${t.status === 'pending' ? `<button data-tx="${esc(t.id)}" data-a="exec">Executed</button> <button class="ghost" data-tx="${esc(t.id)}" data-a="dismiss">Dismiss</button>` : ''}</td></tr>`;
+    return `<tr><td class="c-main ponly"><b class="${t.side === 'BUY' ? 'up' : 'dn'}">${esc(t.side)}</b> <b>${esc(t.sym)}</b> ${qtyF(t.qty, t.cls)} at ${px(t.price, t.ccy)}<span class="psub">${esc(t.stratName)} · ${esc(when(t.ts))} · ${esc(t.status)}${q && q.estimatedTotalIncludingFees != null ? ' · ' + px(+q.estimatedTotalIncludingFees, t.ccy) + ' incl. fees' : ''}</span></td><td>${esc(when(t.ts))}</td><td>${esc(t.stratName)}</td><td class="${t.side === 'BUY' ? 'up' : 'dn'}">${esc(t.side)} <span class="sm dim">${esc(t.orderType)}</span></td><td><b>${esc(t.sym)}</b> <span class="sm dim">${esc(t.cls)}</span></td><td>${qtyF(t.qty, t.cls)}</td><td>${px(t.price, t.ccy)}</td><td class="sm">${qt}</td><td><span class="chip ${t.status === 'executed' ? 'up' : ''}">${esc(t.status)}</span></td>
+      <td class="c-side">${t.status === 'pending' ? `<button data-tx="${esc(t.id)}" data-a="exec">Executed</button> <button class="ghost" data-tx="${esc(t.id)}" data-a="dismiss">Dismiss</button>` : ''}</td></tr>`;
   }).join('')}</tbody>` : `<tr><td class="empty">${mode() === 'live' ? 'No tickets yet — the next live run writes them here.' : 'Switch to Live mode for strategies to write tickets instead of paper fills.'}</td></tr>`;
 }
 function renderAccount() {
@@ -931,10 +1002,11 @@ function renderModels() {
 function renderTimeline() {
   const ev = st.history.map((h) => ({ ts: h.ts, k: h.kind, title: h.kind === 'mode' ? h.summary : `${h.name || ''}${h.version ? ' · v' + h.version : ''}`, sub: h.kind === 'mode' ? '' : `${({ create: 'Created', edit: 'Edited', enable: 'Enabled', disable: 'Paused', delete: 'Deleted', model: 'Models retrained' })[h.kind] || h.kind}${h.summary ? ': ' + h.summary : ''}` }))
     .concat(st.runs.map((r) => ({ ts: r.ts, k: 'run', title: `Run · ${r.mode} · ${r.source || 'cloud'}`, sub: `${r.orders} ${r.mode === 'live' ? 'tickets' : 'fills'}${r.equityIDR ? ' · equity ' + rpS(r.equityIDR) : ''}${r.ok === false ? ' · failed: ' + (r.error || '') : ''}` })))
-    .sort((a, b) => String(b.ts).localeCompare(String(a.ts))).slice(0, 80);
-  if (!ev.length) { $('timeline').innerHTML = '<li class="empty">Nothing yet.</li>'; return; }
+    .sort((a, b) => String(b.ts).localeCompare(String(a.ts))).slice(0, 200);
+  if (!ev.length) { $('timeline').innerHTML = '<li class="empty">Nothing yet.</li>'; $('tlPg').innerHTML = ''; return; }
+  const pgT = pageOf('tl', ev, PG(10, 8)); $('tlPg').innerHTML = pgT.html;
   let day = '', html = '';
-  for (const e of ev) {
+  for (const e of pgT.rows) {
     const d = jDate(e.ts);
     if (d !== day) { day = d; html += `<li class="day">${esc(new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' }))}</li>`; }
     const t = new Date(e.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -994,7 +1066,8 @@ function btOne(strategy) {
 function rankOf(id, ret) { const others = st.bt.ids.filter((x) => x !== id).map((x) => st.bt.results[x]).filter((r) => r && r.all).map((r) => r.all.ret); return { rank: 1 + others.filter((x) => x > ret).length, of: others.length + 1 }; }
 /* ---------- log ---------- */
 function renderLog() {
-  $('runT').innerHTML = st.runs.length ? `<thead><tr><th>Time</th><th>Source</th><th>Mode</th><th>Orders</th><th>Equity</th><th style="text-align:left">Notes</th></tr></thead><tbody>${st.runs.map((r) =>
+  const pgR = pageOf('runs', st.runs, PG(8, 6)); $('runPg').innerHTML = pgR.html;
+  $('runT').innerHTML = st.runs.length ? `<thead><tr><th>Time</th><th>Source</th><th>Mode</th><th>Orders</th><th>Equity</th><th style="text-align:left">Notes</th></tr></thead><tbody>${pgR.rows.map((r) =>
     `<tr><td>${esc(when(r.ts))}</td><td>${esc(r.source || 'cloud')}</td><td>${esc(r.mode)}</td><td>${esc(r.orders)}</td><td>${rpS(r.equityIDR)}</td><td class="sm ${r.ok === false ? 'warn' : 'dim'}" style="white-space:normal;text-align:left;min-width:220px">${esc(r.error || (r.warnings || []).slice(0, 4).join(' · ') || '')}</td></tr>`).join('')}</tbody>` : '<tr><td class="empty">No runs yet.</td></tr>';
 }
 
@@ -1316,7 +1389,7 @@ async function runBacktest() {
     const res = E.backtest({ series: st.hist, strategies: strats, start, end, fx: fx(), fees: fees(), mlHistory: st.sigHist || null, holdout: 63, ...runExtras() });
     btCache.clear();
     for (const id in res.results) res.results[id].orders = res.orders.filter((o) => o.strat === id);
-    st.bt = { ...res, start, end, months: st.btPeriod, ids: strats.map((s) => s.id), ms: Math.round(performance.now() - t0), sig: stratSig() };
+    st.btAt = Date.now(); st.bt = { ...res, start, end, months: st.btPeriod, ids: strats.map((s) => s.id), ms: Math.round(performance.now() - t0), sig: stratSig() };
     btStatus(`Backtest: ${st.btPeriod} months to ${end}, ${strats.length} strategies, fees included. Tap a strategy for its chart and rules, tick two to four to compare.`);
   } catch (e) { btStatus('Backtest failed: ' + errMsg(e)); }
   finally { st.btBusy = false; renderStrategiesView(); renderModels(); if (st.tab === 'discover') renderDiscover(); }
@@ -1355,25 +1428,27 @@ function renderPortfolio() {
   }
   const names = Object.fromEntries(st.strats.map((s) => [s.id, s.name]));
   const pos = book ? Object.values(book.positions || {}).filter((p) => p.qty > 0) : [];
-  $('posT').innerHTML = pos.length ? `<thead><tr><th>Symbol</th><th>Strategy</th><th>Qty</th><th>Avg</th><th>Last</th><th>Value</th><th>P&amp;L</th></tr></thead><tbody>${pos.map((p) => {
+  const pgP = pageOf('pos:' + st.bookView, pos, PG(8, 5)); $('posPg').innerHTML = pgP.html;
+  $('posT').innerHTML = pos.length ? `<thead><tr><th>Symbol</th><th>Strategy</th><th>Qty</th><th>Avg</th><th>Last</th><th>Value</th><th>P&amp;L</th></tr></thead><tbody>${pgP.rows.map((p) => {
     const last = (st.prices[p.key] && st.prices[p.key].price) || p.last || p.avg, r = last / p.avg - 1;
-    return `<tr><td><b>${esc(p.sym)}</b> <span class="sm dim">${esc(p.cls)}</span></td><td>${esc(names[p.strat] || p.strat)}</td><td>${qtyF(p.qty, p.cls)}</td><td>${px(p.avg, p.ccy)}</td><td>${px(last, p.ccy)}</td><td>${f ? rpS(p.qty * last * (p.ccy === 'USD' ? f : 1)) : '—'}</td><td class="${cls(r)}">${pc(r)}</td></tr>`;
+    const val = f ? rpS(p.qty * last * (p.ccy === 'USD' ? f : 1)) : '—';
+    return `<tr><td class="c-main"><b>${esc(p.sym)}</b> <span class="sm dim">${esc(p.cls)}</span><span class="psub">${esc(names[p.strat] || p.strat)} · ${qtyF(p.qty, p.cls)} · ${px(p.avg, p.ccy)} → ${px(last, p.ccy)}</span></td><td>${esc(names[p.strat] || p.strat)}</td><td>${qtyF(p.qty, p.cls)}</td><td>${px(p.avg, p.ccy)}</td><td>${px(last, p.ccy)}</td><td>${f ? rpS(p.qty * last * (p.ccy === 'USD' ? f : 1)) : '—'}</td><td class="c-side ${cls(r)}">${pc(r)}</td></tr>`;
   }).join('')}</tbody>` : '<tbody><tr><td class="empty">No open positions.</td></tr></tbody>';
 }
 
 /* ---------- tabs ---------- */
 function showTab() {
-  const t = (location.hash || '#strategies').slice(1);
+  const [t, v] = (location.hash || '#strategies').slice(1).split('/');
   st.tab = ['strategies', 'markets', 'discover', 'live', 'activity'].includes(t) ? t : 'strategies';
+  if (v && VIEWS[st.tab] && VIEWS[st.tab].all.includes(v)) st[VIEWS[st.tab].key] = v;
   for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === st.tab);
   for (const a of document.querySelectorAll('#tabs a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + st.tab ? 'page' : 'false');
-  if (st.tab === 'activity') { renderPortfolio(); renderModels(); renderTimeline(); }
+  if (VIEWS[st.tab]) syncView(st.tab);
   if (st.tab === 'strategies') renderStrategiesView();
-  if (st.tab === 'discover') renderDiscover();
-  if (st.tab === 'live') { renderKill(); renderRecon(); }
-  if (st.tab === 'markets') { renderCalendar(); renderClocks(); renderHeatmap(); }
-  if (st.tab === 'activity') { renderAlerts(); renderActView(); }
-  if (st.tab === 'discover') renderDiscView();
+  if (st.tab === 'discover') { renderDiscover(); renderDiscView(); }
+  if (st.tab === 'live') renderLiveView();
+  if (st.tab === 'markets') renderMkView();
+  if (st.tab === 'activity') renderActView();
 }
 addEventListener('hashchange', showTab);
 matchMedia('(min-width: 1000px)').addEventListener('change', () => { if (!narrow()) { st.sheet = false; renderDetail(); } });
@@ -1501,7 +1576,7 @@ $('detail').addEventListener('input', (e) => {
   clearTimeout(cardTimers[id]); cardTimers[id] = setTimeout(() => { const s = st.strats.find((x) => x.id === id); if (s) renderBA(s); }, 300);
 });
 const cardTimers = {};
-$('baskets').addEventListener('click', (e) => { const b = e.target.closest('.bk'); if (!b) return; const c = $('mk-' + b.dataset.b); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('baskets').addEventListener('click', (e) => { const b = e.target.closest('.bk'); if (!b) return; st.bk = b.dataset.b; setView('markets', 'prices'); });
 $('mkTables').addEventListener('click', (e) => { const b = e.target.closest('.sigBtn'); if (!b) return; const bk = universe().find((x) => x.id === b.dataset.b); b.disabled = true; refreshSignals(bk.id, bk.keys).finally(() => (b.disabled = false)); });
 $('sigAll').addEventListener('click', () => { $('sigAll').disabled = true; refreshSignals('all', [...new Set(universe().flatMap((b) => b.keys))]).finally(() => ($('sigAll').disabled = false)); });
 $('acctBtn').addEventListener('click', loadAccount);
@@ -1634,29 +1709,6 @@ async function loadCorp(keys, force) {
 }
 function heldKeySet() { const s = new Set(); for (const b of [st.books.paper, st.books.live]) if (b) Object.values(b.positions || {}).forEach((p) => p.qty > 0 && s.add(p.key)); return s; }
 const fmtD = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-function renderCalendar() {
-  const c = corpMap();
-  const noCorp = !c;
-  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), from = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), to = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
-  const held = heldKeySet(), items = [];
-  const mFrom = new Date(Date.now() + 7 * 3600e3 - 864e5).toISOString().slice(0, 10), mTo = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
-  for (const m of E.macroEvents(calNow())) if (m.date >= mFrom && m.date <= mTo) items.push({ d: m.date, k: m.mkt + ':' + m.type, sym: m.mkt === 'us' ? 'US' : 'IDX', t: m.label.replace(/^(US markets|IDX) /, '').replace(/^./, (x) => x.toUpperCase()), sub: m.type === 'macro' ? `${m.time ? m.time + ' · ' : ''}markets often move on this` : m.type === 'early' ? 'shortened session' : 'no trading', label: m.type === 'macro' ? 'macro' : m.type === 'early' ? 'early close' : 'holiday' });
-  for (const [k, v] of Object.entries(c || {})) for (const e of v.events || []) {
-    const sym = E.parseKey(k).sym, px = st.prices[k] && st.prices[k].price;
-    if (e.type === 'div' && e.amt > 0) {
-      const d = e.cum || e.ex; if (!d || d < from || d > to) continue;
-      const y = px ? ` · ${(e.amt / px * 100).toFixed(1)}% of today’s price` : '';
-      items.push({ d, k, sym, t: `Dividend Rp${e.amt.toLocaleString('en-US')}/share`, sub: `Own it at the close on the cum date${e.ex ? ` · ex ${fmtD(e.ex)}` : ''}${e.pay ? ` · paid ${fmtD(e.pay)}` : ''}${y}`, label: 'cum date' });
-    } else if (e.type === 'split' && e.date >= from && e.date <= to) items.push({ d: e.date, k, sym, t: `Stock split ${e.label}`, sub: `${e.ratio > 1 ? e.ratio + ' new shares for each one held' : 'reverse split'}`, label: 'split' });
-    else if (e.type === 'rights' && (e.cum || e.ex) >= from && (e.cum || e.ex) <= to) items.push({ d: e.cum || e.ex, k, sym, t: `Rights issue ${e.label || ''}`, sub: `${e.price ? 'at Rp' + e.price.toLocaleString('en-US') + ' · ' : ''}own it at the cum date to get rights`, label: 'cum date' });
-    else if (e.type === 'agm' && e.date >= from && e.date <= to) items.push({ d: e.date, k, sym, t: e.label || 'Shareholder meeting', sub: 'RUPS: dividends and corporate actions are often decided here', label: 'meeting' });
-    else if (e.type === 'earnings' && e.date >= from && e.date <= to) items.push({ d: e.date, k, sym, t: 'Earnings', sub: e.label, label: 'results' });
-  }
-  items.sort((a, b) => a.d.localeCompare(b.d) || (held.has(b.k) - held.has(a.k)));
-  const usY = Object.entries(c || {}).filter(([k, v]) => k.startsWith('us:') && v.yield > 0 && held.has(k));
-  $('calBox').innerHTML = (items.length ? `<ul class="cal">${items.slice(0, 40).map((i) => `<li class="${i.d < today ? 'past' : ''}"><span class="dt">${esc(fmtD(i.d))}<small>${esc(i.label)}</small></span><span class="ev"><b>${esc(i.sym)}</b> ${esc(i.t)}${held.has(i.k) ? ' <span class="chip up">you hold</span>' : ''}<span class="sm dim">${esc(i.sub)}</span></span><span class="sm dim">${esc(i.label === 'macro' || i.label === 'holiday' || i.label === 'early close' ? '' : E.parseKey(i.k).cls)}</span></li>`).join('')}</ul>` : '<p class="empty">Nothing in the next 60 days for these names.</p>') + (noCorp ? `<p class="cap">${st.corpBusy ? 'Loading dividends, splits and earnings dates…' : 'Press Refresh to add dividends, splits, rights issues and earnings dates for your names.'}</p>` : '') + (calNow().bi.length ? '' : `<p class="cap">${esc(E.MARKET_CAL.biNote)}</p>`)
-    + `<p class="cap">IDX dates come from Pluang’s corporate-action records. US stocks list earnings dates only; their dividends count in backtests at the trailing yield${usY.length ? ` (${usY.map(([k, v]) => E.parseKey(k).sym + ' ' + (v.yield * 100).toFixed(2) + '%').join(', ')})` : ''}, net of ${Math.round(divTax().us * 100)}% US tax. IDX dividends count net of ${Math.round(divTax().idx * 100)}%.</p>`;
-}
 $('calBtn').addEventListener('click', () => loadCorp(corpKeys(), true));
 
 /* ---------- live book check ---------- */
@@ -1794,7 +1846,8 @@ function renderDiscover() {
   $('themeCov').textContent = t ? `price ${t.coverage.price}/${t.coverage.of} · news ${t.coverage.news}/${t.coverage.of} · web ${t.coverage.web}/${t.coverage.of}` : sc ? 'not in the last scan' : '';
   const rows = t ? t.rows.slice() : [];
   const seen = new Set(rows.map((r) => r.key)); for (const k of th.keys) if (!seen.has(k)) rows.push({ key: k, missing: true });
-  $('heatT').innerHTML = `<thead><tr><th>Name</th><th>Heat</th><th class="c-dl">Change</th><th>1M</th><th class="c-m3">3M</th><th class="c-hi">Off high</th><th class="c-act">Activity</th><th>News 7d</th><th class="c-web">Web &amp; social</th></tr></thead><tbody>${rows.map((r) => {
+  const pgH = pageOf('heat:' + th.id, rows, PG(10, 8), st.openRow ? rows.findIndex((r) => r.key === st.openRow) : null); $('heatPg').innerHTML = pgH.html;
+  $('heatT').innerHTML = `<thead><tr><th>Name</th><th>Heat</th><th class="c-dl">Change</th><th>1M</th><th class="c-m3">3M</th><th class="c-hi">Off high</th><th class="c-act">Activity</th><th>News 7d</th><th class="c-web">Web &amp; social</th></tr></thead><tbody>${pgH.rows.map((r) => {
     if (r.missing) return `<tr class="miss"><td class="c-nm"><b>${esc(symOf(r.key))}</b> <span class="sm dim">${esc(clsOf(r.key))}</span></td><td colspan="8" class="dim sm">${sc ? 'no data in the last scan' : 'not scanned yet'}</td></tr>`;
     const open = st.openRow === r.key;
     return `<tr data-k="${esc(r.key)}" class="${open ? 'on' : ''}"><td class="c-nm"><b>${esc(symOf(r.key))}</b> <span class="sm dim">${esc(clsOf(r.key))}</span>${r.hotWhy ? ` <span class="chip up">${esc(r.hotWhy)}</span>` : ''}<span class="psub">1M ${pc(r.m1)} · 3M ${pc(r.m3)}${r.n7 != null ? ` · ${r.n7} news${r.bull || r.bear ? ` (${r.bull || 0}▲ ${r.bear || 0}▼)` : ''}` : ''}${r.webBuzz ? ' · web ' + esc(r.webBuzz) : ''}${r.delta != null && Math.abs(r.delta) >= 0.05 ? ` · ${r.delta > 0 ? '▲' : '▼'}${Math.abs(r.delta).toFixed(2)}` : ''}</span></td>
@@ -2224,6 +2277,7 @@ function updateStamps() {
     let k, t;
     if (id === 'corp') { const at = st.corp && Date.parse(st.corp.at); [k, t] = st.corpBusy ? ['busy', 'loading…'] : at ? [Date.now() - at > 3 * 864e5 ? 'stale' : Date.now() - at > 864e5 ? 'aging' : 'fresh', ago(at)] : ['none', 'not loaded']; }
     else if (id === 'scan') { const at = st.scan && Date.parse(st.scan.generatedAt); [k, t] = st.scanBusy ? ['busy', 'scanning…'] : at ? [Date.now() - at > 26 * 3600e3 ? 'stale' : Date.now() - at > 12 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'scanned')] : ['none', 'not scanned']; }
+    else if (id === 'bt') [k, t] = !st.bt ? ['busy', 'backtesting…'] : ['fresh', `backtest ${st.btPeriod}M · ` + ago(st.btAt || Date.now()).replace('loaded ', '')];
     else if (id === 'review') { const at = st.review && Date.parse(st.review.at); [k, t] = st.reviewBusy ? ['busy', 'reviewing…'] : at ? [Date.now() - at > 30 * 3600e3 ? 'stale' : Date.now() - at > 14 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'reviewed')] : ['none', 'not reviewed']; }
     else if (id === 'owners') { const at = st.owners && Date.parse(st.owners.at); [k, t] = at ? [Date.now() - at > 3 * 864e5 ? 'stale' : Date.now() - at > 30 * 3600e3 ? 'aging' : 'fresh', ago(at).replace('loaded', 'updated')] : ['none', 'no cloud data yet']; }
     else if (id === 'acct') [k, t] = st.acctBusy ? ['busy', 'loading…'] : st.acctAt ? [Date.now() - st.acctAt > 4 * 3600e3 ? 'stale' : Date.now() - st.acctAt > 3600e3 ? 'aging' : 'fresh', ago(st.acctAt)] : ['none', 'not loaded'];
@@ -2451,8 +2505,9 @@ function renderScreen() {
   }).filter((r) => (peMax == null || (r.pe != null && r.pe <= peMax)) && (yMin == null || (r.divYield != null && r.divYield * 100 >= yMin)) && (roeMin == null || (r.roe != null && r.roe * 100 >= roeMin)));
   const asc = sortK === 'pe' || sortK === 'pb';
   rows.sort((a, b) => { const x = a[sortK], y = b[sortK]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return asc ? x - y : y - x; });
+  const pgS = pageOf('scr:' + st.scrSrc, rows, PG(12, 8)); $('scrPg').innerHTML = have ? pgS.html : ''; $('scrCount').textContent = have ? `${rows.length} names · ${have} with data` : '';
   if (!have) { $('scrT').innerHTML = `<tbody><tr><td class="empty">${st.corpBusy ? 'Loading fundamentals…' : 'Press Load fundamentals to fetch ratios for these names (about a minute for all of them).'}</td></tr></tbody>`; return; }
-  $('scrT').innerHTML = `<thead><tr><th>Symbol</th><th>Sector</th><th>P/E</th><th>P/B</th><th>Yield</th><th>ROE</th><th>Net margin</th><th>Market cap</th><th>Analyst upside</th><th>Heat</th></tr></thead><tbody>${rows.map((r) => `<tr><td><button class="ghost lnk" data-sym="${esc(r.k)}" style="min-height:0;padding:2px 6px"><b>${esc(symOf(r.k))}</b></button> <span class="sm dim">${esc(clsOf(r.k))}</span></td><td class="sm">${esc((r.fu && r.fu.sector) || '—')}</td><td class="mono">${r.pe != null ? fmtN(r.pe) + '×' : '—'}</td><td class="mono">${r.pb != null ? fmtN(r.pb, 2) + '×' : '—'}</td><td class="mono">${pct0(r.divYield)}</td><td class="mono ${cls(r.roe)}">${pct0(r.roe)}</td><td class="mono ${cls(r.npm)}">${pct0(r.npm)}</td><td class="mono">${r.fu && r.fu.mcapUSD ? '$' + (r.fu.mcapUSD >= 1e12 ? (r.fu.mcapUSD / 1e12).toFixed(2) + 'T' : (r.fu.mcapUSD / 1e9).toFixed(1) + 'B') : r.mcap ? 'Rp' + (r.mcap >= 1e12 ? Math.round(r.mcap / 1e12).toLocaleString('en-US') + 'T' : (r.mcap / 1e9).toFixed(0) + 'B') : '—'}</td><td class="mono ${cls(r.upside)}">${pc(r.upside)}</td><td class="mono">${r.heat != null ? fmtN(r.heat, 2) : '—'}</td></tr>`).join('') || '<tr><td class="empty">No names pass these filters.</td></tr>'}</tbody>`;
+  $('scrT').className = 'ctable'; $('scrT').innerHTML = `<thead><tr><th>Symbol</th><th>Sector</th><th>P/E</th><th>P/B</th><th>Yield</th><th>ROE</th><th>Net margin</th><th>Market cap</th><th>Analyst upside</th><th>Heat</th></tr></thead><tbody>${pgS.rows.map((r) => `<tr><td class="c-main"><button class="ghost lnk" data-sym="${esc(r.k)}" style="min-height:0;padding:2px 6px"><b>${esc(symOf(r.k))}</b></button> <span class="sm dim">${esc(clsOf(r.k))}</span><span class="psub">${esc((r.fu && r.fu.sector) || '')} · P/E ${r.pe != null ? fmtN(r.pe) + '×' : '—'} · yield ${pct0(r.divYield)} · ROE ${pct0(r.roe)}</span></td><td class="sm">${esc((r.fu && r.fu.sector) || '—')}</td><td class="mono">${r.pe != null ? fmtN(r.pe) + '×' : '—'}</td><td class="mono">${r.pb != null ? fmtN(r.pb, 2) + '×' : '—'}</td><td class="mono">${pct0(r.divYield)}</td><td class="mono ${cls(r.roe)}">${pct0(r.roe)}</td><td class="mono ${cls(r.npm)}">${pct0(r.npm)}</td><td class="mono">${r.fu && r.fu.mcapUSD ? '$' + (r.fu.mcapUSD >= 1e12 ? (r.fu.mcapUSD / 1e12).toFixed(2) + 'T' : (r.fu.mcapUSD / 1e9).toFixed(1) + 'B') : r.mcap ? 'Rp' + (r.mcap >= 1e12 ? Math.round(r.mcap / 1e12).toLocaleString('en-US') + 'T' : (r.mcap / 1e9).toFixed(0) + 'B') : '—'}</td><td class="mono ${cls(r.upside)}">${pc(r.upside)}</td><td class="mono c-side">${r.heat != null ? fmtN(r.heat, 2) : '—'}</td></tr>`).join('') || '<tr><td class="empty">No names pass these filters.</td></tr>'}</tbody>`;
 }
 for (const id of ['scrSrc', 'scrSort']) $(id).addEventListener('change', (e) => { if (id === 'scrSrc') st.scrSrc = e.target.value; renderScreen(); });
 for (const id of ['scrPe', 'scrYld', 'scrRoe']) $(id).addEventListener('input', () => schedule(renderScreen));
@@ -2469,7 +2524,7 @@ function renderAnalysis() {
   const tot = Object.values(pf.byStrat).reduce((a, x) => { for (const k of ['realized', 'unrealized', 'dividends', 'fees', 'closes', 'wins', 'trades']) a[k] += x[k] || 0; return a; }, { realized: 0, unrealized: 0, dividends: 0, fees: 0, closes: 0, wins: 0, trades: 0 });
   const tile = (l, v, cl, sub) => `<div class="tile"><div class="l">${esc(l)}</div><div class="v ${cl || ''}">${esc(v)}</div><div class="b">${esc(sub || '')}</div></div>`;
   $('perfTiles').innerHTML = tile('Realized', rpS(tot.realized), cls(tot.realized), `${tot.closes} closing sells`) + tile('Unrealized', rpS(tot.unrealized), cls(tot.unrealized), 'open positions') + tile('Dividends', rpS(tot.dividends), '', 'after tax') + tile('Fees paid', rpS(tot.fees), '', `${tot.trades} trades`) + tile('Win rate', tot.closes ? pct0(tot.wins / tot.closes, 0) : '—', '', 'of closing sells') + tile('Total', rpS(tot.realized + tot.unrealized + tot.dividends), cls(tot.realized + tot.unrealized + tot.dividends), 'realized + open + dividends');
-  $('perfNote').textContent = `${b} book · ${fills.length} fills${fills.length >= 500 ? ' (latest 500)' : ''}`;
+  $('perfNote').textContent = st.itab.anl === 'perf' ? `${b} book · ${fills.length} fills${fills.length >= 500 ? ' (latest 500)' : ''}` : '';
   const ids = Object.keys(pf.byStrat).sort((x, y) => pf.byStrat[y].total - pf.byStrat[x].total);
   $('perfT').innerHTML = ids.length ? `<thead><tr><th>Strategy</th><th>Realized</th><th>Unrealized</th><th>Dividends</th><th>Fees</th><th>Total</th><th>Win rate</th><th>Trades</th></tr></thead><tbody>${ids.map((id) => { const x = pf.byStrat[id]; return `<tr><td>${esc(stratName(id))}</td><td class="mono ${cls(x.realized)}">${rpS(x.realized)}</td><td class="mono ${cls(x.unrealized)}">${rpS(x.unrealized)}</td><td class="mono">${rpS(x.dividends)}</td><td class="mono">${rpS(x.fees)}</td><td class="mono ${cls(x.total)}"><b>${rpS(x.total)}</b></td><td class="mono">${x.closes ? pct0(x.wins / x.closes, 0) : '—'}</td><td class="mono">${x.trades}</td></tr>`; }).join('')}</tbody>` : `<tbody><tr><td class="empty">No fills in the ${b} book yet.</td></tr></tbody>`;
   const ks = Object.entries(pf.byKey).filter(([, x]) => Math.abs(x.total) > 0).sort((x, y) => y[1].total - x[1].total), sel = ks.length > 12 ? ks.slice(0, 6).concat(ks.slice(-6)) : ks, mx = Math.max(1, ...sel.map(([, x]) => Math.abs(x.total)));
@@ -2478,7 +2533,7 @@ function renderAnalysis() {
   const ex = E.exposure(book, st.prices, f, fundAll());
   const bars = (rows, lab) => `<div class="brs">${rows.map((r) => `<div class="br" data-tip="${esc(`${lab(r.k)} · ${rpS(r.valueIDR)} · ${pct0(r.w)}`)}"><span class="n">${esc(lab(r.k))}</span><span class="tr"><i style="left:0;width:${(Math.max(0, r.w) * 100).toFixed(1)}%"></i></span><span class="v">${pct0(r.w, 0)}</span></div>`).join('')}</div>`;
   const CL = { us: 'US stocks', idx: 'IDX stocks', cx: 'Crypto', cash: 'Cash' };
-  $('expNote').textContent = ex.equityIDR ? rpS(ex.equityIDR) : '';
+  $('expNote').textContent = st.itab.anl === 'exp' && ex.equityIDR ? rpS(ex.equityIDR) : '';
   $('expBox').innerHTML = ex.equityIDR ? `<p class="glabel" style="margin:0 0 6px">Asset class</p>${bars(ex.byClass, (k) => CL[k] || k)}<p class="glabel" style="margin:14px 0 6px">Currency</p>${bars(ex.byCcy, (k) => k)}<p class="glabel" style="margin:14px 0 6px">Sector</p>${bars(ex.bySector.slice(0, 8), (k) => k)}${ex.bySector.some((r) => r.k === 'Unknown') ? '<p class="cap">Sectors fill in once fundamentals are loaded (Markets › Coming up › Refresh).</p>' : ''}` : '<p class="empty">This book is empty.</p>';
   $('concBox').innerHTML = ex.equityIDR ? `<div class="kv"><span>Largest names</span></div>${bars(ex.top.map((t) => ({ k: t.key, valueIDR: t.valueIDR, w: t.w })), (k) => symOf(k))}
     <div class="kv" style="margin-top:10px"><span>Effective number of names</span><b>${fmtN(ex.effectiveN)}</b></div><p class="cap" style="margin-top:2px">If every name had the same weight, this is how many you would hold. Low means a few names drive everything.</p>
@@ -2523,7 +2578,8 @@ function renderJournal() {
   }
   const tg = Object.entries(stat).sort((x, y) => y[1].pnl - x[1].pnl);
   $('jTagT').innerHTML = tg.length ? `<thead><tr><th>Tag</th><th>Closed trades</th><th>Win rate</th><th>Average return</th><th>Realized</th></tr></thead><tbody>${tg.map(([t, s]) => `<tr><td><span class="tagc">#${esc(t)}</span></td><td class="mono">${s.n}</td><td class="mono">${pct0(s.w / s.n, 0)}</td><td class="mono ${cls(s.rn ? s.ret / s.rn : null)}">${pc(s.rn ? s.ret / s.rn : null)}</td><td class="mono ${cls(s.pnl)}">${rpS(s.pnl)}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="empty">Tag a few trades below; once a tagged position is sold, its result shows here.</td></tr></tbody>';
-  const shown = items.filter((x) => !st.jFilter || (st.jFilter === '__noted' ? st.journal[x.ref] && st.journal[x.ref].note : tagsOf(x.ref).includes(st.jFilter))).slice(0, 120);
+  const filt = items.filter((x) => !st.jFilter || (st.jFilter === '__noted' ? st.journal[x.ref] && st.journal[x.ref].note : tagsOf(x.ref).includes(st.jFilter)));
+  const pgJ = pageOf('j:' + b + st.jFilter, filt, PG(8, 6)); $('jPg').innerHTML = pgJ.html; const shown = pgJ.rows;
   $('jList').innerHTML = shown.length ? shown.map((x) => {
     const j = st.journal[x.ref] || {}, o = x.f || x.t, c = clsOf(o.key), r = x.f && pf.perFill[x.f.id];
     const side = x.kind === 'ticket' ? `ticket · ${esc(o.status || 'pending')}` : o.side === 'DIV' ? 'dividend' : o.side.toLowerCase();
@@ -2568,15 +2624,17 @@ function renderGoals() {
   const f = (id, l, v, ex = '') => `<div><label for="${id}">${l}</label><input id="${id}" value="${esc(v)}" ${ex}></div>`;
   $('goalCard').innerHTML = `<div class="hd"><h3>${esc(g.name)}</h3><span class="sm dim">${gs.some((x) => x.id === g.id) ? '' : 'not saved yet'}</span></div><div class="bd">
     <div class="tiles">${[['Chance of reaching it', pct0(r.pReach, 0), 'of 2,000 simulated paths'], ['Middle outcome', rpS(r.median), `you put in ${rpS(r.contributed)}`], ['Monthly for a 50% chance', rpS(need), need > g.monthly ? `${rpS(need - g.monthly)} more than now` : 'you are on track']].map(([l, v, b]) => `<div class="tile"><div class="l">${l}</div><div class="v">${esc(v)}</div><div class="b">${esc(b)}</div></div>`).join('')}</div>
+    <div class="cols2w" style="margin-top:10px"><div>
     <svg class="chart" id="goalSvg" role="img" aria-label="Range of outcomes by year" style="height:220px"></svg>
     <div class="legend"><span><svg width="14" height="10"><rect width="14" height="10" fill="var(--acc)" opacity=".22"/></svg>middle 80% of paths</span><span><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--acc)" stroke-width="2"/></svg>middle outcome</span><span><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/></svg>target</span></div>
-    <form id="goalForm" class="sgrid" style="margin-top:12px" autocomplete="off">
+    </div><details class="gform" ${(st.goalFormOpen ?? !narrow()) ? 'open' : ''}><summary class="glabel" style="margin:0 0 6px;cursor:pointer">Assumptions</summary>
+    <form id="goalForm" class="sgrid" autocomplete="off">
       ${f('gName', 'Name', g.name, 'maxlength="40"')}${f('gTarget', 'Target (Rp)', g.target, 'type="number" min="0" step="1000000"')}${f('gYears', 'Years', g.years, 'type="number" min="1" max="50" step="1"')}
       ${f('gStart', 'Starting amount (Rp)', g.start, 'type="number" min="0" step="1000000"')}${f('gMonthly', 'Monthly top-up (Rp)', g.monthly, 'type="number" min="0" step="100000"')}${f('gGrowth', 'Top-up raise per year (%)', +(g.growth * 100).toFixed(1), 'type="number" min="0" max="50" step="1"')}
       <div><label for="gPreset">Assumed returns</label><select id="gPreset">${Object.entries(RISK_PRESETS).map(([k, v]) => `<option value="${k}" ${g.preset === k ? 'selected' : ''}>${esc(v[2])}</option>`).join('')}<option value="custom" ${g.preset === 'custom' ? 'selected' : ''}>Custom</option></select></div>
       ${f('gRet', 'Return per year (%)', +(g.annRet * 100).toFixed(1), 'type="number" step="0.5"' + (g.preset !== 'custom' ? ' disabled' : ''))}${f('gVol', 'Yearly swing (%)', +(g.annVol * 100).toFixed(1), 'type="number" min="0" step="1"' + (g.preset !== 'custom' ? ' disabled' : ''))}
     </form>
-    <div class="acts">${gs.some((x) => x.id === g.id) ? '<button type="button" class="ghost" id="goalDel">Delete</button>' : ''}<span class="grow"></span><button type="button" class="ghost" id="goalUseBook">Start from the live book</button><button type="button" class="pri" id="goalSave">Save goal</button></div>
+    <div class="acts">${gs.some((x) => x.id === g.id) ? '<button type="button" class="ghost" id="goalDel">Delete</button>' : ''}<span class="grow"></span><button type="button" class="ghost" id="goalUseBook">Start from the live book</button><button type="button" class="pri" id="goalSave">Save goal</button></div></details></div>
     <p class="cap">A Monte Carlo of monthly returns with the return and swing you choose. Past returns don’t promise future ones; treat this as a rough planning aid, not advice.</p></div>`;
   drawGoal(g, r);
 }
@@ -2606,6 +2664,7 @@ $('goalCard').addEventListener('click', async (e) => {
   if (t.id === 'goalDel') { const g = readGoal(); if (!(await ask('Delete this goal?', `<p>${esc(g.name)} will be removed.</p>`, 'Delete'))) return; try { await db.doc('goals/' + g.id).delete(); st.goalSel = null; } catch (er) { toast('Couldn’t delete: ' + errMsg(er)); } }
   if (t.id === 'goalUseBook') { $('gStart').value = Math.round(bookEquity('live')); $('goalCard').dispatchEvent(new Event('change')); }
 });
+$('goalCard').addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('gform')) st.goalFormOpen = e.target.open; }, true);
 $('goalList').addEventListener('click', (e) => { const b = e.target.closest('[data-gid]'); if (!b) return; st.goalSel = b.dataset.gid; st.goalDraft = null; renderGoals(); });
 $('goalNew').addEventListener('click', () => { st.goalDraft = goalDefaults(); st.goalSel = '__draft'; renderGoals(); $('goalCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
@@ -2645,8 +2704,11 @@ $('taxYear').addEventListener('change', (e) => { st.taxYear = +e.target.value; r
 
 /* ---------- activity sub-views ---------- */
 function renderActView() {
-  for (const b of $('actSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.actView));
-  for (const d of document.querySelectorAll('[data-av]')) d.hidden = d.dataset.av !== st.actView;
+  syncView('activity');
+  if (st.actView === 'overview') { renderPortfolio(); renderOvSide(); }
+  if (st.actView === 'alerts') renderAlerts();
+  if (st.actView === 'history') { syncITabs('hist'); renderModels(); renderTimeline(); renderLog(); }
+  if (st.actView === 'analysis') syncITabs('anl');
   if (st.actView === 'analysis') renderAnalysis();
   if (st.actView === 'journal') renderJournal();
   if (st.actView === 'goals') renderGoals();
@@ -2696,9 +2758,8 @@ const sectorsOf = () => [...new Set(themes().map((t) => t.sector || 'My themes')
 const QUAD_ORDER = { Leading: 0, Improving: 1, Weakening: 2, Lagging: 3 };
 const qchip = (q) => (q ? `<span class="qchip q-${esc(q)}">${esc(q)}</span>` : '<span class="dim">—</span>');
 function renderDiscView() {
-  for (const b of $('discSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === st.discView));
-  for (const d of document.querySelectorAll('[data-dv]')) d.hidden = d.dataset.dv !== st.discView;
-  if (st.discView === 'sectors') renderSectors();
+  syncView('discover');
+  if (st.discView === 'sectors') { syncITabs('secv'); renderSectors(); }
   if (st.discView === 'owners') renderOwners();
   if (st.discView === 'screen') renderScreen();
 }
@@ -2712,18 +2773,20 @@ function renderSectors() {
   const rv = st.review, ts = themes().filter((t) => st.secSector === 'all' || t.sector === st.secSector), ids = new Set(ts.map((t) => t.id));
   if (!rv || !rv.themes) {
     $('rrgSvg').innerHTML = `<text x="12" y="30" fill="var(--dim)" font-size="15" font-style="italic">${st.reviewBusy ? 'Reviewing…' : 'No review yet. Pick a sector and press Review now, or wait for the morning cloud run.'}</text>`;
-    $('secT').innerHTML = ''; $('secDet').innerHTML = ''; $('sugBox').innerHTML = ''; $('rrgNote').textContent = ''; $('secTNote').textContent = ''; return;
+    $('secT').innerHTML = ''; $('secDet').innerHTML = ''; $('sugBox').innerHTML = ''; $('rrgNote').textContent = ''; $('secTNote').textContent = ''; $('secPg').innerHTML = ''; return;
   }
   const rows = Object.values(rv.themes).filter((t) => ids.has(t.id));
-  const live = rows.filter((t) => !t.skipped).sort((a, b) => (b.score ?? -9) - (a.score ?? -9)), skipped = rows.filter((t) => t.skipped);
-  $('rrgNote').textContent = `${live.length} themes${skipped.length ? ` · ${skipped.length} not reviewed yet` : ''} · ${rv.source === 'page' ? 'reviewed here' : 'cloud review'}`;
+  const live = rows.filter((t) => !t.skipped).sort((a, b) => (b.score ?? -9) - (a.score ?? -9)), skippedAll = rows.filter((t) => t.skipped);
+  const listAll = live.concat(skippedAll), pgT = pageOf('sec:' + st.secSector, listAll, PG(7, 6), st.secTheme ? listAll.findIndex((t) => t.id === st.secTheme) : null); $('secPg').innerHTML = pgT.html;
+  const pageIds = new Set(pgT.rows.map((t) => t.id)), skipped = skippedAll.filter((t) => pageIds.has(t.id)), livePage = live.filter((t) => pageIds.has(t.id));
+  $('rrgNote').textContent = `${live.length} themes${skippedAll.length ? ` · ${skippedAll.length} not reviewed yet` : ''} · ${rv.source === 'page' ? 'reviewed here' : 'cloud review'}`;
   drawRRG(rows.filter((t) => !t.skipped && t.ratio != null && t.mom != null));
   $('secTNote').textContent = rv.order ? `ranked by score · ${rv.suggestions.length} suggestions` : '';
   const ago2 = (at) => (at ? ago(Date.parse(at)).replace('loaded ', '') : '—');
-  $('secT').innerHTML = `<thead><tr><th>Theme</th><th>Sector</th><th>Quadrant</th><th>Verdict</th><th>1M vs market</th><th>3M vs market</th><th>Breadth</th><th>Heat</th><th>Owners</th><th>Score</th><th>Reviewed</th></tr></thead><tbody>${live.map((t) => `<tr data-tid="${esc(t.id)}" class="${t.id === st.secTheme ? 'on' : ''}"><td class="c-nm"><b>${esc(t.name)}</b>${t.changed ? ` <span class="sm dim">${esc(t.changed)}</span>` : ''}<span class="psub">${esc(t.verdict || '')} · 3M vs market ${pc(t.rel3)} · breadth ${t.b50 != null ? Math.round(t.b50 * 100) + '%' : '—'}</span></td><td class="sm c-sec">${esc(t.sector)}</td><td class="c-q">${qchip(t.quad)}</td><td class="c-v">${esc(t.verdict || '—')}</td>
+  $('secT').innerHTML = `<thead><tr><th>Theme</th><th>Sector</th><th>Quadrant</th><th>Verdict</th><th>1M vs market</th><th>3M vs market</th><th>Breadth</th><th>Heat</th><th>Owners</th><th>Score</th><th>Reviewed</th></tr></thead><tbody>${livePage.map((t) => `<tr data-tid="${esc(t.id)}" class="${t.id === st.secTheme ? 'on' : ''}"><td class="c-nm"><b>${esc(t.name)}</b>${t.changed ? ` <span class="sm dim">${esc(t.changed)}</span>` : ''}<span class="psub">${esc(t.sector)} · ${esc(t.verdict || '')} · 1M ${pc(t.rel1)} / 3M ${pc(t.rel3)} vs market · breadth ${t.b50 != null ? Math.round(t.b50 * 100) + '%' : '—'}${t.dB50 != null && Math.abs(t.dB50) >= 0.05 ? (t.dB50 > 0 ? ' ▲' : ' ▼') : ''}${t.owners ? ' · owners ' + fmtN(t.owners, 1) : ''}</span></td><td class="sm c-sec">${esc(t.sector)}</td><td class="c-q">${qchip(t.quad)}</td><td class="c-v">${esc(t.verdict || '—')}</td>
     <td class="mono c-r1 ${cls(t.rel1)}">${pc(t.rel1)}</td><td class="mono c-r3 ${cls(t.rel3)}">${pc(t.rel3)}</td><td class="mono c-b">${t.b50 != null ? Math.round(t.b50 * 100) + '%' : '—'}${t.dB50 != null && Math.abs(t.dB50) >= 0.05 ? ` <span class="${t.dB50 > 0 ? 'up' : 'dn'}">${t.dB50 > 0 ? '▲' : '▼'}</span>` : ''}</td><td class="mono c-h">${fmtN(t.heat, 2)}</td><td class="mono c-o ${cls(t.owners)}">${fmtN(t.owners, 1)}</td><td class="mono c-s"><b>${fmtN(t.score, 2)}</b></td><td class="sm dim c-at">${esc(ago2(t.at))}</td></tr>`).join('')}${skipped.map((t) => `<tr class="miss"><td class="c-nm"><b>${esc(t.name)}</b><span class="psub">${esc(t.skipped)}</span></td><td class="sm c-sec">${esc(t.sector)}</td><td colspan="9" class="sm dim c-skip">${esc(t.skipped)}</td></tr>`).join('')}</tbody>`;
   if (!st.secTheme || !rows.some((t) => t.id === st.secTheme)) st.secTheme = live[0] && live[0].id;
-  renderSecDet(); renderSug();
+  renderSecDet(); renderSug(); renderSecTab();
 }
 function drawRRG(rows) {
   const svg = $('rrgSvg'), w = svg.clientWidth || 800, h = svg.clientHeight || 420; svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -2771,20 +2834,28 @@ $('secSel').addEventListener('change', (e) => { st.secSector = e.target.value; s
 const ACT_LABEL = { keep: 'keep', add: 'add', drop: 'drop', watch: 'watch', hold: 'reserve' };
 function renderSecDet() {
   const t = st.review && st.review.themes[st.secTheme]; if (!t || t.skipped) { $('secDet').innerHTML = ''; return; }
-  const pend = (st.review.suggestions || []).filter((x) => x.theme === t.id);
-  $('secDet').innerHTML = `<div class="hd"><h3>${esc(t.name)}</h3><span class="hda">${qchip(t.quad)}<b style="margin-left:8px">${esc(t.verdict)}</b></span></div><div class="bd">
+  const pend = (st.review.suggestions || []).filter((x) => x.theme === t.id), pgN = pageOf('names:' + t.id, t.names, PG(8, 5));
+  $('secDet').innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px"><h3 style="margin:0">${esc(t.name)}</h3>${qchip(t.quad)}<b>${esc(t.verdict)}</b></div><div>
     <p class="sm" style="margin:0 0 8px">${esc(t.why || '')}. Theme return: 1M ${pc(t.r1)}, 3M ${pc(t.r3)}, 6M ${pc(t.r6)}${t.bench ? ` · benchmark ${esc(symOf(t.bench))}` : ''}.</p>
-    <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>List</th><th>Suggestion</th><th>Score</th><th>3M vs theme</th><th>Trend</th><th>Owners</th><th>Why</th></tr></thead><tbody>${t.names.map((x) => `<tr><td><button class="ghost" data-sym="${esc(x.key)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(x.key))}</b></button> <span class="sm dim">${esc(clsOf(x.key))}</span></td>
-      <td class="sm">${esc({ active: 'active', pool: 'reserve', found: 'found in news' }[x.status])}</td><td><span class="qchip act-${esc(x.action)}">${esc(ACT_LABEL[x.action] || x.action)}</span>${(x.action === 'add' || x.action === 'drop') && pend.some((p) => p.key === x.key) ? ` <button class="ghost" data-apply="${esc(t.id)}|${esc(x.key)}|${esc(x.action)}" style="min-height:30px;padding:2px 10px">Apply</button>` : ''}</td>
+    <div class="scroll"><table class="ctable"><thead><tr><th>Name</th><th>List</th><th>Suggestion</th><th>Score</th><th>3M vs theme</th><th>Trend</th><th>Owners</th><th>Why</th></tr></thead><tbody>${pgN.rows.map((x) => `<tr><td class="c-main"><button class="ghost" data-sym="${esc(x.key)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(x.key))}</b></button> <span class="sm dim">${esc(clsOf(x.key))}</span><span class="psub">${esc({ active: 'active', pool: 'reserve', found: 'found in news' }[x.status])} · score ${fmtN(x.score, 2)} · ${esc(x.why || '')}</span></td>
+      <td class="sm">${esc({ active: 'active', pool: 'reserve', found: 'found in news' }[x.status])}</td><td class="c-side"><span class="qchip act-${esc(x.action)}">${esc(ACT_LABEL[x.action] || x.action)}</span>${(x.action === 'add' || x.action === 'drop') && pend.some((p) => p.key === x.key) ? ` <button class="ghost" data-apply="${esc(t.id)}|${esc(x.key)}|${esc(x.action)}" style="min-height:30px;padding:2px 10px">Apply</button>` : ''}</td>
       <td class="mono">${fmtN(x.score, 2)}</td><td class="mono ${cls(x.rel3)}">${pc(x.rel3)}</td><td>${x.trend == null ? '—' : x.trend >= 0.5 ? '<span class="up">▲ up</span>' : x.trend <= -0.5 ? '<span class="dn">▼ down</span>' : '<span class="dim">mixed</span>'}</td><td class="mono ${cls(x.owners)}">${fmtN(x.owners, 1)}</td><td class="sm">${esc(x.why || '')}${x.src && /^https:\/\//.test(x.src) ? ` · <a href="${esc(x.src)}" target="_blank" rel="noopener noreferrer">source</a>` : ''}</td></tr>`).join('')}</tbody></table></div>
-    ${pend.length ? `<div class="acts" style="justify-content:flex-start"><button data-applyall="${esc(t.id)}">Apply ${pend.length} change${pend.length > 1 ? 's' : ''} to this theme</button></div>` : ''}</div>`;
+    <div class="g-foot">${pend.length ? `<button data-applyall="${esc(t.id)}">Apply ${pend.length} change${pend.length > 1 ? 's' : ''} to this theme</button>` : '<span></span>'}<div class="pgrow" style="margin:0">${pgN.html}</div></div></div>`;
 }
+st.secTab = 'names';
+function renderSecTab() {
+  const n = st.review ? (st.review.suggestions || []).filter((x) => themes().some((t) => t.id === x.theme && (st.secSector === 'all' || t.sector === st.secSector))).length : 0;
+  for (const b of $('secTab').querySelectorAll('button')) { b.setAttribute('aria-pressed', String(b.dataset.v === st.secTab)); if (b.dataset.v === 'sug') b.textContent = `Suggested changes${n ? ` (${n})` : ''}`; }
+  $('secDet').hidden = st.secTab !== 'names'; $('sugBox').hidden = st.secTab !== 'sug';
+}
+$('secTab').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; st.secTab = b.dataset.v; renderSecTab(); });
 function renderSug() {
   const rv = st.review, ids = new Set(themes().filter((t) => st.secSector === 'all' || t.sector === st.secSector).map((t) => t.id));
-  const list = (rv.suggestions || []).filter((x) => ids.has(x.theme)), name = (id) => (rv.themes[id] || {}).name || id;
+  const listAll = (rv.suggestions || []).filter((x) => ids.has(x.theme)), name = (id) => (rv.themes[id] || {}).name || id;
+  const pgG = pageOf('sug:' + st.secSector, listAll, PG(6, 5)), list = pgG.rows;
   const moves = (rv.moves || []).filter((m) => ids.has(m.from) || ids.has(m.to));
   $('sugBox').innerHTML = (list.length ? `<ul class="sugl">${list.map((x) => `<li><span><span class="qchip act-${esc(x.action)}">${esc(x.action)}</span> <button class="ghost" data-sym="${esc(x.key)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(x.key))}</b></button> ${x.action === 'add' ? 'to' : 'from'} ${esc(name(x.theme))}<br><span class="sm dim">${esc(x.why)}</span></span><button class="ghost" data-apply="${esc(x.theme)}|${esc(x.key)}|${esc(x.action)}">Apply</button></li>`).join('')}</ul>
-    <div class="acts" style="justify-content:flex-start"><button data-applyall="*">Apply all ${list.length}</button></div>` : '<p class="empty">No changes suggested. Names need two strong (or weak) reviews in a row before a change is suggested.</p>')
+    <div class="g-foot"><button data-applyall="*">Apply all ${listAll.length}</button><div class="pgrow" style="margin:0">${pgG.html}</div></div>` : '<p class="empty">No changes suggested. Names need two strong (or weak) reviews in a row before a change is suggested.</p>')
     + (moves.length ? `<p class="glabel" style="margin:14px 0 6px">Where attention could move</p><ul class="sugl">${moves.map((m) => `<li><span><b>${esc(name(m.from))}</b> → <b>${esc(name(m.to))}</b><br><span class="sm dim">${esc(m.why)}</span></span><span></span></li>`).join('')}</ul><p class="cap">Theme rotation strategies keep their own capital; to act on a move, change those strategies’ capital or try the Sector rotation strategy.</p>` : '');
 }
 async function applySug(list) {
@@ -2861,10 +2932,12 @@ function renderOwners() {
   const all = ownersAll(), keys = ownScope().filter((k) => !k.startsWith('cx:')), have = keys.filter((k) => all[k]);
   $('ownNote').textContent = `${have.length} of ${keys.length} names have owner data`;
   const box = $('ownMap'), W = box.clientWidth || 800, H = box.clientHeight || 380;
-  const rects = E.treemap(keys.map((k) => ({ id: k, w: 1 })), W, H);
-  box.innerHTML = rects.map((r) => { const o = all[r.id], m = o ? o.score : null, small = r.w < 46 || r.h < 30; return `<div class="t" tabindex="0" role="button" data-sym="${esc(r.id)}" data-tip="${esc(symOf(r.id) + (o ? ` · ${fmtN(m, 1)}\n${ownerText(o)}` : ' · no data'))}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;width:${r.w.toFixed(1)}px;height:${r.h.toFixed(1)}px;background:${o && m ? divCol(m, 3) : 'var(--grp2)'}">${small ? '' : `<b>${esc(symOf(r.id))}</b><span class="mono">${o ? (m > 0 ? '+' : '') + fmtN(m, 1) : '·'}</span>`}</div>`; }).join('') || '<p class="empty" style="padding:14px">No names.</p>';
-  const rows = have.map((k) => ({ k, o: all[k] })).filter((x) => x.o.score).sort((a, b) => Math.abs(b.o.score) - Math.abs(a.o.score)).slice(0, 40);
-  $('ownT').innerHTML = rows.length ? `<thead><tr><th>Name</th><th>Source</th><th>Score</th><th>What happened</th><th>As of</th></tr></thead><tbody>${rows.map(({ k, o }) => `<tr><td><button class="ghost" data-sym="${esc(k)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(k))}</b></button> <span class="sm dim">${esc(clsOf(k))}</span></td><td class="sm">${esc(o.src || '')}${o.funds ? ' + 13F' : ''}</td><td class="mono ${cls(o.score)}"><b>${o.score > 0 ? '+' : ''}${fmtN(o.score, 1)}</b></td><td class="sm">${esc(ownerText(o))}</td><td class="sm dim">${esc(o.to || (o.at || '').slice(0, 10))}</td></tr>`).join('')}</tbody>`
+  const withMoves = keys.filter((k) => all[k] && all[k].score), rects = E.treemap(withMoves.map((k) => ({ id: k, w: 0.5 + Math.min(3, Math.abs(all[k].score)) })), W, H);
+  box.innerHTML = rects.map((r) => { const o = all[r.id], m = o ? o.score : null, small = r.w < 46 || r.h < 30; return `<div class="t" tabindex="0" role="button" data-sym="${esc(r.id)}" data-tip="${esc(symOf(r.id) + (o ? ` · ${fmtN(m, 1)}\n${ownerText(o)}` : ' · no data'))}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;width:${r.w.toFixed(1)}px;height:${r.h.toFixed(1)}px;background:${o && m ? divCol(m, 3) : 'var(--grp2)'}">${small ? '' : `<b>${esc(symOf(r.id))}</b><span class="mono">${o ? (m > 0 ? '+' : '') + fmtN(m, 1) : '·'}</span>`}</div>`; }).join('') || `<p class="empty" style="padding:14px">No reported moves for these ${keys.length} names yet.</p>`;
+  $('ownNote').textContent = `${withMoves.length} with moves · ${have.length} of ${keys.length} names have data`;
+  const rowsAll = have.map((k) => ({ k, o: all[k] })).filter((x) => x.o.score).sort((a, b) => Math.abs(b.o.score) - Math.abs(a.o.score));
+  const pgO = pageOf('own:' + (st.ownSel || 'all'), rowsAll, PG(10, 6)); $('ownPg').innerHTML = pgO.html; const rows = pgO.rows;
+  $('ownT').innerHTML = rowsAll.length ? `<thead><tr><th>Name</th><th>Source</th><th>Score</th><th>What happened</th><th>As of</th></tr></thead><tbody>${rows.map(({ k, o }) => `<tr><td class="c-main"><button class="ghost" data-sym="${esc(k)}" style="min-height:0;padding:0 4px;box-shadow:none"><b>${esc(symOf(k))}</b></button> <span class="sm dim">${esc(clsOf(k))}</span><span class="psub">${esc(ownerText(o))}</span></td><td class="sm">${esc(o.src || '')}${o.funds ? ' + 13F' : ''}</td><td class="mono c-side ${cls(o.score)}"><b>${o.score > 0 ? '+' : ''}${fmtN(o.score, 1)}</b></td><td class="sm">${esc(ownerText(o))}</td><td class="sm dim">${esc(o.to || (o.at || '').slice(0, 10))}</td></tr>`).join('')}</tbody>`
     : `<tbody><tr><td class="empty">${keys.some((k) => k.startsWith('idx:')) ? 'No moves yet. IDX holder changes appear once two shareholder snapshots differ (press Update IDX holders now and again in a week or two). ' : ''}US insider trades come from the morning cloud run.</td></tr></tbody>`;
 }
 $('ownMap').addEventListener('pointermove', (e) => { const t = e.target.closest('.t'); tipAt(e, t ? t.dataset.tip : null); });
@@ -2889,6 +2962,193 @@ function wireDb3() {
   db.doc('review/found').onSnapshot((s) => { st.found = s.exists ? s.data() : null; }, err);
   db.doc('owners/latest').onSnapshot((s) => { st.owners = s.exists ? s.data() : null; sec(); }, err);
   db.collection('ownsnap').onSnapshot((s) => { const m = {}; s.docs.forEach((d) => { const x = d.data(); if (x && x.key) m[x.key] = x.snaps || []; }); st.ownsnap = m; sec(); }, err);
+}
+
+/* ---------- layout system: views per tab, pager, primary action top-right ---------- */
+st.pg = {}; st.pgFocus = {};
+const PGR = {}; // pager id prefix -> renderer
+function pageOf(id, arr, size, focusIdx) {
+  const n = Math.max(1, Math.ceil(arr.length / size));
+  let p = st.pg[id] || 0;
+  if (focusIdx != null && focusIdx >= 0 && st.pgFocus[id] !== focusIdx) { p = Math.floor(focusIdx / size); st.pgFocus[id] = focusIdx; }
+  p = Math.min(Math.max(0, p), n - 1); st.pg[id] = p;
+  const html = n > 1 ? `<span class="pager" data-pgid="${esc(id)}"><button class="ghost" data-pg="-1" ${p === 0 ? 'disabled' : ''} aria-label="Previous page">‹</button><span>${p * size + 1}–${Math.min(arr.length, (p + 1) * size)} of ${arr.length}</span><button class="ghost" data-pg="1" ${p >= n - 1 ? 'disabled' : ''} aria-label="Next page">›</button></span>` : '';
+  return { rows: arr.slice(p * size, p * size + size), html, page: p, pages: n, from: p * size };
+}
+const PG = (desk, phone) => (narrow() ? phone : desk);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pg]'); if (!b) return; const w = b.closest('[data-pgid]'); if (!w) return;
+  const id = w.dataset.pgid; st.pg[id] = (st.pg[id] || 0) + +b.dataset.pg; const fn = PGR[id.split(':')[0]]; if (fn) fn();
+});
+const VIEWS = {
+  markets: { seg: 'mkSeg', attr: 'mv', key: 'mkView', def: 'overview', all: ['overview', 'calendar', 'heatmap', 'prices'] },
+  discover: { seg: 'discSeg', attr: 'dv', key: 'discView', def: 'heat', all: ['heat', 'sectors', 'owners', 'screen'] },
+  live: { seg: 'liveSeg', attr: 'lv', key: 'liveView', def: 'tickets', all: ['tickets', 'check', 'account'] },
+  activity: { seg: 'actSeg', attr: 'av', key: 'actView', def: 'overview', all: ['overview', 'analysis', 'journal', 'goals', 'tax', 'alerts', 'history'] },
+};
+try { const sv = JSON.parse(localStorage.getItem('kt-views') || '{}'); for (const [t, v] of Object.entries(sv)) if (VIEWS[t] && VIEWS[t].all.includes(v)) st[VIEWS[t].key] = v; } catch (e) { /* storage unavailable */ }
+for (const [t, c] of Object.entries(VIEWS)) if (!st[c.key]) st[c.key] = c.def;
+// show the current view, its sub-tab and the bar actions that belong to it
+function syncView(tab) {
+  const c = VIEWS[tab]; if (!c) return; const v = st[c.key], sec = $(tab);
+  for (const b of $(c.seg).querySelectorAll('button[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  for (const d of sec.querySelectorAll(`[data-${c.attr}]`)) d.hidden = d.dataset[c.attr] !== v;
+  for (const a of sec.querySelectorAll('.bar [data-for]')) a.hidden = !a.dataset.for.split(' ').includes(v);
+  try { const sv = JSON.parse(localStorage.getItem('kt-views') || '{}'); sv[tab] = v; localStorage.setItem('kt-views', JSON.stringify(sv)); } catch (e) { /* ignore */ }
+  if (st.tab === tab) { const h = `#${tab}/${v}`; if (location.hash !== h) history.replaceState(null, '', h); }
+}
+function setView(tab, v) {
+  const c = VIEWS[tab]; if (!c || !c.all.includes(v)) return; st[c.key] = v;
+  if (tab === 'markets') renderMkView(); else if (tab === 'live') renderLiveView(); else if (tab === 'discover') renderDiscView(); else if (tab === 'activity') renderActView();
+}
+for (const t of ['markets', 'live']) $(VIEWS[t].seg).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setView(t, b.dataset.v); });
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-goview]'); if (!g) return; const [t, v] = g.dataset.goview.split('/'); if (VIEWS[t]) st[VIEWS[t].key] = v; location.hash = '#' + t + '/' + v; });
+
+/* inner tabs inside a card: <div class="seg" data-itabs="g"> + panes [data-ipane="g:v"] */
+st.itab = { anl: 'perf', hist: 'tl', secv: 'list', acct: 'hold' };
+function syncITabs(g) {
+  const v = st.itab[g];
+  for (const b of document.querySelectorAll(`[data-itabs="${g}"] button[data-v]`)) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  for (const p of document.querySelectorAll(`[data-ipane^="${g}:"]`)) p.hidden = p.dataset.ipane !== `${g}:${v}`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-itabs] button[data-v]'); if (!b) return;
+  const g = b.closest('[data-itabs]').dataset.itabs; st.itab[g] = b.dataset.v; syncITabs(g);
+  if (g === 'secv' && st.itab.secv === 'chart') renderSectors();
+  if (g === 'anl') renderAnalysis(); if (g === 'hist') { renderTimeline(); renderLog(); renderModels(); }
+});
+/* ---------- markets views ---------- */
+st.bk = null;
+function renderMkView() {
+  syncView('markets');
+  const v = st.mkView;
+  if (v === 'overview') { renderClocks(); renderMarkets(); renderNextUp(); }
+  if (v === 'calendar') renderCalendar();
+  if (v === 'heatmap') renderHeatmap();
+  if (v === 'prices') renderMarkets();
+}
+function renderBkSeg() {
+  const u = universe(); if (!st.bk || !u.some((b) => b.id === st.bk)) st.bk = u[0] && u[0].id;
+  const html = u.map((b) => `<button data-v="${esc(b.id)}" aria-pressed="${b.id === st.bk}">${esc(b.name)}</button>`).join('');
+  if ($('bkSeg').innerHTML !== html) $('bkSeg').innerHTML = html;
+}
+$('bkSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; st.bk = b.dataset.v; renderMarkets(); });
+
+/* ---------- calendar: Gantt x calendar ---------- */
+st.calStart = null; st.calDay = null; st.calRowPg = 0;
+const wibToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const dow = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
+// every dated event in one list: {date, lane, kind, sym, key, text, sub}
+function calEvents() {
+  const c = corpMap() || {}, out = [];
+  for (const m of E.macroEvents(calNow())) {
+    const tx = m.label.replace(/^(US markets|IDX) /, '').replace(/^./, (x) => x.toUpperCase());
+    if (m.type === 'holiday') out.push({ date: m.date, lane: 'hol', kind: 'hol', sym: m.mkt === 'us' ? 'US' : 'IDX', mkt: m.mkt, text: tx, sub: 'no trading' });
+    else if (m.type === 'early') out.push({ date: m.date, lane: 'hol', kind: 'early', sym: 'US', mkt: 'us', text: tx, sub: 'shortened session' });
+    else out.push({ date: m.date, lane: m.mkt === 'us' ? 'macro-us' : 'macro-id', kind: 'macro', sym: /FOMC/.test(m.label) ? 'FOMC' : /CPI/.test(m.label) ? 'CPI' : /jobs/.test(m.label) ? 'Jobs' : 'BI', text: m.label, sub: m.time ? m.time + ' · markets often move on this' : '' });
+  }
+  for (const [k, v] of Object.entries(c)) for (const e of v.events || []) {
+    const sym = E.parseKey(k).sym, px = st.prices[k] && st.prices[k].price;
+    if (e.type === 'div' && e.amt > 0) {
+      const y = px ? ` · ${(e.amt / px * 100).toFixed(1)}% of today’s price` : '', base = { lane: k, sym, key: k, div: true, amt: e.amt, cum: e.cum, ex: e.ex, pay: e.pay };
+      if (e.cum) out.push({ ...base, date: e.cum, kind: 'cum', text: `Dividend Rp${e.amt.toLocaleString('en-US')}/share: last day to own it (cum)`, sub: `ex ${e.ex ? fmtD(e.ex) : '—'} · paid ${e.pay ? fmtD(e.pay) : '—'}${y}` });
+      if (e.ex) out.push({ ...base, date: e.ex, kind: 'ex', text: `Dividend Rp${e.amt.toLocaleString('en-US')}: goes ex`, sub: 'the price usually drops by about the dividend' });
+      if (e.pay) out.push({ ...base, date: e.pay, kind: 'pay', text: `Dividend Rp${e.amt.toLocaleString('en-US')}: paid`, sub: `to holders on ${e.cum ? fmtD(e.cum) : 'the cum date'}` });
+    } else if (e.type === 'split' && e.date) out.push({ date: e.date, lane: k, kind: 'split', sym, key: k, text: `Stock split ${e.label}`, sub: e.ratio > 1 ? `${e.ratio} new shares for each one held` : 'reverse split' });
+    else if (e.type === 'rights' && (e.cum || e.ex)) out.push({ date: e.cum || e.ex, lane: k, kind: 'rights', sym, key: k, text: `Rights issue ${e.label || ''}`, sub: `${e.price ? 'at Rp' + e.price.toLocaleString('en-US') + ' · ' : ''}own it at the cum date to get rights` });
+    else if (e.type === 'agm' && e.date) out.push({ date: e.date, lane: k, kind: 'agm', sym, key: k, text: e.label || 'Shareholder meeting (RUPS)', sub: 'dividends and corporate actions are often decided here' });
+    else if (e.type === 'earnings' && e.date) out.push({ date: e.date, lane: k, kind: 'earn', sym, key: k, text: 'Earnings', sub: e.label || '' });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+const KIND_TXT = { cum: 'cum date', ex: 'ex date', pay: 'paid', earn: 'earnings', macro: 'macro', hol: 'closed', early: 'early close', split: 'split', rights: 'rights', agm: 'meeting' };
+function renderCalendar() {
+  const n = narrow() ? 7 : 14, today = wibToday();
+  if (!st.calStart) { const d = dow(today); st.calStart = addDays(today, -(d === 0 ? 6 : d - 1)); }
+  const days = Array.from({ length: n }, (_, i) => addDays(st.calStart, i)), end = days[n - 1], idx = Object.fromEntries(days.map((d, i) => [d, i]));
+  const all = calEvents(), held = heldKeySet();
+  const inWin = all.filter((e) => e.date >= days[0] && e.date <= end || (e.div && e.cum && e.pay && e.cum <= end && e.pay >= days[0]));
+  const hol = {}; for (const e of all) if (e.lane === 'hol' && idx[e.date] != null) (hol[e.date] = hol[e.date] || []).push(e);
+  // lanes: macro first, then one row per symbol, holdings first, by first date
+  const lanes = [], laneMap = {};
+  const lane = (id, label, order, held) => (laneMap[id] = laneMap[id] || (lanes.push({ id, label, order, held, ev: [] }), lanes[lanes.length - 1]));
+  for (const e of inWin) {
+    if (e.lane === 'hol') continue;
+    const l = e.lane === 'macro-us' ? lane('macro-us', 'US macro', 0) : e.lane === 'macro-id' ? lane('macro-id', 'ID macro', 1) : lane(e.lane, e.sym, 2, held.has(e.key));
+    l.ev.push(e);
+  }
+  const sym = lanes.filter((l) => l.order === 2).sort((a, b) => (b.held - a.held) || a.ev[0].date.localeCompare(b.ev[0].date));
+  const fixed = lanes.filter((l) => l.order < 2).sort((a, b) => a.order - b.order);
+  const per = narrow() ? 6 : 8, pg = pageOf('calrows', sym, per);
+  const shown = fixed.concat(pg.rows);
+  const colL = (i) => `calc(${i} * 100% / var(--n))`, colW = (k) => `calc(${k} * 100% / var(--n))`;
+  const fmtShort = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  $('calRange').innerHTML = `<span class="pager"><button class="ghost" data-calnav="-1" aria-label="Earlier">‹</button><span>${esc(fmtShort(days[0]))} – ${esc(fmtShort(end))}</span><button class="ghost" data-calnav="1" aria-label="Later">›</button></span>${today < days[0] || today > end ? ' <button class="ghost" data-calnav="0" style="min-height:32px">Today</button>' : ''}`;
+  // pick a day for the detail list: chosen one, else today or the next day with events
+  if (!st.calDay || st.calDay < days[0] || st.calDay > end) { const nx = inWin.find((e) => e.date >= today && idx[e.date] != null); st.calDay = idx[today] != null && inWin.some((e) => e.date === today) ? today : nx ? nx.date : (idx[today] != null ? today : days[0]); }
+  const head = days.map((d, i) => { const h = hol[d] || [], w = dow(d); const tag = h.map((x) => (x.kind === 'early' ? 'US½' : x.sym)).join(' '); return `<button class="g-day ${w === 0 || w === 6 ? 'we' : ''} ${d === today ? 'today' : ''}" data-calday="${d}" aria-pressed="${d === st.calDay}" title="${esc(h.map((x) => x.text).join('; '))}"><small>${new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'narrow', timeZone: 'UTC' })}</small><b>${+d.slice(8)}</b><i>${esc(tag)}</i></button>`; }).join('');
+  const shade = days.map((d, i) => { const w = dow(d), h = (hol[d] || []).some((x) => x.kind === 'hol'); return w === 0 || w === 6 || h ? `<span class="g-shade ${h && w !== 0 && w !== 6 ? 'hol' : ''}" style="left:calc(var(--lab) + (100% - var(--lab)) * ${i} / var(--n));width:calc((100% - var(--lab)) / var(--n))"></span>` : ''; }).join('');
+  const tip = (e) => `${fmtD(e.date)} · ${e.sym}: ${e.text}${e.sub ? '\n' + e.sub : ''}`;
+  const rows = shown.map((l) => {
+    let inner = '';
+    for (const e of l.ev) if (e.div && e.kind === 'cum' && e.pay) {
+      const a = Math.max(0, idx[e.cum] ?? (e.cum < days[0] ? 0 : n)), b = Math.min(n - 1, idx[e.pay] ?? (e.pay > end ? n - 1 : -1));
+      if (b >= a) inner += `<span class="g-bar ${e.cum < days[0] ? 'cut-l' : ''} ${e.pay > end ? 'cut-r' : ''}" style="left:${colL(a)};width:${colW(b - a + 1)}"></span>`;
+    }
+    const byDay = {}; for (const e of l.ev) if (idx[e.date] != null) (byDay[e.date] = byDay[e.date] || []).push(e);
+    for (const [d, es] of Object.entries(byDay)) {
+      const i = idx[d], top = es[0];
+      inner += `<span class="g-m ${esc(top.kind)}" style="left:calc((${i} + .5) * 100% / var(--n))" data-calday="${d}" data-tip="${esc(es.map(tip).join('\n\n'))}" role="button" tabindex="0" aria-label="${esc(es.map(tip).join('; '))}"></span>`;
+      if (l.order < 2 && !narrow()) inner += `<span class="g-txt" style="left:calc((${i} + .5) * 100% / var(--n) + 10px)">${esc(es.map((x) => x.sym).join(' · '))}</span>`;
+    }
+    return `<div class="g-row"><span class="g-lab">${l.order < 2 ? `<span class="dim">${esc(l.label)}</span>` : `<button class="ghost" data-sym="${esc(l.id)}" style="min-height:0;padding:0;box-shadow:none"><b>${esc(l.label)}</b></button>${l.held ? ' <span class="chip up">held</span>' : ''}`}</span><div class="g-track">${inner}</div></div>`;
+  }).join('');
+  const dayEv = all.filter((e) => e.date === st.calDay).sort((a, b) => (a.lane === 'hol' ? -1 : 0) - (b.lane === 'hol' ? -1 : 0) || (held.has(b.key) - held.has(a.key)));
+  const legend = [['cum', 'last day to own (cum)'], ['ex', 'ex date'], ['pay', 'dividend paid'], ['earn', 'earnings'], ['macro', 'Fed, CPI, jobs, BI'], ['split', 'split'], ['agm', 'shareholder meeting']].map(([k, t]) => `<span><span class="g-m ${k}"></span>${t}</span>`).join('') + '<span><span style="display:inline-block;width:18px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--acc) 35%,transparent)"></span>cum → paid</span><span><span style="display:inline-block;width:12px;height:12px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--dn) 30%,transparent) 0 3px,transparent 3px 6px)"></span>market closed</span>';
+  const busy = st.corpBusy ? ' · loading dividends…' : !corpMap() ? ' · press Refresh to add dividends and earnings' : '';
+  $('calBox').innerHTML = `<div class="gantt" style="--n:${n}"><div class="g-head"><span class="g-lab sm dim">${n} days${busy ? '' : ''}</span><div class="g-days">${head}</div></div><div class="g-body">${shade}${rows || `<div class="g-row"><span class="g-lab"></span><div class="g-track"><span class="g-txt" style="left:8px">Nothing scheduled for these names in this window${busy}.</span></div></div>`}</div></div>
+    <div class="g-foot"><div class="g-legend">${legend}</div><div class="pgrow" style="margin:0">${pg.html ? `<span class="sm dim" style="margin-right:6px">names</span>${pg.html}` : ''}</div></div>
+    <div class="g-detail"><h4>${esc(new Date(st.calDay + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }))}</h4>${dayEv.length ? `<ul>${dayEv.slice(0, 8).map((e) => `<li><b>${esc(e.sym)}</b><span>${esc(e.text)}${held.has(e.key) ? ' <span class="chip up">you hold</span>' : ''}<br><span class="sm dim">${esc(e.sub || '')}</span></span></li>`).join('')}</ul>${dayEv.length > 8 ? `<p class="sm dim">and ${dayEv.length - 8} more</p>` : ''}` : '<p class="sm dim" style="margin:0">Nothing on this day. Tap another date or a marker.</p>'}</div>
+    <p class="cap">IDX dates come from Pluang’s corporate-action records; US stocks list earnings dates only. Times are local to each market. ${esc(calNow().bi.length ? '' : E.MARKET_CAL.biNote)}${busy}</p>`;
+}
+PGR.calrows = renderCalendar;
+Object.assign(PGR, { runs: () => renderLog(), tl: () => renderTimeline(), pos: () => renderPortfolio(), tix: () => renderTickets(), heat: () => renderDiscover(), scr: () => renderScreen(), own: () => renderOwners(), j: () => renderJournal(), sec: () => renderSectors(), names: () => renderSecDet(), sug: () => renderSug() });
+$('calBox').addEventListener('click', (e) => { const d = e.target.closest('[data-calday]'); if (!d || e.target.closest('[data-sym]')) return; st.calDay = d.dataset.calday; renderCalendar(); });
+$('calBox').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.calday) { st.calDay = e.target.dataset.calday; renderCalendar(); } });
+$('calBox').addEventListener('pointermove', (e) => { const m = e.target.closest('.g-m'); tipAt(e, m ? m.dataset.tip : null); });
+$('calBox').addEventListener('pointerleave', () => tipAt(null, null));
+$('calRange').addEventListener('click', (e) => { const b = e.target.closest('[data-calnav]'); if (!b) return; const n = narrow() ? 7 : 14, k = +b.dataset.calnav; if (k === 0) st.calStart = null; else st.calStart = addDays(st.calStart, k * n); st.calDay = null; st.pg.calrows = 0; renderCalendar(); });
+function renderNextUp() {
+  const today = wibToday(), held = heldKeySet();
+  const ev = calEvents().filter((e) => e.date >= today && (e.lane !== 'hol' || e.kind === 'hol')).filter((e) => !(e.div && e.kind === 'ex') && !(e.div && e.kind === 'pay' && !held.has(e.key)));
+  const pick = []; const seen = new Set();
+  for (const e of ev) { const k = e.date + e.sym + e.kind; if (seen.has(k)) continue; seen.add(k); pick.push(e); if (pick.length >= 6) break; }
+  $('nextUp').innerHTML = pick.length ? pick.map((e) => `<li><span class="d">${esc(fmtD(e.date))}</span><span><b>${esc(e.sym)}</b> ${esc(e.text)}${held.has(e.key) ? ' <span class="chip up">you hold</span>' : ''}</span></li>`).join('') : '<li class="empty">Nothing scheduled yet.</li>';
+}
+
+/* ---------- live views ---------- */
+function renderLiveView() {
+  syncView('live');
+  const v = st.liveView; renderKill();
+  if (v === 'tickets') renderTickets();
+  if (v === 'check') renderRecon();
+  if (v === 'account') { syncITabs('acct'); renderAccount(); }
+}
+
+/* ---------- activity overview side panel ---------- */
+function renderOvSide() {
+  const b = st.bookView, book = st.books[b], f = fx(), eq = book && f ? E.valueBook(book, st.prices, f).equityIDR : null;
+  const pend = st.tickets.filter((t) => t.status === 'pending').length, act = st.alerts.filter((a) => a.active !== false).length, run = st.runs[0];
+  const today = wibToday(), nx = calEvents().find((e) => e.date >= today && e.lane !== 'hol');
+  const fired = st.alertLog.slice(0, 3);
+  const row = (l, v, go) => `<div class="kv"><span>${l}</span><b>${v}</b>${go ? '' : ''}</div>`;
+  $('ovSide').innerHTML = row(`${b === 'live' ? 'Live' : 'Paper'} book`, eq != null ? esc(rpS(eq)) : '—')
+    + row('Pending tickets', pend ? `<button class="ghost" data-goview="live/tickets" style="min-height:0;padding:0 8px">${pend}</button>` : '0')
+    + row('Active alerts', `<button class="ghost" data-goview="activity/alerts" style="min-height:0;padding:0 8px">${act}</button>`)
+    + row('Last run', run ? esc(`${when(run.ts)} · ${run.mode}`) : '—')
+    + row('Next event', nx ? `<button class="ghost" data-goview="markets/calendar" style="min-height:0;padding:0 8px">${esc(fmtD(nx.date) + ' ' + nx.sym)}</button>` : '—')
+    + (fired.length ? `<p class="glabel" style="margin:12px 0 4px">Alerts fired</p><ul class="alog">${fired.map((l) => `<li><span class="dim">${esc(when(l.at))}</span> ${esc(l.msg)}</li>`).join('')}</ul>` : '');
 }
 
 /* ---------- boot ---------- */
